@@ -1,0 +1,28 @@
+# Progress
+
+Update at the end of every phase so a fresh session can pick up from here.
+
+## Phase 1: Understand the problem (in progress)
+
+Done:
+- Setup, scaffold, `.gitignore`, `.env.example` (commits 93d71de, dd265ad).
+- `notes/my-first-read.md`: my own read of the 7 interviews. The "first guess at the biggest problem" section is still empty and is **Kumar's to write**.
+- `notes/hypotheses-to-test.md`: H1 to H10, drafted from the interviews.
+- `notes/data-profile.md`: every table profiled (rows, ranges, duplicates, nulls, legacy territory codes, currencies, FX gaps, negative lines, load log by region) plus the cleaning rules used for all numbers.
+- `notes/findings.md`: H1 to H8 tested with SQL, verdicts and queries included.
+
+Verdicts: H1 CDO's claim refuted (peak 89 users/week); H2 refuted as causal (same +65%/-47% pattern in 2026); H3 partly (drought real, but scans fell in Sep 2025 before rain failed 3 Nov); H4 partly (loading visible only in Brazil South FY25 Q4, last-14-day returns not worse); H5 partly (23.5% of credits within 30 days, India median 77 days, 111 credits pending up to 180 days); H6 refuted (Brazil 149 bad loads, data ends 20 to 21 Sep); H7 confirmed (Sales vs Net gap 9.3% FY26, 29% to 35% in Brazil's returns quarters); H8 partly (traps are large, but 44% of old bot questions were never answered).
+
+Not done:
+- H9 (targets after a drought year) and H10 (scans as an early signal per distributor) are untested.
+- **Core problem not chosen.** Needs Kumar's decision, with the options and evidence per theme in the last section of `findings.md`.
+- `notes/research.md` and `notes/assumptions.md` not started.
+
+## Next
+1. Kumar writes the first guess and picks the core problem.
+2. Then options comparison, with the impact in numbers.
+
+## Working notes for a new session
+- Warehouse is read-only: `duckdb.connect('pack/data/warehouse.duckdb', read_only=True)`. The system Python has no `duckdb`; use a venv.
+- Cleaning rules (dedup, home-territory mapping, monthly-average FX) are listed in `data-profile.md` section 11. The view definitions are in `findings.md` under Method.
+- Brazil is truncated at 20 to 21 Sep 2026; the September receivables snapshot does not exist.
