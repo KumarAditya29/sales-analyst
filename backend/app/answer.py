@@ -73,6 +73,8 @@ class Answer(BaseModel):
     caveats: list[str] = []
     sql: list[SqlItem] = []
     request_id: str | None = None  # set when the question was logged for the data team
+    options: list[str] = []  # clarify: choices the user can click to answer the question
+    can_ask: list[str] = []  # denied: what the user can ask about instead
 
 
 def fmt_date(d: date) -> str:

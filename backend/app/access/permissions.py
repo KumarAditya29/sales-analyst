@@ -49,6 +49,7 @@ class Denial(BaseModel):
     message: str
     log_reason: str = "denied"
     detail: dict = {}
+    can_ask: list[str] = []  # what the user can ask about instead; the same items the message names
 
 
 class Authorization(BaseModel):
@@ -152,22 +153,29 @@ class AccessPolicy:
                 "territory": d["territory"] == user.territory,
                 "distributors": distributor_id in self.kam.get(user.user_id, [])}[a.level]
 
-    def _can_ask(self, user: User, a: DomainAccess) -> str:
+    def _can_ask(self, user: User, a: DomainAccess) -> list[str]:
         """What this user can ask about, in their own terms, for an out-of-scope refusal."""
         if a.level == "territory":
-            return f"You can ask about {user.territory}."
+            return [user.territory]
         if a.level == "sub_region":
-            return f"You can ask about sub-region {user.sub_region} ({', '.join(sorted(a.territories or []))})."
+            return [f"sub-region {user.sub_region}", *sorted(a.territories or [])]
         if a.level == "region":
-            return f"You can ask about region {user.region}."
-        return ""
+            return [f"region {user.region}"]
+        return []
 
-    def _alternatives(self, user: User, catalog: Catalog) -> str:
+    @staticmethod
+    def _can_ask_text(items: list[str], level: str) -> str:
+        if not items:
+            return ""
+        if level == "sub_region":  # the first item is the sub-region, the rest are its territories
+            return f"You can ask about {items[0]} ({', '.join(items[1:])})."
+        return f"You can ask about {items[0]}."
+
+    def _alternatives(self, user: User, catalog: Catalog) -> list[str]:
         """Metrics the user's role can see even though it cannot see amounts (e.g. packs instead of sales value)."""
-        names = [m.name for m in catalog.metrics.values()
-                 if not m.deprecated and not m.amounts
-                 and all(self.domain_access(user, d).level != "none" for d in catalog.domains(m.id))]
-        return f" You can ask about {', '.join(names)} instead." if names else ""
+        return [m.name for m in catalog.metrics.values()
+                if not m.deprecated and not m.amounts
+                and all(self.domain_access(user, d).level != "none" for d in catalog.domains(m.id))]
 
     def _implied_territories(self, filters: dict[str, list[str]]) -> set[str] | None:
         """Territories a query's region / sub_region / territory filters can reach (they are ANDed). None if unfiltered."""
@@ -210,8 +218,11 @@ class AccessPolicy:
                 return self._deny("no_access", f"Your role ({who}) has no access to {DOMAIN_TEXT[d]} data, which {metric.name} needs.", user, domains)
         for d, a in accesses.items():
             if metric.amounts and not a.amounts_allowed:
+                alts = self._alternatives(user, catalog)
+                instead = f" You can ask about {', '.join(alts)} instead." if alts else ""
                 return self._deny("amounts_not_allowed",
-                                  f"Your role ({who}) can see {DOMAIN_TEXT[d]} quantities only, not amounts, and {metric.name} is an amount.{self._alternatives(user, catalog)}", user, domains)
+                                  f"Your role ({who}) can see {DOMAIN_TEXT[d]} quantities only, not amounts, and {metric.name} is an amount.{instead}",
+                                  user, domains, can_ask=alts)
             if a.aggregates_only and any(d in query.group_by or d in query.filters for d in ("distributor", "credit")):
                 return self._deny("aggregates_only", f"Your role ({who}) sees aggregates only, not distributor-level figures.", user, domains)
         implied = self._implied_territories(query.filters)
@@ -220,13 +231,15 @@ class AccessPolicy:
                 if a.territories is not None and not implied <= a.territories:
                     asked = ", ".join(f"{dim.replace('_', ' ')} {', '.join(vals)}" for dim, vals in query.filters.items()
                                       if dim in ("region", "sub_region", "territory"))
+                    items = self._can_ask(user, a)
                     return self._deny("out_of_scope",
                                       f"Your role ({who}) can see {DOMAIN_TEXT[d]} for {a.label} only. "
-                                      f"That question is about {asked}, which is outside it. {self._can_ask(user, a)}".rstrip(), user, domains)
+                                      f"That question is about {asked}, which is outside it. {self._can_ask_text(items, a.level)}".rstrip(),
+                                      user, domains, can_ask=items)
         return Authorization(allowed=True, scope={d: a.predicate for d, a in accesses.items()},
                              labels=sorted({a.label for a in accesses.values()}))
 
     @staticmethod
-    def _deny(code: str, message: str, user: User, domains: list[str]) -> Authorization:
-        return Authorization(allowed=False, denial=Denial(code=code, message=message,
+    def _deny(code: str, message: str, user: User, domains: list[str], can_ask: list[str] | None = None) -> Authorization:
+        return Authorization(allowed=False, denial=Denial(code=code, message=message, can_ask=can_ask or [],
                              detail={"user_id": user.user_id, "role": user.role, "domains": domains}))

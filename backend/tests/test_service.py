@@ -196,3 +196,32 @@ def test_a_qualified_return_rate_shows_one(shared, tmp_path):
     for q, mid, flag in (("finance return rate FY26", "return_rate_period", True), ("seasonal return rate FY26", "return_rate_season", True)):
         svc = make(shared, tmp_path, {q: metric([mid], FY26, bare_concept=flag)})
         assert [r.metric_id for r in svc.ask(uid(svc, "Global Sales Head"), q).results] == [mid]
+
+
+def test_clarify_answers_carry_clickable_options(shared, tmp_path):
+    svc = make(shared, tmp_path, {
+        "sales": MapperOutput(kind="metric", metric_ids=["sales_gross"]),
+        "target in august": metric(["target_achievement"], PeriodSpec(type="month", year=2026, month=8)),
+        "sales in brazil": metric(["sales_gross"], FY26, filters=[Filter(dim="region", values=["Brasil"])]),
+        "plain clarify": MapperOutput(kind="clarify", clarify_question="Which product?"),
+    })
+    gsh = uid(svc, "Global Sales Head")
+    assert svc.ask(gsh, "sales").options == ["FY2026", "FY2026 Q3", "Last month"]
+    # whole quarters, newest first, none past the as-of date
+    assert svc.ask(gsh, "target in august").options == ["FY2026 Q4", "FY2026 Q3", "FY2026 Q2", "FY2026 Q1"]
+    place = svc.ask(gsh, "sales in brazil")
+    assert place.status == "clarify" and set(place.options) == set(svc.known.valid("region"))
+    assert svc.ask(gsh, "plain clarify").options == []  # the mapper gave none: the UI shows a reply box
+
+
+def test_denied_answers_say_what_can_be_asked_instead(shared, tmp_path):
+    q = "sales in br-s02"
+    svc = make(shared, tmp_path, {q: metric(["sales_gross"], FY26, filters=[Filter(dim="territory", values=["BR-S02"])]),
+                                  "sales": metric(["sales_gross"], FY26)})
+    tm = uid(svc, "Territory Manager", territory="BR-S01")
+    a = svc.ask(tm, q)
+    assert a.status == "denied" and a.can_ask == ["BR-S01"] and a.sentence.endswith("You can ask about BR-S01.")
+    a = svc.ask(uid(svc, "Field Agronomist"), "sales")  # amounts refused, packs offered
+    assert a.status == "denied" and "Sales (packs)" in a.can_ask
+    assert f"You can ask about {', '.join(a.can_ask)} instead." in a.sentence  # the list and the sentence cannot drift
+    assert svc.ask(uid(svc, "Chief Digital Officer"), "sales").can_ask == []

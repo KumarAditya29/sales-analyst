@@ -19,7 +19,7 @@ from app.mapper.known_values import KnownValues, load_known_values
 from app.mapper.validate import Plan, Reject, unsupported_dims, validate
 from app.semantic.catalog import Catalog, load_catalog
 from app.semantic.compiler import CompileError, MetricQuery, compile_query
-from app.semantic.periods import AS_OF, DATA_START, ResolvedPeriod
+from app.semantic.periods import AS_OF, DATA_START, ResolvedPeriod, fiscal_quarter_of, fiscal_year_of, quarter_range
 
 TOTAL_LABEL = "TOTAL (USD, converted)"
 
@@ -75,7 +75,7 @@ class AnalystService:
         plan = validate(out, self.catalog, self.known)
         if isinstance(plan, Reject):
             rid = self._log(user, question, plan.log_reason, {"concept": plan.concept, "mapper": out.model_dump(exclude_none=True)}) if plan.log_reason else None
-            return self._bare(user, question, plan.status, plan.message, request_id=rid)
+            return self._bare(user, question, plan.status, plan.message, request_id=rid, options=plan.options)
         return self._answer(user, question, plan)
 
     # ---- the answer ---------------------------------------------------------------------------------------
@@ -109,7 +109,7 @@ class AnalystService:
             if not auth.allowed:
                 if q.metric_id in primary_ids:
                     rid = self._log(user, question, "denied", {**auth.denial.detail, "code": auth.denial.code, "metric": q.metric_id})
-                    return self._bare(user, question, "denied", auth.denial.message, request_id=rid)
+                    return self._bare(user, question, "denied", auth.denial.message, request_id=rid, can_ask=auth.denial.can_ask)
                 caveats.append(f"{m.name} ({m.owner}) is also defined but not shown: {auth.denial.message}")
                 continue
             runnable.append((q, auth.scope, auth.labels))
@@ -122,9 +122,11 @@ class AnalystService:
                 result, sql_item, definition = self._execute(con, q, scope)
             except CompileError as e:
                 if e.code == "period_not_quarter_aligned":
-                    return self._bare(user, question, "clarify", f"{e.message} Which fiscal quarter (for example FY2026 Q3) do you want?")
+                    return self._bare(user, question, "clarify", f"{e.message} Which fiscal quarter (for example FY2026 Q3) do you want?",
+                                      options=self._quarter_options())
                 if e.code == "period_too_long":
-                    return self._bare(user, question, "clarify", f"{e.message} Which shorter period do you want?")
+                    return self._bare(user, question, "clarify", f"{e.message} Which shorter period do you want?",
+                                      options=self._quarter_options())
                 return self._bare(user, question, "error", e.message)
             except (GuardError, db.QueryTimeout) as e:
                 return self._bare(user, question, "error", f"I could not run that safely: {getattr(e, 'message', str(e))}")
@@ -153,6 +155,20 @@ class AnalystService:
             filters=A.FiltersInfo(group_by=used[0].group_by, filters=used[0].filters, scope=scope_labels),
             freshness=fresh, warnings=warnings, notes=notes, caveats=caveats, sql=sql_items,
         )
+
+    @staticmethod
+    def _quarter_options() -> list[str]:
+        """The last four whole fiscal quarters up to the as-of date, newest first."""
+        fy, q = fiscal_year_of(AS_OF), fiscal_quarter_of(AS_OF)
+        quarters = []
+        while len(quarters) < 4:
+            start, end = quarter_range(fy, q)
+            if start < DATA_START:
+                break
+            if end <= AS_OF:
+                quarters.append(f"FY{fy} Q{q}")
+            fy, q = (fy, q - 1) if q > 1 else (fy - 1, 4)
+        return quarters
 
     def _execute(self, con, q: MetricQuery, scope: dict[str, str]):
         """compile -> guard -> run, for /ask and for the distributor page alike."""

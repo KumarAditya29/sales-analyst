@@ -28,6 +28,10 @@ class Reject(BaseModel):
     message: str
     log_reason: str | None = None  # set when the data team should hear about it
     concept: str | None = None
+    options: list[str] = []  # clarify: choices the user can click
+
+
+PERIOD_OPTIONS = ["FY2026", "FY2026 Q3", "Last month"]
 
 
 def validate(out: MapperOutput, catalog: Catalog, known: KnownValues) -> Plan | Reject:
@@ -52,7 +56,8 @@ def validate(out: MapperOutput, catalog: Catalog, known: KnownValues) -> Plan | 
     if out.period is None and all(catalog.metrics[i].point_in_time for i in ids):
         period = ResolvedPeriod(start=DATA_START, end=AS_OF, label="latest available")  # a balance: the latest snapshot
     elif out.period is None:
-        return Reject(status="clarify", message="Which period do you mean (for example FY2026 Q1, or last month)?")
+        return Reject(status="clarify", message="Which period do you mean (for example FY2026 Q1, or last month)?",
+                      options=PERIOD_OPTIONS)
     else:
         period = None
     try:
@@ -60,12 +65,13 @@ def validate(out: MapperOutput, catalog: Catalog, known: KnownValues) -> Plan | 
     except PeriodError as e:
         if e.code == "period_unavailable":
             return Reject(status="declined", log_reason="period_unavailable", concept=e.message, message=e.message)
-        return Reject(status="clarify", message=e.message)
+        return Reject(status="clarify", message=e.message, options=PERIOD_OPTIONS)
 
     stuck = next((catalog.metrics[i] for i in ids if catalog.metrics[i].current_only and period.end < AS_OF), None)
     if stuck:
         return Reject(status="clarify", message=f"{stuck.name} is only known as at today's data ({AS_OF.day} {AS_OF.strftime('%b %Y')}): "
-                                                "what was pending in an earlier period is not in the data. Do you want the current position?")
+                                                "what was pending in an earlier period is not in the data. Do you want the current position?",
+                      options=["Current position"])
 
     filters: dict[str, list[str]] = {}
     for f in out.filters:
@@ -77,7 +83,8 @@ def validate(out: MapperOutput, catalog: Catalog, known: KnownValues) -> Plan | 
             hit = valid.get(raw.strip().lower())
             if hit is None:
                 return Reject(status="clarify",
-                              message=f"I don't recognise {raw!r} as a {f.dim.replace('_', ' ')}. Options: {', '.join(sorted(valid.values()))}.")
+                              message=f"I don't recognise {raw!r} as a {f.dim.replace('_', ' ')}. Options: {', '.join(sorted(valid.values()))}.",
+                              options=sorted(valid.values()))
             values.append(hit)
         filters.setdefault(f.dim, []).extend(values)
 
