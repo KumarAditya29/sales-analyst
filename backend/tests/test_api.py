@@ -32,7 +32,8 @@ def test_unknown_user_is_404(client):
 
 def test_users_and_metrics_endpoints(client):
     assert len(client.get("/users").json()) == 100
-    assert {m["id"] for m in client.get("/metrics").json()} == {"sales_gross", "net_sales", "target_achievement"}
+    live = {m["id"] for m in client.get("/metrics").json() if not m["deprecated"]}
+    assert live == {"sales_gross", "net_sales", "target_achievement"}
 
 
 def test_requests_can_be_filtered_by_reason(client):

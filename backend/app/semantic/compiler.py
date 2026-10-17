@@ -53,6 +53,8 @@ def compile_query(q: MetricQuery, catalog: Catalog, scope: dict[str, str]) -> Co
     metric = catalog.metrics.get(q.metric_id)
     if metric is None:
         raise CompileError("unknown_metric", f"No governed metric {q.metric_id!r}.")
+    if metric.deprecated:
+        raise CompileError("deprecated_metric", metric.deprecated_note or f"{metric.name} is retired.")
     if q.end < q.start:
         raise CompileError("bad_period", "The period ends before it starts.")
     if metric.requires_quarter_aligned and not quarter_aligned(q.start, q.end):

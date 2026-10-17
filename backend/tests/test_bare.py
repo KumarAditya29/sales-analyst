@@ -3,7 +3,7 @@ import pytest
 from app.mapper.bare import bare_status
 from app.mapper.fake import FakeMapper
 from app.mapper.schema import MapperOutput
-from app.semantic.catalog import Metric, load_catalog
+from app.semantic.catalog import Measure, Metric, load_catalog
 from app.semantic.periods import PeriodSpec
 from app.service import AnalystService
 
@@ -37,8 +37,8 @@ def test_metric_without_a_partner_is_never_forced():
 
 def test_the_mechanism_covers_multi_word_terms_like_return_rate_and_active_distributors():
     def metric(id_, partner, terms, quals):
-        return Metric(id=id_, name=id_, owner="x", definition="d", formula="f", date_basis="b", currency_rule="c", ctes=[],
-                      amounts=False, dims=[], fact_sql="", measures=[], pair_with=partner, bare_terms=terms, qualifiers=quals)
+        return Metric(id=id_, name=id_, owner="x", definition="d", formula="f", date_basis="b", currency_rule="c", ctes=["si"],
+                      amounts=False, dims=["region"], fact_sql="select 1", measures=[Measure(name="m", expr="1", unit="pct")], pair_with=partner, bare_terms=terms, qualifiers=quals)
 
     rr_a = metric("return_rate_season", "return_rate_period", ["return rate", "returns rate"], ["season", "sales ops", "finance", "usd"])
     rr_b = metric("return_rate_period", "return_rate_season", ["return rate", "returns rate"], ["season", "sales ops", "finance", "usd"])

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 SEMANTIC_DIR = Path(__file__).parent
 SCOPE_DOMAINS = {"sell_in", "returns", "targets", "dealer_scans", "receivables", "schemes_credits"}
@@ -52,14 +52,22 @@ class Metric(BaseModel):
     bare_terms: list[str] = []  # unqualified words that should show both owners' definitions (English; deterministic backstop)
     qualifiers: list[str] = []  # words that pick one definition ("gross", "net", "Finance")
     synonyms: list[str] = []
-    ctes: list[str]
-    amounts: bool
+    ctes: list[str] = []
+    amounts: bool = True
     requires_quarter_aligned: bool = False
-    dims: list[str]
+    dims: list[str] = []
     always_group_by: list[str] = []
-    fact_sql: str
-    measures: list[Measure]
+    fact_sql: str = ""
+    measures: list[Measure] = []
     caveats: list[str] = []
+
+    @model_validator(mode="after")
+    def _runnable_unless_retired(self):
+        if not self.deprecated and not (self.ctes and self.fact_sql and self.measures and self.dims):
+            raise ValueError(f"metric {self.id} needs ctes, dims, fact_sql and measures unless it is deprecated")
+        if self.deprecated and not self.deprecated_note:
+            raise ValueError(f"deprecated metric {self.id} needs a deprecated_note")
+        return self
 
 
 class Catalog(BaseModel):

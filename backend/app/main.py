@@ -60,7 +60,7 @@ def users(service: AnalystService = Depends(get_service)):
 
 @app.get("/metrics")
 def metrics(service: AnalystService = Depends(get_service)):
-    return [{"id": m.id, "name": m.name, "owner": m.owner, "official": m.official, "definition": m.definition,
+    return [{"id": m.id, "name": m.name, "owner": m.owner, "official": m.official, "deprecated": m.deprecated, "definition": m.definition,
              "dims": m.dims, "synonyms": m.synonyms} for m in service.catalog.metrics.values()]
 
 

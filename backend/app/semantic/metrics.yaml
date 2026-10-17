@@ -97,3 +97,17 @@ metrics:
     caveats:
       - "Counts gross Sales at order date. Returns that arrive in later quarters are not deducted."
       - "Targets exist per whole quarter, so the period must be whole fiscal quarters."
+
+  # Retired. Listed so that a question about it gets an explanation, never a number. No SQL is ever compiled for it.
+  - id: old_bot_sales_sum
+    name: Sales (old bot)
+    owner: Old sales bot (BI team config)
+    source_id: M03
+    official: false
+    deprecated: true
+    deprecated_note: "That is the old sales bot's \"Sales\" (M03): a plain sum of the amount column. It added INR, BRL, EUR, GBP, CAD and USD together as if they were one currency and counted duplicate ERP rows, so its totals were many times too high and did not match the BI dashboard. It was retired. Ask for Sales (Sales Ops, M01) or Net sales (Finance, M02) instead."
+    definition: "Sum of the amount column in sell_in_orders."
+    formula: "SUM(invoice_amount_local)"
+    date_basis: order_date
+    currency_rule: "None. Amounts summed as stored."
+    synonyms: [old bot sales, bot's sales number, sum of the amount column, sales the way the old bot showed it]

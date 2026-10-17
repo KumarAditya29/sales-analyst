@@ -45,6 +45,10 @@ def validate(out: MapperOutput, catalog: Catalog, known: KnownValues) -> Plan | 
         return Reject(status="declined", log_reason="undefined_metric", concept=concept,
                       message=f"I don't have a governed definition for {concept}, so I won't guess a number.")
 
+    retired = next((catalog.metrics[i] for i in ids if catalog.metrics[i].deprecated), None)
+    if retired:  # explain, never answer
+        return Reject(status="declined", message=retired.deprecated_note or f"{retired.name} is retired.", concept=retired.name)
+
     if out.period is None:
         return Reject(status="clarify", message="Which period do you mean (for example FY2026 Q1, or last month)?")
     try:

@@ -4,17 +4,22 @@ from app.semantic.periods import AS_OF
 
 
 def build_system_prompt(catalog: Catalog, known: KnownValues) -> str:
+    live = [m for m in catalog.metrics.values() if not m.deprecated]
     metrics = "\n".join(
         f"- {m.id}: {m.name} ({m.owner}). {m.definition} Words people use: {', '.join(m.synonyms)}. "
         f"Can be split by: {', '.join(m.dims)}."
-        for m in catalog.metrics.values()
+        for m in live
     )
+    retired = "\n".join(f"- {m.id}: {m.name}. Words people use: {', '.join(m.synonyms)}." for m in catalog.metrics.values() if m.deprecated)
     terr = "; ".join(f"{c} = {n}" for c, n in known.territories.items())
     return f"""You route sales questions to governed metrics. You never compute, estimate or write SQL, and you never state a number.
 Return JSON matching the schema. The questions can be in any language.
 
 GOVERNED METRICS (the only ones that exist):
 {metrics}
+
+RETIRED (if the user asks for exactly this, return kind="metric" with that id so the system can explain; never pick it otherwise):
+{retired}
 
 Rules:
 1. If the question is answered by one or more metrics above, kind="metric" and metric_ids holds their ids. When someone asks for plain "sales", use sales_gross and set bare_concept=true: the system then shows the Sales Ops and the Finance definitions side by side. Set bare_concept=true only for a generic term with NO qualifier. "Gross sales", "net sales", "Finance's number", "Sales Ops sales" are qualified: bare_concept=false.
