@@ -105,11 +105,27 @@ def _split(rows: list[dict], dims: list[str]):
     return data, all(d == "currency" for d in dims)
 
 
+def _sell_through_by_month(data: list[dict], period_label: str) -> str:
+    """Month rows, one sentence: how many months, and the month furthest below its year-earlier ratio (found in code, from the rows)."""
+    s = f"Sell-through for {period_label}, by month: {len(data)} months (see the table and chart)."
+    worst = min((r for r in data if r["change_vs_prior_year_pct"] is not None), key=lambda r: r["change_vs_prior_year_pct"], default=None)
+    if worst is None:
+        return s
+    below = sum(1 for r in data if (r["change_vs_prior_year_pct"] or 0) < 0)
+    s += (f" {below} of {len(data)} months are below the same month a year earlier. The largest fall is {worst['month'].strftime('%b %Y')}: "
+          f"{worst['ratio']:.2f} scans per pack against {worst['ratio_prior_year']:.2f} ({worst['change_vs_prior_year_pct']:+.0f}%)")
+    if worst["peer_ratio"] is not None:
+        s += f", while peer territories went from {worst['peer_ratio_prior_year']:.2f} to {worst['peer_ratio']:.2f} ({worst['peer_change_pct']:+.0f}%)"
+    return s + "."
+
+
 def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str], period_label: str) -> str:
     data, single = _split(rows, dims)
     if not data and metric_id not in ("overdue", "receivables_outstanding", "disputed", "return_rate_season"):
         return f"{name} for {period_label}: no data in your scope for this period."
     if metric_id == "sell_through_ratio":
+        if dims == ["month"]:
+            return _sell_through_by_month(data, period_label)
         if not single:
             shown = [d for d in dims if d != "currency"]
             return f"Sell-through for {period_label}, split by {', '.join(shown)}: {len(data)} rows (see the table)."

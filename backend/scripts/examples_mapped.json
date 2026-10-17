@@ -1,5 +1,5 @@
 {
-  "Target achievement for BR-S01 in FY25 Q4, net of later returns": {
+  "Target achievement for Brazil South in FY25 Q4, net of later returns": {
     "kind": "metric",
     "metric_ids": [
       "achievement_net_of_later_returns"
@@ -18,9 +18,9 @@
     "group_by": [],
     "filters": [
       {
-        "dim": "territory",
+        "dim": "sub_region",
         "values": [
-          "BR-S01"
+          "BR-South"
         ]
       }
     ],

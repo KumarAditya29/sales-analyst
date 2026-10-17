@@ -1,9 +1,21 @@
 {
-  "defaultUser": null,
+  "defaultUser": "U005",
   "questions": [
-    { "label": "Achievement net of later returns", "text": "Target achievement for BR-S01 in FY25 Q4, net of later returns" },
-    { "label": "Sell-through by month", "text": "Sell-through in Brazil South by month, Jul 2025 to Mar 2026" },
-    { "label": "Return rate", "text": "What was our return rate in FY2026?" },
-    { "label": "Pending credit notes", "text": "Which distributors have pending credit notes?" }
+    {
+      "label": "Achievement net of later returns",
+      "text": "Target achievement for Brazil South in FY25 Q4, net of later returns"
+    },
+    {
+      "label": "Sell-through by month",
+      "text": "Sell-through in Brazil South by month, Jul 2025 to Mar 2026"
+    },
+    {
+      "label": "Return rate",
+      "text": "What was our return rate in FY2026?"
+    },
+    {
+      "label": "Pending credit notes",
+      "text": "Which distributors have pending credit notes?"
+    }
   ]
 }
