@@ -1,0 +1,313 @@
+▗ ▗   ▖ ▖  Claude Code v2.1.302
+           Sonnet 5.5 · Claude Pro
+ ▘▘   ▝▝   ~/Projects/sales-analyst/notes
+
+  Get to finished work sooner with Opus 5.5. Switch anytime with /model.
+
+❯    Read CLAUDE.md, notes/my-first-read.md and notes/hypotheses-to-test.md.    
+  First profile every table in pack/data/warehouse.duckdb read-only with the    
+  duckdb Python package: row counts, date ranges, duplicates, nulls, legacy     
+  territory codes, mixed currencies, FX gaps, negative invoice lines, and       
+  table_load_log status per region. Write that to notes/data-profile.md. Then   
+  test hypotheses H1 to H8 one by one with SQL. For each, say confirmed,        
+  refuted or partly, with the numbers and the SQL. Write to notes/findings.md.  
+  Do not decide the core problem for me. Do not load whole tables into context. 
+
+  Read 2 files, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Docs are small; I'll read the ones that define the metrics and the data traps.
+
+  Ran 6 shell commands (ctrl+o to expand)
+
+⏺ Profiling is nearly done: the load log shows Brazil stuck at 21 Sep. Next I'll
+  check when Brazil's failures started, then run H1–H8.
+
+  Ran 6 shell commands (ctrl+o to expand)
+
+⏺ Still working: H4 shows no region-wide quarter-end spike, so I'm checking by
+  territory and by distributor. After that: H5 (credit-note timing), H7 (Sales
+  vs Net sales) and H8.
+
+  Listed 1 directory, ran 7 shell commands (ctrl+o to expand)
+
+⏺ PROGRESS.md is empty. Writing the data profile now.
+
+⏺ Write(data-profile.md)
+  ⎿  Wrote 134 lines to data-profile.md
+       1 # Data profile: `pack/data/warehouse.duckdb`
+       3 Profiled read-only with the `duckdb` Python package (extract dat
+         e 30 Sep 2026). Every number below came from a SQL query run aga
+         views. "Dedup" means `select distinct *`. "Home territory" means
+       4 
+       5 ## 1. Tables, rows, date ranges
+       7 | Table | Rows | Date range / key facts |
+       8 |---|---|---|
+          Only `doc_type` is `INV`. |
+         _note_date runs to **2026-10-14**, after the extract date. |
+     … +235 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Update(data-profile.md)
+  ⎿  Added 1 line, removed 1 line
+       97  | fx_rates, weather_weekly (GLOBAL) | 92 each | 100% | 0 | 0 |
+            2026-09-29 |
+       98  
+       99  - Brazil's first non-success load is **2026-08-11** and its la
+           st on 2026-09-30. There are 37 distinct days with at least one
+            Brazil failure or skip. 149 non-success Brazil loads in total
+           , 0 elsewhere.
+      100 -- Brazil's last success on any table was 2026-09-28 02:37, but
+          - the data in it only reaches 21 Sep. In the last 13 days of Se
+          -ptember Brazil had successes on 21, 24 and 28 Sep only, and ea
+          -ch carried data only to the same stale date for the 4 transact
+          -ion tables (21 Sep). So "success" does not mean "caught up".  
+      100 +- Brazil's last success was on 2026-09-28 (02:37), but it carr
+          +ied data only to 21 Sep. Brazil's recent successful sell_in lo
+          +ads show the same lag: load of 28 Sep reached 21 Sep, 24 Sep r
+          +eached 15 Sep, 21 Sep reached 13 Sep, 17 Sep reached 8 Sep. So
+          + "success" does not mean "caught up": a successful Brazil load
+          + is about 7 to 9 days behind its load date.                   
+      101  - In the tables: BR sell_in `max(order_date)` is **2026-09-20*
+           * (invoice 2026-09-21), against 2026-09-28/29 in the other reg
+           ions. BR dealer scans stop at the week of 2026-09-21.
+      102  - Receivables: the latest snapshot is 2026-08-31 for every reg
+           ion. Brazil's September-end snapshot failed.
+      103  - Latest `return_date` by region: IN 28 Sep, NA 26 Sep, BR 13 
+           Sep, EU 8 Sep. Returns are naturally lumpy, so those dates are
+            not a load problem on their own.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ Write(findings.md)
+  ⎿  Wrote 473 lines to findings.md
+       1 # Findings: hypotheses H1 to H8 tested against the warehouse
+       3 Warehouse: `pack/data/warehouse.duckdb`, read-only, extract date
+         s/`. Every number is from SQL run in this session. Table profile
+          and cleaning rules are in `notes/data-profile.md`. H9 and H10 f
+         d here.
+       5 This file does not choose the core problem. The last section lis
+         you can make the call.
+       6 
+       8 
+      10 |---|---|---|---|
+     … +804 lines (ctrl+o to expand)
+
+⏺ Auditing my own write-up against the query output turned up several slips.
+  Fixing them now.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(PROGRESS.md)
+  ⎿  Wrote 28 lines to PROGRESS.md
+       1 # Progress
+       3 Update at the end of every phase so a fresh session can pick up 
+         from here.
+       5 ## Phase 1: Understand the problem (in progress)
+       6 
+       8 - Setup, scaffold, `.gitignore`, `.env.example` (commits 93d71de
+         , dd265ad).
+          "first guess at the biggest problem" section is still empty and
+          is **Kumar's to write**.
+         erviews.
+     … +41 lines (ctrl+o to expand)
+
+⏺ I profiled every table and tested H1 to H8. The profile is in
+  notes/data-profile.md and the verdicts with their SQL are in
+  notes/findings.md. I also updated notes/PROGRESS.md. I did not commit
+  anything, and I did not choose the core problem.
+
+  #: H1
+  Verdict: CDO's "hundreds of users a week" refuted; BI Lead's 80 to 90
+  confirmed
+  Key numbers: Peak was 89 users in a week. Questions did reach 421 to 440 a
+  week. Only 11 users a month remain.
+  ────────────────────────────────────────
+  #: H2
+  Verdict: Refuted as a causal claim
+  Key numbers: India and UK grew +66.6% and the rest fell -44.7% (Jan to Mar vs
+  Apr to Jun 2025, in USD). The same two quarters in 2026 give +64.5% and
+  -46.9%. That is seasonality.
+  ────────────────────────────────────────
+  #: H3
+  Verdict: Partly
+  Key numbers: The drought and the returns are real: BR-S returned about USD
+  11.8M in Feb to Apr 2026, and 93% was unsold or overstock. But in four
+  September 2025 weeks, dealer scans were 36% to 60% below the prior year while
+   sell-in was up 51% to 55%. That was before the rain failed on 3 Nov.
+  ────────────────────────────────────────
+  #: H4
+  Verdict: Partly
+  Key numbers: There is no general quarter-end spike. Brazil South in Jul to Sep
+
+  2025 put 28% of the quarter's packs into its last 14 days. Those orders
+  returned about the same as earlier ones in the quarter (19.5% vs 18.2%).
+  ────────────────────────────────────────
+  #: H5
+  Verdict: Partly
+  Key numbers: Only 23.5% of credit notes go out within 30 days. India's median
+  is 77 days; the other regions are 33 to 34. All 111 pending credits are past
+  30 days, and the oldest is 180 days.
+  ────────────────────────────────────────
+  #: H6
+  Verdict: Refuted
+  Key numbers: There were 149 failed or skipped Brazil loads, from 11 Aug to 30
+  Sep. Brazil sell-in ends 20 Sep, so it is 9 to 10 days stale. Even Brazil's
+  "successful" loads trail by 7 to 9 days.
+  ────────────────────────────────────────
+  #: H7
+  Verdict: Confirmed
+  Key numbers: Sales vs Net sales differ by 9.3% for FY2026 overall and 13.9%
+  for
+  Brazil. Brazil's gap is 29% to 35% in the two returns quarters.
+  ────────────────────────────────────────
+  #: H8
+  Verdict: Partly
+  Key numbers: Every trap exists: 252 duplicate sell-in rows, 7.6% of lines with
+
+  legacy or malformed territory codes, and a currency-mixed total about 16
+  times too high. But 44% of old-bot questions got no answer at all. Of the
+  thumbs-down, 38.7% were about numbers or definitions and 52.4% were about
+  understanding or speed.
+
+  Things you didn't ask for but should know:
+  - Daily FX joins break: 30% of invoices are dated on weekends, so 4,603
+    non-USD lines have no rate on their invoice date. Finance's monthly average
+    avoids this, and I used it.
+  - Warehouse gaps: There is no September receivables snapshot, and Brazil's Q4
+    is incomplete.
+  - Self-audit: I checked my write-up against the query output and fixed several
+    slips: a mislabeled fiscal quarter, two inconsistent counts, and an
+    unsupported ranking sentence.
+  - Caveats: The scan comparison covers only enrolled dealers. The usage log has
+    no answers, so I could not test the "wrong territory" access claim.
+
+  The last section of findings.md lists the evidence by theme, unranked, for
+  your call. H9 and H10 are untested. Your "first guess at the biggest problem"
+  section in my-first-read.md is still blank.
+
+✻ Worked for 7m 34s · done 2:35 PM
+
+※ recap: Goal is a sales analyst for the Riklr case. Current task was profiling the warehouse and testing H1 to H8, which is done and written to `notes/data-profile.md` and `notes/findings.md`. Next action is yours: write your first guess and choose the core problem. (disable recaps in /config)
+
+❯ commit these notes                                                            
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I committed the three notes as dc84e58 ("Add data profile and findings for
+  hypotheses H1 to H8"). The working tree is clean.
+
+  The commit contains notes/data-profile.md, notes/findings.md and
+  notes/PROGRESS.md. I haven't pushed it.
+
+✻ Churned for 5s · done 3:17 PM
+
+❯ Follow-up checks on notes/findings.md. Read-only DuckDB, don't load whole     
+  tables into context. Append everything under a new heading "Follow-up         
+  checks", with the SQL for each and a verdict (confirmed, refuted or partly).  
+  Do not decide the core problem for me.                                        
+                                                                                
+  1. Duplicates: find non-exact duplicates in sell_in_orders and returns (same  
+  distributor, product, date and quantity, but different order id or amount).   
+  Say how many there are and how much USD they are worth.                       
+  2. Brazil control: compare weekly dealer scans and rainfall for BR-S against  
+  BR-C from Jul 2024 to Mar 2026. Was the Sep 2024 scan base unusually high?    
+  Did BR-C also drop in Sep 2025?                                               
+  3. Receivables: are the Brazil rows in the 31 Aug 2026 receivables_aging      
+  snapshot genuine, or carried forward from the stale load?                     
+  4. H9: compare targets with sell-in for BR-S in FY25 and FY26. Were targets   
+  raised in step with the sell-in surge?                                        
+  5. H10: for BR-S distributors, compute the Aug-Sep 2025 sell-in to scans      
+  ratio. Does it rank them by how much they returned later?                     
+                                                                                
+  Finish with one question of your own that the data could answer and that I    
+  haven't asked, and answer it.                                                 
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ Follow-ups 1 and 2 are done. Now I'm finishing the Brazil control stats, then
+  moving to the receivables, targets and distributor checks.
+
+  Ran 12 shell commands (ctrl+o to expand)
+
+⏺ I ran the five follow-up checks and my own question. They're appended to
+  notes/findings.md under "Follow-up checks" (F1 to F6), each with its SQL and a
+  verdict. I updated PROGRESS.md. Nothing is committed yet.
+
+  1. Non-exact duplicates: refuted as material.
+     - Sell-in has 5 candidate pairs, none with a different order id. All sit
+       inside one order, with the same product and quantity but a slightly
+       different price and discount.
+     - They're worth about USD 100K in all history, or 0.012% of FY2026 sales.
+       For comparison, the exact duplicates are worth about USD 20M.
+     - Returns have none. The 15 repeat returns on the same order differ in date
+       and quantity, so they look like partial returns.
+  2. Brazil control: partly.
+     - Sep 2024 was a seasonal peak for both groups (BR-S 113K scans, BR-C
+       102K), so the base wasn't unusual.
+     - BR-C also dipped in Sep 2025, but by about 6%. BR-S fell 45%. Scans per
+       pack sold went from 0.61 to 0.22 for BR-S and stayed at 0.56 to 0.54 for
+       BR-C.
+     - BR-C's rain stayed normal through the drought months. BR-S's weak scan
+       weeks start on 11 Aug 2025, before the rain failed.
+  3. Brazil 31 Aug receivables: not carried forward, but where they came from is
+     unexplained.
+     - None of the 30 Brazil distributors with a balance is identical to July,
+       and the size of the change matches other regions.
+     - The load log shows no successful Brazil load after 31 Jul, since the 9
+       Sep load failed. I'd treat those rows as unverified until the BI team
+       confirms the source.
+  4. H9 targets: partly confirmed.
+     - In three of four BR-S territories, the FY26 target is within 3% of FY25
+       actual sales. BR-S03 is +75%, the outlier.
+     - The FY26 Q4 target is 9% below the FY25 Q4 surge.
+     - BR-S hit target in Q1 to Q3 of FY26 on gross, while BR-C missed every
+       quarter.
+  5. H10 ratio ranking: refuted.
+     - The rank correlation is +0.36, in the wrong direction, on 15 distributors
+       and not significant.
+     - All 15 returned between 9% and 26%, which points to a sub-region-wide
+       shock rather than a few weak distributors.
+
+  My own question: if returns are charged back to the quarter the stock was
+  ordered in, would BR-S have hit target? In FY25 Q4, 134% on gross becomes 111%
+  net of later returns. In FY26 Q1, 105% becomes 90%, and BR-S04 falls from 90%
+  to 81%. I did not compute incentive payouts, because the pack gives only the
+  90% start and the 130% cap.
+
+  Limits:
+  - The RM says FY2025 closed at 111%, and I get 114% for the year. I couldn't
+    reconcile the 3 points.
+  - Brazil Q4 FY26 can't be judged because the data stops on 20 Sep.
+
+  I didn't choose the core problem.
+
+✻ Sautéed for 4m 25s · done 3:23 PM
+
+※ recap: Goal: pick the core problem for the Riklr sales-analyst case study. Right now the data profile, H1 to H8 findings and follow-up checks F1 to F6 are done, and the follow-ups aren't committed. Next: commit them, then you write your first guess and choose the core problem. (disable recaps in /config)
+
+❯ Its summary ended with “I get 114% for the year… couldn’t reconcile the 3     
+  points.” Type: “What exactly did that 3-point gap refer to? Add one line to   
+  findings.md.” Don’t cite any number it couldn’t reconcile.                    
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The 3-point gap was the date basis. Taking the RM's 111% as BR-S FY2025 sales
+  against target, my figure and his differ only in which date the sales are
+  counted on:
+
+  - Order date (Sales Ops definition, which I used): 113.7%, which I rounded to
+    114%.
+  - Invoice date: 111.0%, which is his number.
+  - Other variants (positive lines only, net of returns by return date, with
+    exact duplicates left in) give 113.8%, 113.0% and 116.3%, so none of them
+    explains the gap.
+
+  His figure is consistent with invoice dates. I can't confirm that's what he
+  used, so the note says so.
+
+  I replaced the "could not reconcile it" parenthetical in the F4 bullet of
+  notes/findings.md with one line saying this. It's not committed.
+✻ Churned for 27s · done 3:38 PM
+
+※ recap: We're building the Riklr sales-analyst case study. I've finished the hypothesis tests and follow-up checks in findings.md, with the 3-point gap now explained. Next, commit the uncommitted notes, then you write your first guess and pick the core problem. (disable recaps in /config)

@@ -472,3 +472,243 @@ Thumbs-down comments (2,432 in total):
 | Credits and receivables | 23.5% of credits within 30 days; India median 77 days; 111 credits still pending past 30 days (oldest 180); all 12 distributors with disputes have such a credit. |
 | Data freshness | Brazil stale by 9 to 10 days at extract, 149 bad loads since 11 Aug. |
 | Adoption | Old bot peaked at 89 users a week; 11 users a month now. |
+
+---
+
+# Follow-up checks
+
+Same method and views as above (dedup, home territory, monthly-average FX). Extra helper views are defined inline. Brazil is truncated at 20 to 21 Sep 2026. These checks do not choose the core problem.
+
+## F1. Non-exact duplicates in sell_in_orders and returns
+
+**Verdict: refuted as a material problem. 5 candidate pairs in sell-in, worth about USD 100K in all history; none in returns.**
+
+Definition used: after exact dedup, rows with the same distributor, product, order date and quantity but different `line_id`.
+
+```sql
+create temp view g as select distributor_id, product_id, order_date, quantity, count(*) n, count(distinct order_id) n_orders
+  from si where quantity>0 group by all having count(*)>1;
+select count(*) grps, sum(n-1) extra_rows, sum((n_orders>1)::int) diff_order_ids from g;     -- 5, 5, 0
+select s.order_id, s.line_id, s.distributor_id, s.product_id, s.order_date, s.quantity,
+       s.unit_price_local, s.discount_pct, s.invoice_amount_local, s.currency, round(s.usd_ord) usd
+from si_usd s join g using(distributor_id,product_id,order_date,quantity) order by s.order_id, s.line_id;
+-- value if the smaller (or larger) line of each pair is the spurious one
+with x as (select distributor_id,product_id,order_date,quantity, min(usd_ord) lo, max(usd_ord) hi
+           from si_usd where quantity>0 group by all having count(*)>1) select round(sum(lo)), round(sum(hi)) from x;
+-- returns: same distributor, product, return date and quantity
+select count(*) from (select distributor_id, product_id, return_date, quantity from rt group by all having count(*)>1);   -- 0
+```
+
+| Order | Distributor | Product | Date | Qty | Line A (price, disc, amount) | Line B | USD of smaller line |
+|---|---|---|---|---|---|---|---|
+| SO601938 | D1043 | SD-CRN-01 | 5 Oct 2024 | 90 | 1507.50, 0%, 135,675 BRL | 1526.58, 0%, 137,392 BRL | 25,221 |
+| SO602941 | D1021 | SD-COT-02 | 16 Mar 2025 | 26 | 799.14, 0%, 20,778 BRL | 788.00, 5%, 19,464 BRL | 3,510 |
+| SO604329 | D1112 | CP-HRB-01 | 27 Sep 2025 | 24 | 8708.78, 0%, 209,011 INR | 8699.40, 2%, 204,610 INR | 2,316 |
+| SO604989 | D1008 | SD-CRN-01 | 29 Jan 2026 | 198 | 277.81, 5%, 52,256 USD | 283.11, 3%, 54,374 USD | 52,256 |
+| SO605631 | D1029 | SD-CRN-01 | 20 Apr 2026 | 68 | 1560.44, 8%, 97,621 BRL | 1625.67, 0%, 110,546 BRL | 16,649 |
+
+- **5 groups, 5 possible extra rows, 0 with a different order id.** All five sit inside one order, on adjacent line ids, with the same product and quantity but a price and discount that differ slightly (price spread about 1.8% on average, discount differs in 4 of 5). That looks like a re-priced line, not an ERP re-send, but the data cannot tell a genuine second line from a spurious one.
+- **Value: USD 99,951 if the smaller line of each pair is spurious, USD 104,879 if the larger.** In FY2026 only 2 pairs (about USD 68.9K) against USD 560.3M of sales, i.e. 0.012%. For comparison, the 252 exact duplicates are worth about USD 20.2M.
+- **Returns: 0 groups** with the same distributor, product, return date and quantity. No two returns for the same distributor and product have a credit amount within 1 local unit of each other. 15 distributor-product-original-order combinations have two returns, but they differ in date and quantity (for example RT70355 and RT70356 on SO602964: 3 packs on 15 Jun 2025 and 28 packs on 17 Sep 2025), so they read as partial returns.
+- The earlier note that the exact-duplicate rule is sufficient stands.
+
+## F2. Brazil control: BR-S against BR-C, Jul 2024 to Mar 2026
+
+**Verdict: partly. Sep 2024 was a high month for both groups, not a BR-S quirk, so the base is not unusual. BR-C also dipped in Sep 2025, but by about 6% against 45% for BR-S.**
+
+```sql
+create temp view wk as
+  select x.week_start, case when d.territory_code like 'BR-S%' then 'S' when d.territory_code like 'BR-C%' then 'C' end grp,
+         sum(packs_scanned) sc, count(distinct x.dealer_id) dealers
+  from dealer_scans x join dealers d using(dealer_id) where d.territory_code like 'BR-%' group by 1,2;
+create temp view w2 as select week_start, sum(case when grp='S' then sc end) s, sum(case when grp='C' then sc end) c
+  from wk where week_start<=date '2026-03-31' group by 1;
+select week_start, s, c, round(s*1.0/c,2) ratio_s_over_c from w2 where week_start between date '2024-08-26' and date '2024-10-14'
+   or week_start between date '2025-08-25' and date '2025-10-13' order by 1;
+select count(*), round(avg(s*1.0/c),2), round(stddev(s*1.0/c),2), round(median(s*1.0/c),2) from w2;
+select week_start, round(s*1.0/c,2) r from w2 where s*1.0/c<=0.67 order by 1;
+```
+
+Setup: 143 BR-S dealers (91 enrolled) and 139 BR-C dealers (90 enrolled). Packs scanned per month:
+
+| Month | BR-S scans | BR-C scans | BR-S sell-in packs | BR-C sell-in packs |
+|---|---|---|---|---|
+| Aug 2024 | 44,975 | 51,504 | 188,209 | 192,692 |
+| **Sep 2024** | **113,175** | **102,106** | 186,469 | 181,224 |
+| Oct 2024 | 70,249 | 74,763 | 159,632 | 164,198 |
+| Aug 2025 | 44,362 | 61,188 | 284,349 | 216,775 |
+| **Sep 2025** | **62,402** | **96,230** | **288,970** | **177,266** |
+| Oct 2025 | 72,356 | 89,215 | 228,412 | 168,574 |
+| Nov 2025 | 57,649 | 66,474 | 126,626 | 115,858 |
+| Dec 2025 | 45,217 | 59,456 | 74,598 | 83,547 |
+
+- **Was Sep 2024 unusually high?** Yes in absolute terms (it is the highest month in the window for BR-S, 113,175), but BR-C shows the same spike (102,106, its highest month too). The BR-S to BR-C ratio in Sep 2024 was 1.11, against a window mean of 1.02 (weekly sd 0.34, median 0.99). So it is a regional seasonal peak (Jul to Oct is Brazil's main sell-in window), not a BR-S anomaly. It makes year-on-year comparisons for Sep harsh for both groups, which is why the control matters.
+- **Did BR-C also drop in Sep 2025?** Yes, but much less. BR-C Sep scans 96,230 against 102,106 (**-5.8%**), weekly -24%, -9%, -11%, -6% (8 Sep to 29 Sep). BR-S: 62,402 against 113,175 (**-44.9%**), weekly -60%, -50%, -59%, -36%.
+- **Sell-in side of the same month:** BR-S +55% (288,970 against 186,469); BR-C -2% (177,266 against 181,224). Scans per pack sold in Sep: BR-S 0.61 in 2024 to 0.22 in 2025; BR-C 0.56 to 0.54. The BR-S fall in the ratio is the part BR-C does not share.
+- **BR-S to BR-C weekly ratio:** 12 of 92 weeks sit at or below 0.67 (two of the four Sep 2025 weeks, 8 Sep at 0.51 and 22 Sep at 0.66; the other two are 0.67). **10 of the 12 are on or after 11 Aug 2025**; the two earlier ones are 14 Oct 2024 and 14 Apr 2025. Five of the ten fall before the rain failure on 3 Nov (11 Aug, 18 Aug, 8 Sep, 22 Sep, 27 Oct); the other five (24 Nov to 5 Jan) are inside the drought. Weekly noise is large (sd 0.34), so I would not lean on a single week, but the cluster starting in August is not noise by this count.
+- **Rain control:** BR-C stayed normal. Weekly BR-C rainfall as % of normal ranged 89 to 142 across Nov 2025 to Jan 2026, where BR-S ranged 25 to 57 (one wet week at 124). So BR-C is a good no-drought control for the rain, and it did not show the returns (Brazil Central territories each returned under 1,100 packs in Feb to Apr 2026, H3).
+- Active scanning dealers per month are similar in both groups (BR-S 39 to 53, BR-C 37 to 60), so the comparison is not distorted by who scans.
+
+Caveats: only enrolled dealers scan. BR-C sell-in also followed a calendar pattern (it shipped less in Sep than in Aug 2025), so a part of the BR-C dip in scans is plausible. One prior year is a thin base.
+
+## F3. Brazil rows in the 31 Aug 2026 receivables snapshot
+
+**Verdict: the rows are not carried forward from the stale load (refuted), but the load log gives no successful load that could have produced them, so their provenance is unexplained.**
+
+```sql
+create temp view r as select d.region_code reg, a.distributor_id, a.snapshot_date sd,
+  a.total_outstanding_local t, a.not_due_local nd, a.overdue_1_30_local o1, a.overdue_31_60_local o2,
+  a.overdue_61_90_local o3, a.overdue_90_plus_local o4, a.disputed_local ds,
+  lag(a.total_outstanding_local) over w pt, lag(a.not_due_local) over w pnd, lag(a.overdue_1_30_local) over w po1,
+  lag(a.overdue_31_60_local) over w po2, lag(a.overdue_61_90_local) over w po3, lag(a.overdue_90_plus_local) over w po4,
+  lag(a.disputed_local) over w pds
+  from receivables_aging a join distributors d using(distributor_id)
+  window w as (partition by a.distributor_id order by a.snapshot_date);
+select reg, sd, count(*) n, sum((t=pt and nd=pnd and o1=po1 and o2=po2 and o3=po3 and o4=po4 and ds=pds)::int) identical_all,
+  round(median(abs(t-pt)/nullif(pt,0)),3) med_abs_pct_change from r where sd>=date '2026-05-31' group by all order by 1,2;
+select load_started_at, status, max_business_date, rows_loaded, region from table_load_log
+  where table_name='receivables_aging' order by region, load_started_at;
+```
+
+| Region | Rows at 31 Aug 2026 | Identical to 31 Jul | Of which non-zero balance | Median absolute change in outstanding vs July |
+|---|---|---|---|---|
+| BR | 34 | 4 | **0** (all four are zero-balance distributors D1032, D1047, D1040, D1046) | 26.4% |
+| EU | 24 | 1 | 0 | 12.4% |
+| IN | 53 | 3 | 0 | 13.9% |
+| NA | 16 | 2 | 0 | 29.7% |
+
+- A carried-forward snapshot would copy July. **No Brazil distributor with a balance has an identical row** (0 of 30), and the median change (26.4%) is in the normal range of the other regions month to month (12% to 30%). Buckets add up to the total on every row, as profiled earlier.
+- The load log disagrees with the table. Brazil receivables loads: 9 Jul success (reached 30 Jun), 9 Aug success (reached **31 Jul**), 9 Sep **failed** (schema mismatch). EU, IN and NA all have a success on 9 Sep reaching 31 Aug. So the log says Brazil's latest successful snapshot is 31 Jul, yet the table holds 34 distinct Brazil rows dated 31 Aug.
+- So: the 31 Aug Brazil rows look like fresh numbers, but nothing in the log shows how they got there (a manual load, a later re-run or a log gap are all possible; I cannot tell which). I would treat them as unverified until the BI team confirms the source. Their total is BRL 401.2M, about USD 68.7M at the August rate.
+
+## F4. H9: targets against sell-in for BR-S, FY2025 and FY2026
+
+**Verdict: partly confirmed. The FY2026 targets were not raised in step with the FY2025 surge: three of four BR-S territories got about +14% over last year's *target*, which is roughly last year's *actual*, with Q4 set 9% below the surge level. The exception is BR-S03.**
+
+Sales on the Sales Ops definition (gross, order date, local currency, dedup, all lines); targets are gross in BRL.
+
+```sql
+create temp view sales_q as select home_terr terr, date_trunc('quarter',order_date)::date qs, p.category cat,
+  sum(invoice_amount_local) sales from si_usd s join products p using(product_id) group by all;
+create temp view tq as select territory_code terr, quarter_start qs, fiscal_year fy, fiscal_quarter fq,
+  product_category cat, target_gross_local tgt from targets;
+select fy, fq, qs, round(sum(tgt)/1e6,1) target_m, round(sum(sales)/1e6,1) sales_m, round(100*sum(sales)/sum(tgt)) ach_pct
+from tq left join sales_q using(terr,qs,cat) where terr like 'BR-S%' group by all order by qs;
+select territory_code, round(sum(case when fiscal_year='FY2026' then target_gross_local end)
+  /sum(case when fiscal_year='FY2025' then target_gross_local end)*100-100,1) from targets where territory_code like 'BR-%' group by 1;
+```
+
+BR-S, BRL millions:
+
+| Quarter | Target | Sales (gross) | Achievement |
+|---|---|---|---|
+| FY25 Q1 (Oct to Dec 2024) | 127.0 | 116.6 | 92% |
+| FY25 Q2 | 87.0 | 92.5 | 106% |
+| FY25 Q3 | 55.3 | 56.0 | 101% |
+| **FY25 Q4 (Jul to Sep 2025)** | 199.3 | **267.9** | **134%** |
+| FY26 Q1 | 154.6 | 162.1 | 105% |
+| FY26 Q2 | 110.6 | 113.9 | 103% |
+| FY26 Q3 | 67.7 | 63.5 | 94% |
+| FY26 Q4 (to 20 Sep only) | 243.1 | 194.3 | 80% (incomplete) |
+
+- FY2025 full-year BR-S: target 468.5, sales 532.9, **114%** (the RM says 111%, `03`; the 3-point gap is the date basis: the same BR-S sales against the same target are 113.7% by order date, the Sales Ops basis I used, and 111.0% by invoice date, so his figure is consistent with invoice dates, though I cannot confirm that is what he used). Q4 alone is 134%.
+- **Target growth FY26 over FY25 by territory:** BR-S01 +13.8%, BR-S02 +16.2%, **BR-S03 +75.4%**, BR-S04 +13.5%; BR-C 13.8% to 15.6%. So BR-S got the same uplift as BR-C (about +14%) except S03.
+- **Set against actuals:** FY26 target against FY25 *sales*: S01 163.8 against 160.4 (+2%), S02 148.9 against 153.4 (-3%), S04 149.0 against 145.1 (+3%), S03 114.3 against 74.0 (+54%). For three territories the new target equals last year's actual almost exactly. This is the RM's "This season's target cannot be set only by comparing with last season" in numbers: it was set almost exactly from last season.
+- **Not in step with the surge by quarter.** Q4 FY25 BR-S sales were 267.9; the FY26 Q4 target is 243.1, **9% below that** but +22% on the Q4 FY25 target (199.3). The surge was a year-on-year rise of 61% to 106% by territory in Jul to Sep (Q4 FY25 against Q4 FY24: S01 82.9 against 51.3, S02 78.9 against 49.0, S03 37.2 against 18.1, S04 68.8 against 41.6) while targets rose about 14%.
+- FY26 achievement was met on gross in Q1 to Q3 (105%, 103%, 94%) in the very year of the drought, because the Oct to Nov 2025 orders count in full (see F6). BR-C missed throughout (FY25 89%, FY26 Q1 to Q3 82%), so BR-S is the only Brazil group above target.
+- Q4 FY26 cannot be judged: Brazil data stops on 20 Sep. Through 20 Sep, BR-S sales are 194.3 against 212.5 for the same dates a year earlier (-9%).
+
+Caveat: no target-setting documentation is in the pack, so I can show the arithmetic, not the method used.
+
+## F5. H10: sell-in to scans ratio for BR-S distributors, Aug to Sep 2025
+
+**Verdict: refuted. The ratio does not rank the distributors by later returns (rank correlation +0.36, and in the wrong direction), and every distributor returned heavily.**
+
+Scans are attributed to a distributor through `dealers.distributor_id` (the main supplying distributor). Return rate = packs returned against the original orders placed 1 Aug to 30 Sep 2025, joined on `original_order_id`.
+
+```sql
+create temp view sin as select dist distributor_id, sum(q) sellin, sum(rq) returned from ordq
+  where terr like 'BR-S%' and od between date '2025-08-01' and date '2025-09-30' group by 1;
+create temp view scn as select dl.distributor_id,
+  sum(case when x.week_start between date '2025-08-01' and date '2025-09-30' then packs_scanned end) scans
+  from dealer_scans x join dealers dl using(dealer_id) group by 1;
+create temp view h as select sin.distributor_id, sin.sellin, coalesce(scn.scans,0) scans,
+  round(coalesce(scn.scans,0)*1.0/sin.sellin,3) scan_per_sellin, round(100.0*sin.returned/sin.sellin,1) ret_pct
+  from sin left join scn using(distributor_id);
+select round(corr(r1,r2),3) from (select rank() over (order by scan_per_sellin) r1, rank() over (order by ret_pct) r2 from h);
+```
+
+| Distributor | Territory | Sell-in packs | Scans | Scans per pack | Packs returned (%) |
+|---|---|---|---|---|---|
+| D1025 | BR-S02 | 26,653 | 1,332 | 0.050 | 14.7 |
+| D1018 | BR-S01 | 57,856 | 7,305 | 0.126 | 18.1 |
+| D1031 | BR-S04 | 25,251 | 3,261 | 0.129 | 24.0 |
+| D1021 | BR-S02 | 12,012 | 1,590 | 0.132 | 9.3 |
+| D1017 | BR-S01 | 47,122 | 6,265 | 0.133 | 16.7 |
+| D1032 | BR-S04 | 9,110 | 1,224 | 0.134 | 25.1 |
+| D1024 | BR-S02 | 23,446 | 3,927 | 0.167 | 22.0 |
+| D1019 | BR-S01 | 24,696 | 4,178 | 0.169 | 18.1 |
+| D1030 | BR-S04 | 52,596 | 9,194 | 0.175 | 23.1 |
+| D1023 | BR-S02 | 64,253 | 11,723 | 0.182 | 25.1 |
+| D1020 | BR-S01 | 60,089 | 12,636 | 0.210 | 15.5 |
+| D1028 | BR-S03 | 15,815 | 3,793 | 0.240 | 21.4 |
+| D1033 | BR-S04 | 58,171 | 14,134 | 0.243 | 25.8 |
+| D1022 | BR-S02 | 43,263 | 10,694 | 0.247 | 21.8 |
+| D1027 | BR-S03 | 52,986 | 15,508 | 0.293 | 21.3 |
+
+- **Rank correlation (Spearman) between scans per pack and return rate: +0.36 on 15 distributors.** If a low ratio flagged the distributors that would return most, this would be strongly negative. It is weakly positive and not distinguishable from zero at this sample size (approximate p about 0.19 by my calculation).
+- Other rank correlations against return rate: sell-in growth over the prior year +0.20; size of Aug to Sep sell-in +0.12; change in the ratio against the prior year +0.14; enrolled-dealer share +0.01. None ranks them.
+- **The return rate hardly varies in a way the ratio could explain:** all 15 distributors returned between 9.3% and 25.8% (a year earlier the whole group returned about 1%). The shock hit every distributor in the sub-region. The scan ratio is also low for all (0.05 to 0.29).
+- The bottom distributor on the ratio (D1025, 0.050) has only 1 of 4 dealers enrolled, so its ratio mostly reflects coverage, not demand. Scans cover enrolled dealers only, which limits any per-distributor use of them.
+- H10 as written ("only per distributor against itself over time") is not tested by this, which compares distributors with each other. A within-distributor series would be a different test.
+
+## F6. My own question: if later returns are attributed back to the quarter the stock was ordered in, would BR-S have hit target?
+
+Why this one: doc `03` pays the territory manager incentive on gross Sales against target from 90% achievement, capped at 130%, and doc `04` says Finance counts returns when they happen. Returns land in a later quarter than the order, so a gross achievement can look fine while the stock later comes back. Nobody asked what the achievement would have been had the returns stayed with their order.
+
+**Answer: in Q4 FY25, 134% gross becomes 111% once the later returns are attributed back to it; in Q1 FY26, 105% becomes 90%. One territory falls from the payout threshold to below it.**
+
+```sql
+create temp view rloc as select original_order_id oid, sum(credit_amount_local) rc from rt group by 1;
+create temp view ol as select order_id, any_value(home_terr) terr, min(order_date) od, sum(invoice_amount_local) amt from si_usd group by 1;
+create temp view t as select territory_code terr, quarter_start qs, sum(target_gross_local) tgt from targets group by 1,2;
+select t.terr, t.qs, round(t.tgt/1e6,1) target_m, round(sum(ol.amt)/1e6,1) gross_m,
+  round(coalesce(sum(r.rc),0)/1e6,1) later_returns_m, round(100*sum(ol.amt)/t.tgt) gross_ach,
+  round(100*(sum(ol.amt)-coalesce(sum(r.rc),0))/t.tgt) ach_net_of_returns
+from t join ol on ol.terr=t.terr and date_trunc('quarter',ol.od)=t.qs left join rloc r on r.oid=ol.order_id
+where t.terr like 'BR-S%' and t.qs in (date '2025-07-01', date '2025-10-01') group by t.terr, t.qs, t.tgt order by 2,1;
+```
+
+BR-S, BRL millions, returns counted against the quarter of the original order:
+
+| Quarter | Target | Gross | Later returns | Gross achievement | Achievement net of later returns |
+|---|---|---|---|---|---|
+| FY25 Q3 (Apr to Jun 2025) | 55.3 | 56.0 | 0.4 | 101% | 101% |
+| **FY25 Q4 (Jul to Sep 2025)** | 199.3 | 267.9 | 47.6 | **134%** | **111%** |
+| **FY26 Q1 (Oct to Dec 2025)** | 154.6 | 162.1 | 22.9 | **105%** | **90%** |
+
+By territory:
+
+| Territory | FY25 Q4 gross, net | FY26 Q1 gross, net |
+|---|---|---|
+| BR-S01 | 135%, 114% | 114%, 99% |
+| BR-S02 | 146%, 118% | 106%, 85% |
+| BR-S03 | 135%, 108% | 110%, 96% |
+| BR-S04 | 123%, 101% | **90%, 81%** |
+
+- About BRL 70.5M of the BRL 430M of orders in those two quarters came back (16%).
+- On gross, FY25 Q4 is above the 130% cap in three of the four territories (S01 135%, S02 146%, S03 135%); net of later returns none is. FY26 Q1 BR-S04 is at the threshold on gross (90%) and at 81% net.
+- I have **not** computed payouts: the pack gives only the 90% start and the 130% cap, not the formula between them.
+- Returns are attributed to the quarter of the original order and counted at the credit value in BRL; returns whose original order predates 1 Jul 2024 are not relevant here. Sales include the 59 negative lines and exclude exact duplicates.
+- This is what a Net sales view would show; it does not say what the right metric for incentives is, which is your call.
+
+## Follow-up summary
+
+| # | Check | Verdict | One line |
+|---|---|---|---|
+| F1 | Non-exact duplicates | Refuted as material | 5 pairs in sell-in, USD 100K in all history (0.012% of FY26); 0 in returns |
+| F2 | BR-S against BR-C | Partly | Sep is a seasonal peak in both (BR-S 113K, BR-C 102K). BR-C scans fell 6% in Sep 2025, BR-S 45%; BR-S relative weakness starts in Aug 2025 |
+| F3 | Brazil Aug receivables | Not carried forward; provenance unexplained | 0 of 30 non-zero rows identical to July, but the log shows no successful Brazil load after 31 Jul |
+| F4 | H9 targets | Partly confirmed | Three of four BR-S territories: FY26 target within 3% of FY25 actual. S03 +75%. FY26 Q4 target 9% below the FY25 Q4 surge |
+| F5 | H10 ratio ranking | Refuted | Spearman +0.36 (wrong direction, n=15, not significant). Every distributor returned 9% to 26% |
+| F6 | Own question | Answered | Q4 FY25 134% gross becomes 111% net of later returns; Q1 FY26 105% becomes 90% |

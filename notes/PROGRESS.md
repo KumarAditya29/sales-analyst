@@ -13,8 +13,10 @@ Done:
 
 Verdicts: H1 CDO's claim refuted (peak 89 users/week); H2 refuted as causal (same +65%/-47% pattern in 2026); H3 partly (drought real, but scans fell in Sep 2025 before rain failed 3 Nov); H4 partly (loading visible only in Brazil South FY25 Q4, last-14-day returns not worse); H5 partly (23.5% of credits within 30 days, India median 77 days, 111 credits pending up to 180 days); H6 refuted (Brazil 149 bad loads, data ends 20 to 21 Sep); H7 confirmed (Sales vs Net gap 9.3% FY26, 29% to 35% in Brazil's returns quarters); H8 partly (traps are large, but 44% of old bot questions were never answered).
 
+Follow-up checks F1 to F6 appended to `notes/findings.md` (non-exact duplicates, BR-S vs BR-C control, Brazil Aug receivables provenance, H9 targets, H10 ratio ranking, and net-of-returns achievement). H9 and H10 are now tested: H9 partly confirmed, H10 refuted.
+
 Not done:
-- H9 (targets after a drought year) and H10 (scans as an early signal per distributor) are untested.
+- Open question from F3: how Brazil's 31 Aug receivables rows got into the warehouse (the load log shows no successful load).
 - **Core problem not chosen.** Needs Kumar's decision, with the options and evidence per theme in the last section of `findings.md`.
 - `notes/research.md` and `notes/assumptions.md` not started.
 
