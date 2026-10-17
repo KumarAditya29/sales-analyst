@@ -1,0 +1,104 @@
+# Cleaning layer. Every metric reads these CTEs, never the raw tables.
+# `scoped: <domain>` marks the boundary where the access predicate is applied: the compiler emits
+# `<name>_all` (the definition below) and `<name>` = select * from <name>_all where <scope predicate>.
+# Boundary CTEs must expose: region, sub_region, terr, distributor_id.
+# Rules come from notes/data-profile.md section 11.
+
+ctes:
+  - name: si
+    rule: "Exact duplicate sell-in rows removed (252 copies)."
+    tables: [sell_in_orders]
+    sql: "select distinct * from sell_in_orders"
+
+  - name: si_c
+    scoped: sell_in
+    rule: "Territory, region and sub-region come from the distributor's home territory. The booked territory_code (7.6% legacy or malformed) is never used."
+    tables: [distributors, territories]
+    depends_on: [si]
+    sql: |
+      select s.*, d.territory_code terr, d.region_code region, t.sub_region
+      from si s
+      join distributors d using (distributor_id)
+      join territories t on t.territory_code = d.territory_code
+
+  - name: fxm
+    rule: "Finance rule: monthly average of the published daily rates, per currency. USD has no rows and is not converted."
+    tables: [fx_rates]
+    sql: |
+      select date_trunc('month', rate_date)::date m, currency, avg(local_per_usd) r
+      from fx_rates group by 1, 2
+
+  - name: si_usd
+    rule: "USD at the monthly average rate of the order month (usd_ord) and of the invoice month (usd_inv)."
+    depends_on: [si_c, fxm]
+    sql: |
+      select s.*,
+        case when s.currency = 'USD' then s.invoice_amount_local else s.invoice_amount_local / fo.r end usd_ord,
+        case when s.currency = 'USD' then s.invoice_amount_local else s.invoice_amount_local / fi.r end usd_inv
+      from si_c s
+      left join fxm fo on fo.m = date_trunc('month', s.order_date) and fo.currency = s.currency
+      left join fxm fi on fi.m = date_trunc('month', s.invoice_date) and fi.currency = s.currency
+
+  - name: rt
+    rule: "Exact duplicate return rows removed (19 copies)."
+    tables: [returns]
+    sql: "select distinct * from returns"
+
+  - name: rt_usd
+    scoped: returns
+    rule: "Home territory and region of the distributor. USD at the monthly average rate of the return month."
+    tables: [distributors, territories]
+    depends_on: [rt, fxm]
+    sql: |
+      select r.*, d.territory_code terr, d.region_code region, t.sub_region,
+        case when r.currency = 'USD' then r.credit_amount_local else r.credit_amount_local / f.r end usd
+      from rt r
+      join distributors d using (distributor_id)
+      join territories t on t.territory_code = d.territory_code
+      left join fxm f on f.m = date_trunc('month', r.return_date) and f.currency = r.currency
+
+  - name: sc_usd
+    scoped: schemes_credits
+    rule: "Region and sub-region of the distributor. lag_days = issue_date - accrual_date. USD at the monthly average rate of the accrual month."
+    tables: [schemes_and_credits, distributors, territories]
+    depends_on: [fxm]
+    sql: |
+      select c.*, d.territory_code terr, d.region_code region, t.sub_region,
+        (c.issue_date - c.accrual_date) lag_days,
+        case when c.currency = 'USD' then c.amount_local else c.amount_local / f.r end usd
+      from schemes_and_credits c
+      join distributors d using (distributor_id)
+      join territories t on t.territory_code = d.territory_code
+      left join fxm f on f.m = date_trunc('month', c.accrual_date) and f.currency = c.currency
+
+  - name: scans_t
+    scoped: dealer_scans
+    rule: "Scans by enrolled dealers only (the dealer_scans table holds no one else). Territory, region and sub-region of the dealer's territory; distributor_id is the dealer's main supplying distributor."
+    tables: [dealer_scans, dealers, territories]
+    sql: |
+      select x.*, d.distributor_id, d.territory_code terr, t.region_code region, t.sub_region
+      from dealer_scans x
+      join dealers d using (dealer_id)
+      join territories t on t.territory_code = d.territory_code
+
+  - name: tgt
+    scoped: targets
+    rule: "Gross target per territory, fiscal quarter and product category, in the territory's currency."
+    tables: [targets, territories]
+    sql: |
+      select g.*, g.territory_code terr, t.region_code region, t.sub_region, cast(null as varchar) distributor_id
+      from targets g
+      join territories t on t.territory_code = g.territory_code
+
+  - name: ar
+    scoped: receivables
+    rule: "Month-end receivables snapshot. USD at the monthly average rate of the snapshot month."
+    tables: [receivables_aging, distributors, territories]
+    depends_on: [fxm]
+    sql: |
+      select a.*, d.territory_code terr, d.region_code region, t.sub_region,
+        case when a.currency = 'USD' then 1.0 else 1.0 / f.r end to_usd
+      from receivables_aging a
+      join distributors d using (distributor_id)
+      join territories t on t.territory_code = d.territory_code
+      left join fxm f on f.m = date_trunc('month', a.snapshot_date) and f.currency = a.currency

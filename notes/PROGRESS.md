@@ -34,3 +34,4 @@ Plan: `~/.claude/plans/read-claude-md-notes-problem-md-notes-op-kind-frost.md` (
 Venv: `.venv/` at repo root; run `cd backend && ../.venv/bin/pytest`.
 - [x] Step 1: skeleton (config, read-only db, /health, tests).
 - [x] Step 1b: live Gemini call OK with GEMINI_MODEL=gemini-3.8-flash (reply "pong").
+- [x] Step 2: `backend/app/semantic/base.yaml` (cleaning CTEs: dedup, home territory, monthly-average FX; boundary CTEs carry a `scoped` domain for the access predicate) and `catalog.py` loader. 11 tests pass, including 252/19 dupes removed, 0 unresolved territories, 0 null USD, FY2026 USD sales 560.3M (positive lines) / 559.9M (all lines) as in findings.
