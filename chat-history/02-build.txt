@@ -1,0 +1,2209 @@
+▗ ▗   ▖ ▖  Claude Code v2.1.302
+           Opus 5.5 · Claude Pro
+ ▘▘   ▝▝   ~/Projects/sales-analyst
+
+  Sonnet 5.5 is here, and it's faster and excels at well-scoped tasks. Opus 5.5 is still your default. Switch with /model.
+
+❯ /model opusplan                                                               
+  ⎿  Set model to Opus in plan mode, else Sonnet and saved as your default for
+     new sessions
+
+❯ Read CLAUDE.md, notes/problem.md, notes/options.md and notes/findings.md.     
+  Plan the backend only for the chosen design: a governed metric layer in YAML  
+  with the cleaning rules from findings.md built in (dedupe exact sell-in       
+  copies, convert to USD with the monthly average FX, handle legacy territory   
+  codes and negative lines), a question-to-metric mapper using Gemini,          
+  deterministic SQL compilation, read-only validated SQL, role-based access     
+  from pack/data/permission_matrix.csv, and an answer object with number,       
+  definition, period and filters, freshness from table_load_log, and the SQL.   
+  Include a data-team request log for undefined metrics. List the metrics to    
+  build first, the files, and the order. Do not write code until I approve the  
+  plan.                                                                         
+
+  Read 5 files, listed 1 directory, ran 1 shell command (ctrl+o to expand)
+
+⏺ I've read the notes, the permission matrix and the metric definitions. Next
+  I'm checking the KPI and finance docs, then I'll write the plan.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ User answered Claude's questions:
+  ⎿  · When someone asks for plain "sales" (or "return rate" / "active 
+     distributors", which also have two owner definitions in 
+     metric_definitions.csv), what should the analyst do? → Show both, labelled 
+     (Recommended)
+     · Sales (M01) is defined in local currency with no conversion, but EU bills
+     EUR+GBP and NA bills USD+CAD. For a scope that spans currencies, what does
+     the answer show? → Local rows + labelled USD total (Recommended)
+     · For the sell-through early-warning metric (scans per pack sold in), what 
+     should a territory be compared against? F2 used BR-C as the control for 
+     BR-S, but NA and EU have only one sub-region each. → Both: prior year + 
+     peers (Recommended)
+     · Brazil data ends 20-21 Sep and Brazil's 31 Aug receivables rows have no 
+     successful load behind them (F3). How should answers that touch stale or 
+     unverified data behave? → Answer + loud warning (Recommended)
+
+⏺ Updated plan
+  ⎿  /plan to preview
+  ⎿  User rejected Claude's plan:
+     ╭─────────────────────────────────────────────────────────────────────────╮
+     │ Backend plan: governed sales analyst                                    │
+     │                                                                         │
+     │ Context                                                                 │
+     │                                                                         │
+     │ notes/problem.md names the core problem: stock is measured and paid at  │
+     │ gross sell-in, and nobody sees whether it sells through. The bill comes │
+     │ later as returns booked in another quarter (BR-S: about USD 11.8M back  │
+     │ in Feb to Apr 2026; FY25 Q4 is 134% gross but 111% net of later         │
+     │ returns). notes/options.md picks B (governed analyst) with C            │
+     │ (sell-through vs control) and D (achievement net of later returns) as   │
+     │ named metrics, plus E (one view per distributor for pending credits).   │
+     │ The old bot failed on untrusted numbers (38.7% of thumbs-down were      │
+     │ about numbers or definitions) and on not answering (44.3% got no        │
+     │ answer). So the backend must make wrong numbers structurally            │
+     │ impossible: the LLM only picks a metric, code writes the SQL, and       │
+     │ access, freshness and definitions travel with every answer.             │
+     │                                                                         │
+     │ Decisions made (Kumar, this session):                                   │
+     │ - Two owner definitions (Sales, Return rate, Active distributor): show  │
+     │   both, labelled, with the gap.                                         │
+     │ - Sales M01 across currencies: one local row per currency plus a USD    │
+     │   total, labelled "converted for comparison, not M01".                  │
+     │ - Sell-through control: own prior year AND regional peers. Flag only    │
+     │   when both fall.                                                       │
+     │ - Stale or unverified data: answer with a loud warning. Cut the period  │
+     │   label to the real data-through date.                                  │
+     │                                                                         │
+     │ Architecture (request flow)                                             │
+     │                                                                         │
+     │ POST /ask {user_id, question} → access.resolve(user) → mapper (Gemini,  │
+     │ structured JSON: metric ids, period token, filters, group_by, or        │
+     │ clarify/unsupported) → pydantic validation against the catalog →        │
+     │ periods.resolve (deterministic, fiscal Oct–Sep) → access.check(metric   │
+     │ domains, grain, amounts) → compiler (YAML → SQL with scope predicates   │
+     │ injected) → sql_guard.validate → db.run (read-only, row limit) →        │
+     │ freshness.for(tables, regions in scope) → Answer object. Undefined,     │
+     │ ambiguous-and-unresolvable or denied requests → request log.            │
+     │                                                                         │
+     │ The LLM never sees rows and never writes SQL or numbers. The answer     │
+     │ sentence comes from a template filled with SQL results.                 │
+     │                                                                         │
+     │ Files                                                                   │
+     │                                                                         │
+     │ backend/                                                                │
+     │   pyproject.toml            fastapi, uvicorn, duckdb, pydantic>=2,      │
+     │ pyyaml, sqlglot, google-genai, python-dotenv; dev: pytest, httpx        │
+     │   app/                                                                  │
+     │     config.py               env via python-dotenv: GEMINI_API_KEY,      │
+     │ GEMINI_MODEL, WAREHOUSE_PATH, ROW_LIMIT (never logs the key)            │
+     │     db.py                   duckdb.connect(path, read_only=True); SET   │
+     │ enable_external_access=false; timeout; fetch with row cap               │
+     │     semantic/                                                           │
+     │       base.yaml             cleaning CTEs (below), each with a name,    │
+     │ SQL, source tables, and the rule it implements                          │
+     │       metrics.yaml          governed metrics (below)                    │
+     │       catalog.py            pydantic models; loads and validates both   │
+     │ YAMLs at startup (unknown CTE, dim or domain = startup error)           │
+     │       compiler.py           MetricQuery + Scope → (sql, params). Pulls  │
+     │ only the CTEs a metric needs, so the SQL shown is self-contained and    │
+     │ re-runnable                                                             │
+     │       periods.py            "FY26 Q1", "last quarter", "this season",   │
+     │ "Sep 2025", "YTD" → [start, end]; anchored to data as-of, not wall      │
+     │ clock                                                                   │
+     │     mapper/                                                             │
+     │       schema.py             MapperOutput: kind                          │
+     │ (metric|clarify|unsupported), metric_ids, period_token, filters,        │
+     │ group_by, clarify_question, reason                                      │
+     │       gemini.py             google-genai client,                        │
+     │ response_schema=MapperOutput, temperature 0; prompt = catalog (ids,     │
+     │ names, synonyms, dims) only                                             │
+     │       fake.py               deterministic stub for tests and for        │
+     │ running without a key                                                   │
+     │     guard/                                                              │
+     │       sql_guard.py          sqlglot (duckdb dialect): one statement,    │
+     │ SELECT/WITH only; tables ⊆ allowlist ∪ CTE names; deny table functions  │
+     │                             (read_csv, read_parquet, glob, …),          │
+     │ ATTACH/COPY/PRAGMA/SET/INSTALL; LIMIT enforced or appended              │
+     │     access/                                                             │
+     │       permissions.py        loads pack/data/permission_matrix.csv +     │
+     │ users_and_roles + distributors.kam_user_id                              │
+     │                             → Scope per (user, domain): global | region │
+     │ | sub_region | territory | distributors | none,                         │
+     │                             plus flags: amounts_allowed,                │
+     │ distributor_grain_allowed, loyalty_schemes_only                         │
+     │     freshness.py            table_load_log: latest Success              │
+     │ max_business_date per (table, region), failures since then;             │
+     │                             cross-checked with actual max business date │
+     │ in the table; F3 rule marks BR receivables 2026-08-31 unverified        │
+     │     answer.py               Answer model + template sentence            │
+     │     requests_log.py         append-only JSONL at                        │
+     │ backend/var/requests.jsonl (warehouse is read-only); also audit log of  │
+     │ every ask                                                               │
+     │     main.py                 FastAPI: POST /ask, GET /metrics, GET       │
+     │ /users (role switcher), GET /distributors/{id}, GET /requests, GET      │
+     │ /freshness                                                              │
+     │   tests/                    see Verification                            │
+     │ Add backend/var/ to .gitignore. WAREHOUSE_PATH goes in .env.example.    │
+     │                                                                         │
+     │ Cleaning CTEs in base.yaml (rules from data-profile §11 and findings    │
+     │ Method)                                                                 │
+     │                                                                         │
+     │ ┌───────────┬────────────────────────────────────────────────────────── │
+     │ ───┐                                                                    │
+     │ │    CTE    │                            Rule                           │
+     │   │                                                                     │
+     │ ├───────────┼────────────────────────────────────────────────────────── │
+     │ ───┤                                                                    │
+     │ │ si        │ select distinct * from sell_in_orders (252 exact copies)  │
+     │   │                                                                     │
+     │ ├───────────┼────────────────────────────────────────────────────────── │
+     │ ───┤                                                                    │
+     │ │           │ join distributors: territory = home territory, region,    │
+     │   │                                                                     │
+     │ │ si_c      │ sub_region (via territories). Fixes the 1,298 legacy or   │
+     │   │                                                                     │
+     │ │           │ malformed codes; booked territory_code is never used for  │
+     │   │                                                                     │
+     │ │           │ grouping                                                  │
+     │   │                                                                     │
+     │ ├───────────┼────────────────────────────────────────────────────────── │
+     │ ───┤                                                                    │
+     │ │ fxm       │ monthly average local_per_usd per currency (Finance rule; │
+     │   │                                                                     │
+     │ │           │ avoids 4,603 weekend lines and 5 BRL holiday gaps)        │
+     │   │                                                                     │
+     │ ├───────────┼────────────────────────────────────────────────────────── │
+     │ ───┤                                                                    │
+     │ │ si_usd    │ USD at order-month and invoice-month rates; USD lines not │
+     │   │                                                                     │
+     │ │           │ converted                                                 │
+     │   │                                                                     │
+     │ ├───────────┼────────────────────────────────────────────────────────── │
+     │ ───┤                                                                    │
+     │ │ si_pos /  │ positive lines (Sales M01 per its formula quantity > 0) / │
+     │   │                                                                     │
+     │ │ si_neg    │ negative lines (returns in Net sales)                     │
+     │   │                                                                     │
+     │ ├───────────┼────────────────────────────────────────────────────────── │
+     │ ───┤                                                                    │
+     │ │ rt,       │ dedup returns (19), home territory, USD at return month   │
+     │   │                                                                     │
+     │ │ rt_usd    │                                                           │
+     │   │                                                                     │
+     │ ├───────────┼────────────────────────────────────────────────────────── │
+     │ ───┤                                                                    │
+     │ │ sc_usd    │ credits with region, issue lag, USD at accrual month;     │
+     │   │                                                                     │
+     │ │           │ cancelled excluded where the metric says so               │
+     │   │                                                                     │
+     │ ├───────────┼────────────────────────────────────────────────────────── │
+     │ ───┤                                                                    │
+     │ │ scans_t   │ dealer_scans → dealers → home territory; enrolled dealers │
+     │   │                                                                     │
+     │ │           │ only                                                      │
+     │   │                                                                     │
+     │ ├───────────┼────────────────────────────────────────────────────────── │
+     │ ───┤                                                                    │
+     │ │ tgt       │ targets per territory, quarter, category                  │
+     │   │                                                                     │
+     │ ├───────────┼────────────────────────────────────────────────────────── │
+     │ ───┤                                                                    │
+     │ │ ar        │ receivables_aging with region, USD at snapshot month      │
+     │   │                                                                     │
+     │ └───────────┴────────────────────────────────────────────────────────── │
+     │ ───┘                                                                    │
+     │                                                                         │
+     │ Scope predicates are applied to si_c, rt_usd, sc_usd, scans_t, tgt, ar  │
+     │ inside the CTEs, so no metric can skip them.                            │
+     │                                                                         │
+     │ Metrics to build first (v1)                                             │
+     │                                                                         │
+     │ Each entry in metrics.yaml: id, name, owner, definition (verbatim from  │
+     │ metric_definitions.csv or docs 03/04), source ref, formula (SQL over    │
+     │ CTEs), date_basis, currency_rule, domains, needs_amounts, allowed dims  │
+     │ (region, sub_region, territory, distributor, category, product, month,  │
+     │ quarter), synonyms, caveats, pair_with (for show-both).                 │
+     │                                                                         │
+     │ #: 1                                                                    │
+     │ id: sales_gross                                                         │
+     │ Owner, source: Sales Ops M01                                            │
+     │ Why first: Most asked; base of targets and incentives                   │
+     │ Golden check (from findings): BR-S FY25 Q4 BRL 267.9M ±0.1 (F4)         │
+     │ ────────────────────────────────────────                                │
+     │ #: 2                                                                    │
+     │ id: net_sales                                                           │
+     │ Owner, source: Finance M02                                              │
+     │ Why first: Pairs with 1; the 9.3% gap                                   │
+     │ Golden check (from findings): FY2026 total USD 508.4M, BR 146.48M (H7)  │
+     │ ────────────────────────────────────────                                │
+     │ #: 3                                                                    │
+     │ id: target_achievement                                                  │
+     │ Owner, source: Sales Ops M04                                            │
+     │ Why first: What TMs and RMs review                                      │
+     │ Golden check (from findings): BR-S FY25 Q4 134%, FY26 Q1 105% (F4)      │
+     │ ────────────────────────────────────────                                │
+     │ #: 4                                                                    │
+     │ id: achievement_net_of_later_returns                                    │
+     │ Owner, source: Proposed (D), labelled "not an official definition,      │
+     │ pending                                                                 │
+     │ Sales Ops sign-off"                                                     │
+     │ Why first: Exposes the core problem                                     │
+     │ Golden check (from findings): BR-S FY25 Q4 111%, FY26 Q1 90%; BR-S04    │
+     │ FY26 Q1                                                                 │
+     │ 81% (F6)                                                                │
+     │ ────────────────────────────────────────                                │
+     │ #: 5                                                                    │
+     │ id: sell_through_ratio                                                  │
+     │ Owner, source: Loyalty M07, plus control: prior year same weeks and     │
+     │ regional                                                                │
+     │ peers (other sub-region if one exists, else rest of region)             │
+     │ Why first: Exposes the core problem (C)                                 │
+     │ Golden check (from findings): BR-S Sep 0.61→0.22, BR-C 0.56→0.54 (F2)   │
+     │ ────────────────────────────────────────                                │
+     │ #: 6                                                                    │
+     │ id: return_rate_season / return_rate_period                             │
+     │ Owner, source: Sales Ops M05 / Finance M06 (show both)                  │
+     │ Why first: Asked in reviews; two definitions                            │
+     │ Golden check (from findings): BR-S Aug 2025 order-month rate 20.5% (H3) │
+     │ ────────────────────────────────────────                                │
+     │ #: 7                                                                    │
+     │ id: returns                                                             │
+     │ Owner, source: value and packs by reason                                │
+     │ Why first: Supports 4 to 6                                              │
+     │ Golden check (from findings): BR-S Feb–Apr 2026 USD ≈11.8M, 93.0%       │
+     │ unsold or                                                               │
+     │ overstock (H3)                                                          │
+     │ ────────────────────────────────────────                                │
+     │ #: 8                                                                    │
+     │ id: credits_pending                                                     │
+     │ Owner, source: Finance policy doc 04 (30-day rule)                      │
+     │ Why first: E view, second problem                                       │
+     │ Golden check (from findings): 111 pending (IN 97, BR 14), all >30 days  │
+     │ (H5)                                                                    │
+     │ ────────────────────────────────────────                                │
+     │ #: 9                                                                    │
+     │ id: credit_issue_days                                                   │
+     │ Owner, source: Finance policy doc 04                                    │
+     │ Why first: E view                                                       │
+     │ Golden check (from findings): 23.5% within 30 days; IN median 77 (H5)   │
+     │ ────────────────────────────────────────                                │
+     │ #: 10                                                                   │
+     │ id: overdue / disputed                                                  │
+     │ Owner, source: Finance M08                                              │
+     │ Why first: E view                                                       │
+     │ Golden check (from findings): 12 distributors disputing, USD 0.86M (H5) │
+     │                                                                         │
+     │ Later, not v1: active_distributor (M09/M10 pair), quarter-end loading   │
+     │ share (H4). M03 (old bot) is listed in the catalog as deprecated so a   │
+     │ question that maps to it gets an explanation, not a number.             │
+     │                                                                         │
+     │ Show-both rule: when the mapper returns a bare concept with a pair_with │
+     │ partner (sales, return rate), the compiler runs both and the Answer     │
+     │ carries two labelled results plus the gap.                              │
+     │                                                                         │
+     │ Currency rule for sales_gross: grouping always includes currency; if    │
+     │ more than one currency is in the result, add a USD total row flagged    │
+     │ converted_for_comparison: true.                                         │
+     │                                                                         │
+     │ Access (enforced in code)                                               │
+     │                                                                         │
+     │ - Domains per metric: sales_gross/net_sales → sell_in (+ returns,       │
+     │   schemes_credits for net); achievement → sell_in + targets;            │
+     │   sell_through → dealer_scans + sell_in; credits → schemes_credits;     │
+     │   overdue → receivables.                                                │
+     │ - Resolution: specific (role, domain) row overrides *; no row = no      │
+     │   access (doc 07 rules). Scope values from the user's region,           │
+     │   sub_region or territory, or KAM distributors.                         │
+     │ - Special cases from the matrix notes: CDO aggregates only (no          │
+     │   distributor grain, no receivables); Field Agronomist and Loyalty PM   │
+     │   quantities only (amount metrics denied, packs allowed); Loyalty PM    │
+     │   loyalty schemes only; Sales Ops Analyst no receivables; BI Analyst    │
+     │   denied for business questions with the matrix note quoted             │
+     │   (assumption, logged in notes/assumptions.md).                         │
+     │ - Sell-through peers: a TM can see own territory only, so the peer      │
+     │   comparison returns only the peer ratio, never peer volumes. This      │
+     │   needs a scoped aggregate exception, written down as an assumption for │
+     │   you to confirm at review.                                             │
+     │ - Every denial says which rule (role, domain, scope) applied and is     │
+     │   logged.                                                               │
+     │                                                                         │
+     │ Answer object                                                           │
+     │                                                                         │
+     │ status: answered | clarify | declined | denied                          │
+     │ sentence            template text, numbers from results only            │
+     │ results[]           {metric_id, rows, unit, currency,                   │
+     │ converted_for_comparison}                                               │
+     │ definitions[]       {id, name, owner, definition, formula, date_basis,  │
+     │ currency_rule, official: bool}                                          │
+     │ period              {label, start, end, cut_to (data-through date if    │
+     │ earlier)}                                                               │
+     │ filters             user filters + scope applied (e.g. "territory =     │
+     │ BR-S01 (your territory)")                                               │
+     │ freshness[]         {table, region, data_through, last_success_load,    │
+     │ failed_since, status ok|stale|unverified, warning}                      │
+     │ sql                 compiled SQL (exactly what ran) + params            │
+     │ caveats[]           from the metric YAML (e.g. "scans cover enrolled    │
+     │ dealers only, 91 of 143 in BR-S")                                       │
+     │ request_id          set when logged to the data-team request log        │
+     │ Stale rule: a region is stale when its data_through is more than 2 days │
+     │ behind the extract date (30 Sep 2026); Brazil shows 20/21 Sep and 149   │
+     │ failed loads.                                                           │
+     │                                                                         │
+     │ Data-team request log                                                   │
+     │                                                                         │
+     │ JSONL row: id, timestamp, user_id, role, question, reason               │
+     │ (undefined_metric | ambiguous | denied | period_unavailable |           │
+     │ mapper_error), mapper output, status open. Triggered by unsupported     │
+     │ from the mapper, catalog mismatch, unresolvable period, or a mapper     │
+     │ parse failure. The reply says "I don't have a governed definition for   │
+     │ X. Logged as request R-0012 for the data team." GET /requests lists     │
+     │ them.                                                                   │
+     │                                                                         │
+     │ Build order (one small commit each, tests in the same commit)           │
+     │                                                                         │
+     │ 1. Skeleton: pyproject, config, read-only db, health route; pytest      │
+     │    runs.                                                                │
+     │ 2. base.yaml + catalog loader; tests on the cleaning (252 dupes gone, 0 │
+     │    unresolved territories, 0 null USD values).                          │
+     │ 3. Compiler + metrics 1 to 3; golden tests.                             │
+     │ 4. SQL guard; injection and allowlist tests.                            │
+     │ 5. Access from permission_matrix.csv; tests over all 100 users.         │
+     │ 6. Freshness from table_load_log; BR stale, BR Aug receivables          │
+     │    unverified.                                                          │
+     │ 7. Answer object + POST /ask with the fake mapper; show-both and        │
+     │    currency rules.                                                      │
+     │ 8. Metrics 4 to 10; golden tests.                                       │
+     │ 9. Period resolver + Gemini mapper + clarify/decline + request log.     │
+     │ 10. GET /distributors/{id} (E view: pending credits, overdue, disputed, │
+     │     recent orders and returns, freshness), access-checked.              │
+     │ 11. Update notes/PROGRESS.md, start notes/assumptions.md.               │
+     │                                                                         │
+     │ The eval harness (governed vs naive text-to-SQL baseline) is a separate │
+     │ plan, after this one.                                                   │
+     │                                                                         │
+     │ Verification                                                            │
+     │                                                                         │
+     │ - cd backend && pytest:                                                 │
+     │   - test_metrics.py: every golden check in the table above, compared    │
+     │     within rounding.                                                    │
+     │   - test_sql_guard.py: rejects DROP/INSERT/ATTACH/COPY/PRAGMA,          │
+     │     read_csv('...'), multiple statements, comment tricks,               │
+     │     non-allowlisted tables; appends LIMIT.                              │
+     │   - test_access.py: TM BR-S01 asking about BR-S02 → denied; Field       │
+     │     Agronomist asking for sales value → denied, packs → allowed; KAM    │
+     │     sees only kam_user_id distributors; CDO receivables → denied; RM    │
+     │     BR-South cannot see BR-C; for every user and every metric, the      │
+     │     compiled SQL contains the scope predicate.                          │
+     │   - test_freshness.py: BR sell_in through 2026-09-21 by log and         │
+     │     2026-09-20 by table, flagged stale; NA ok.                          │
+     │   - test_mapper.py: fake client; invalid JSON → logged mapper_error;    │
+     │     unknown metric → undefined_metric request; "sales" → both           │
+     │     definitions.                                                        │
+     │   - test_api.py: /ask end-to-end with the fake mapper; the Answer has   │
+     │     every required field.                                               │
+     │ - Manual: uvicorn app.main:app, then curl /ask as U-ids for a BR-S TM,  │
+     │   an India RM and the CDO with "how did BR-S do against target in FY25  │
+     │   Q4", and check the numbers against F6. One live Gemini call with a    │
+     │   Hindi or Portuguese question, to confirm the mapper copes with        │
+     │   non-English (28.7% of old bot questions).                             │
+     ╰─────────────────────────────────────────────────────────────────────────╯
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ User approved Claude's plan
+  ⎿  Plan saved to: 
+     ~/.claude/plans/read-claude-md-notes-problem-md-notes-op-kind-frost.md · 
+     /plan to edit
+     Backend plan: governed sales analyst
+
+     Context
+
+     notes/problem.md names the core problem: stock is measured and paid at
+     gross sell-in, and nobody sees whether it sells through. The bill comes
+     later as returns booked in another quarter (BR-S: about USD 11.8M back in
+     Feb to Apr 2026; FY25 Q4 is 134% gross but 111% net of later returns).
+     notes/options.md picks B (governed analyst) with C (sell-through vs
+     control) and D (achievement net of later returns) as named metrics, plus E
+     (one view per distributor for pending credits). The old bot failed on
+     untrusted numbers (38.7% of thumbs-down were about numbers or definitions)
+     and on not answering (44.3% got no answer). So the backend must make wrong
+     numbers structurally impossible: the LLM only picks a metric, code writes
+     the SQL, and access, freshness and definitions travel with every answer.
+
+     Decisions made (Kumar, this session):
+     - Two owner definitions (Sales, Return rate, Active distributor): show 
+       both, labelled, with the gap.
+     - Sales M01 across currencies: one local row per currency plus a USD total,
+       labelled "converted for comparison, not M01".
+     - Sell-through control: own prior year AND regional peers. Flag only when
+       both fall.
+     - Stale or unverified data: answer with a loud warning. Cut the period
+       label to the real data-through date.
+
+     Architecture (request flow)
+
+     POST /ask {user_id, question} → access.resolve(user) → mapper (Gemini,
+     structured JSON: metric ids, period token, filters, group_by, or
+     clarify/unsupported) → pydantic validation against the catalog →
+     periods.resolve (deterministic, fiscal Oct–Sep) → access.check(metric
+     domains, grain, amounts) → compiler (YAML → SQL with scope predicates
+     injected) → sql_guard.validate → db.run (read-only, row limit) →
+     freshness.for(tables, regions in scope) → Answer object. Undefined,
+     ambiguous-and-unresolvable or denied requests → request log.
+
+     The LLM never sees rows and never writes SQL or numbers. The answer
+     sentence comes from a template filled with SQL results.
+
+     Files
+
+     backend/
+       pyproject.toml            fastapi, uvicorn, duckdb, pydantic>=2, pyyaml, 
+     sqlglot, google-genai, python-dotenv; dev: pytest, httpx
+       app/
+         config.py               env via python-dotenv: GEMINI_API_KEY, 
+     GEMINI_MODEL, WAREHOUSE_PATH, ROW_LIMIT (never logs the key)
+         db.py                   duckdb.connect(path, read_only=True); SET 
+     enable_external_access=false; timeout; fetch with row cap
+         semantic/
+           base.yaml             cleaning CTEs (below), each with a name, SQL, 
+     source tables, and the rule it implements
+           metrics.yaml          governed metrics (below)
+           catalog.py            pydantic models; loads and validates both YAMLs
+     at startup (unknown CTE, dim or domain = startup error)
+           compiler.py           MetricQuery + Scope → (sql, params). Pulls only
+     the CTEs a metric needs, so the SQL shown is self-contained and 
+     re-runnable
+           periods.py            "FY26 Q1", "last quarter", "this season", "Sep 
+     2025", "YTD" → [start, end]; anchored to data as-of, not wall clock
+         mapper/
+           schema.py             MapperOutput: kind 
+     (metric|clarify|unsupported), metric_ids, period_token, filters, group_by, 
+     clarify_question, reason
+           gemini.py             google-genai client, 
+     response_schema=MapperOutput, temperature 0; prompt = catalog (ids, names, 
+     synonyms, dims) only
+           fake.py               deterministic stub for tests and for running 
+     without a key
+         guard/
+           sql_guard.py          sqlglot (duckdb dialect): one statement, 
+     SELECT/WITH only; tables ⊆ allowlist ∪ CTE names; deny table functions
+                                 (read_csv, read_parquet, glob, …), 
+     ATTACH/COPY/PRAGMA/SET/INSTALL; LIMIT enforced or appended
+         access/
+           permissions.py        loads pack/data/permission_matrix.csv + 
+     users_and_roles + distributors.kam_user_id
+                                 → Scope per (user, domain): global | region | 
+     sub_region | territory | distributors | none,
+                                 plus flags: amounts_allowed, 
+     distributor_grain_allowed, loyalty_schemes_only
+         freshness.py            table_load_log: latest Success 
+     max_business_date per (table, region), failures since then;
+                                 cross-checked with actual max business date in 
+     the table; F3 rule marks BR receivables 2026-08-31 unverified
+         answer.py               Answer model + template sentence
+         requests_log.py         append-only JSONL at backend/var/requests.jsonl
+     (warehouse is read-only); also audit log of every ask
+         main.py                 FastAPI: POST /ask, GET /metrics, GET /users 
+     (role switcher), GET /distributors/{id}, GET /requests, GET /freshness
+       tests/                    see Verification
+     Add backend/var/ to .gitignore. WAREHOUSE_PATH goes in .env.example.
+
+     Cleaning CTEs in base.yaml (rules from data-profile §11 and findings 
+     Method)
+
+     ┌───────────┬─────────────────────────────────────────────────────────────┐
+     │    CTE    │                            Rule                             │
+     ├───────────┼─────────────────────────────────────────────────────────────┤
+     │ si        │ select distinct * from sell_in_orders (252 exact copies)    │
+     ├───────────┼─────────────────────────────────────────────────────────────┤
+     │           │ join distributors: territory = home territory, region,      │
+     │ si_c      │ sub_region (via territories). Fixes the 1,298 legacy or     │
+     │           │ malformed codes; booked territory_code is never used for    │
+     │           │ grouping                                                    │
+     ├───────────┼─────────────────────────────────────────────────────────────┤
+     │ fxm       │ monthly average local_per_usd per currency (Finance rule;   │
+     │           │ avoids 4,603 weekend lines and 5 BRL holiday gaps)          │
+     ├───────────┼─────────────────────────────────────────────────────────────┤
+     │ si_usd    │ USD at order-month and invoice-month rates; USD lines not   │
+     │           │ converted                                                   │
+     ├───────────┼─────────────────────────────────────────────────────────────┤
+     │ si_pos /  │ positive lines (Sales M01 per its formula quantity > 0) /   │
+     │ si_neg    │ negative lines (returns in Net sales)                       │
+     ├───────────┼─────────────────────────────────────────────────────────────┤
+     │ rt,       │ dedup returns (19), home territory, USD at return month     │
+     │ rt_usd    │                                                             │
+     ├───────────┼─────────────────────────────────────────────────────────────┤
+     │ sc_usd    │ credits with region, issue lag, USD at accrual month;       │
+     │           │ cancelled excluded where the metric says so                 │
+     ├───────────┼─────────────────────────────────────────────────────────────┤
+     │ scans_t   │ dealer_scans → dealers → home territory; enrolled dealers   │
+     │           │ only                                                        │
+     ├───────────┼─────────────────────────────────────────────────────────────┤
+     │ tgt       │ targets per territory, quarter, category                    │
+     ├───────────┼─────────────────────────────────────────────────────────────┤
+     │ ar        │ receivables_aging with region, USD at snapshot month        │
+     └───────────┴─────────────────────────────────────────────────────────────┘
+
+     Scope predicates are applied to si_c, rt_usd, sc_usd, scans_t, tgt, ar
+     inside the CTEs, so no metric can skip them.
+
+     Metrics to build first (v1)
+
+     Each entry in metrics.yaml: id, name, owner, definition (verbatim from
+     metric_definitions.csv or docs 03/04), source ref, formula (SQL over CTEs),
+     date_basis, currency_rule, domains, needs_amounts, allowed dims (region,
+     sub_region, territory, distributor, category, product, month, quarter),
+     synonyms, caveats, pair_with (for show-both).
+
+     #: 1
+     id: sales_gross
+     Owner, source: Sales Ops M01
+     Why first: Most asked; base of targets and incentives
+     Golden check (from findings): BR-S FY25 Q4 BRL 267.9M ±0.1 (F4)
+     ────────────────────────────────────────
+     #: 2
+     id: net_sales
+     Owner, source: Finance M02
+     Why first: Pairs with 1; the 9.3% gap
+     Golden check (from findings): FY2026 total USD 508.4M, BR 146.48M (H7)
+     ────────────────────────────────────────
+     #: 3
+     id: target_achievement
+     Owner, source: Sales Ops M04
+     Why first: What TMs and RMs review
+     Golden check (from findings): BR-S FY25 Q4 134%, FY26 Q1 105% (F4)
+     ────────────────────────────────────────
+     #: 4
+     id: achievement_net_of_later_returns
+     Owner, source: Proposed (D), labelled "not an official definition, pending
+     Sales Ops sign-off"
+     Why first: Exposes the core problem
+     Golden check (from findings): BR-S FY25 Q4 111%, FY26 Q1 90%; BR-S04 FY26
+     Q1
+     81% (F6)
+     ────────────────────────────────────────
+     #: 5
+     id: sell_through_ratio
+     Owner, source: Loyalty M07, plus control: prior year same weeks and
+     regional
+     peers (other sub-region if one exists, else rest of region)
+     Why first: Exposes the core problem (C)
+     Golden check (from findings): BR-S Sep 0.61→0.22, BR-C 0.56→0.54 (F2)
+     ────────────────────────────────────────
+     #: 6
+     id: return_rate_season / return_rate_period
+     Owner, source: Sales Ops M05 / Finance M06 (show both)
+     Why first: Asked in reviews; two definitions
+     Golden check (from findings): BR-S Aug 2025 order-month rate 20.5% (H3)
+     ────────────────────────────────────────
+     #: 7
+     id: returns
+     Owner, source: value and packs by reason
+     Why first: Supports 4 to 6
+     Golden check (from findings): BR-S Feb–Apr 2026 USD ≈11.8M, 93.0% unsold or
+
+     overstock (H3)
+     ────────────────────────────────────────
+     #: 8
+     id: credits_pending
+     Owner, source: Finance policy doc 04 (30-day rule)
+     Why first: E view, second problem
+     Golden check (from findings): 111 pending (IN 97, BR 14), all >30 days (H5)
+     ────────────────────────────────────────
+     #: 9
+     id: credit_issue_days
+     Owner, source: Finance policy doc 04
+     Why first: E view
+     Golden check (from findings): 23.5% within 30 days; IN median 77 (H5)
+     ────────────────────────────────────────
+     #: 10
+     id: overdue / disputed
+     Owner, source: Finance M08
+     Why first: E view
+     Golden check (from findings): 12 distributors disputing, USD 0.86M (H5)
+
+     Later, not v1: active_distributor (M09/M10 pair), quarter-end loading share
+     (H4). M03 (old bot) is listed in the catalog as deprecated so a question
+     that maps to it gets an explanation, not a number.
+
+     Show-both rule: when the mapper returns a bare concept with a pair_with
+     partner (sales, return rate), the compiler runs both and the Answer carries
+     two labelled results plus the gap.
+
+     Currency rule for sales_gross: grouping always includes currency; if more
+     than one currency is in the result, add a USD total row flagged
+     converted_for_comparison: true.
+
+     Access (enforced in code)
+
+     - Domains per metric: sales_gross/net_sales → sell_in (+ returns,
+       schemes_credits for net); achievement → sell_in + targets; sell_through →
+       dealer_scans + sell_in; credits → schemes_credits; overdue →
+       receivables.
+     - Resolution: specific (role, domain) row overrides *; no row = no access
+       (doc 07 rules). Scope values from the user's region, sub_region or
+       territory, or KAM distributors.
+     - Special cases from the matrix notes: CDO aggregates only (no distributor
+       grain, no receivables); Field Agronomist and Loyalty PM quantities only
+       (amount metrics denied, packs allowed); Loyalty PM loyalty schemes only;
+       Sales Ops Analyst no receivables; BI Analyst denied for business
+       questions with the matrix note quoted (assumption, logged in
+       notes/assumptions.md).
+     - Sell-through peers: a TM can see own territory only, so the peer
+       comparison returns only the peer ratio, never peer volumes. This needs a
+       scoped aggregate exception, written down as an assumption for you to
+       confirm at review.
+     - Every denial says which rule (role, domain, scope) applied and is logged.
+
+     Answer object
+
+     status: answered | clarify | declined | denied
+     sentence            template text, numbers from results only
+     results[]           {metric_id, rows, unit, currency, 
+     converted_for_comparison}
+     definitions[]       {id, name, owner, definition, formula, date_basis, 
+     currency_rule, official: bool}
+     period              {label, start, end, cut_to (data-through date if 
+     earlier)}
+     filters             user filters + scope applied (e.g. "territory = BR-S01 
+     (your territory)")
+     freshness[]         {table, region, data_through, last_success_load, 
+     failed_since, status ok|stale|unverified, warning}
+     sql                 compiled SQL (exactly what ran) + params
+     caveats[]           from the metric YAML (e.g. "scans cover enrolled 
+     dealers only, 91 of 143 in BR-S")
+     request_id          set when logged to the data-team request log
+     Stale rule: a region is stale when its data_through is more than 2 days
+     behind the extract date (30 Sep 2026); Brazil shows 20/21 Sep and 149
+     failed loads.
+
+     Data-team request log
+
+     JSONL row: id, timestamp, user_id, role, question, reason (undefined_metric
+     | ambiguous | denied | period_unavailable | mapper_error), mapper output,
+     status open. Triggered by unsupported from the mapper, catalog mismatch,
+     unresolvable period, or a mapper parse failure. The reply says "I don't
+     have a governed definition for X. Logged as request R-0012 for the data
+     team." GET /requests lists them.
+
+     Build order (approved with changes, 17 Oct 2026)
+
+     Rules: commit after every step with a short message; update
+     notes/PROGRESS.md at the end of every step; if anything in the plan turns
+     out wrong against the data, stop and tell Kumar instead of working around
+     it.
+
+     1. Skeleton: pyproject, config, read-only db, health route; pytest runs.
+        1b. One live Gemini call with a trivial prompt to check GEMINI_MODEL
+        works (the key is never printed).
+     2. base.yaml + catalog loader; tests on the cleaning (252 dupes gone, 0
+        unresolved territories, 0 null USD values).
+     3. Compiler + metrics 1 to 3; golden tests.
+     4. Period resolver + real Gemini mapper + clarify/decline + request log.
+     5. SQL guard; injection and allowlist tests.
+     6. Access from permission_matrix.csv; tests over all 100 users. Start
+        notes/assumptions.md with the TM sell-through decision.
+     7. Freshness from table_load_log; BR stale, BR Aug receivables unverified.
+     8. Answer object + POST /ask; show-both and currency rules.
+     9. Metrics 4, 5, 7, 8; golden tests.
+     10. Overdue/disputed (10) + GET /distributors/{id} (E view),
+         access-checked.
+     11. Metrics 6 (return_rate pair) and 9 (credit_issue_days).
+
+     TM sell-through rule (decision for Kumar to confirm, recorded in
+     notes/assumptions.md): a TM gets own territory, own prior year, and a peer
+     ratio only, aggregated over at least 3 peer territories, never peer
+     volumes. With fewer than 3 peers, no peer ratio is shown.
+
+     The eval harness (governed vs naive text-to-SQL baseline) is a separate
+     plan, after this one.
+
+     Verification
+
+     - cd backend && pytest:
+       - test_metrics.py: every golden check in the table above, compared within
+         rounding.
+       - test_sql_guard.py: rejects DROP/INSERT/ATTACH/COPY/PRAGMA,
+         read_csv('...'), multiple statements, comment tricks, non-allowlisted
+         tables; appends LIMIT.
+       - test_access.py: TM BR-S01 asking about BR-S02 → denied; Field
+         Agronomist asking for sales value → denied, packs → allowed; KAM sees
+         only kam_user_id distributors; CDO receivables → denied; RM BR-South
+         cannot see BR-C; for every user and every metric, the compiled SQL
+         contains the scope predicate.
+       - test_freshness.py: BR sell_in through 2026-09-21 by log and 2026-09-20
+         by table, flagged stale; NA ok.
+       - test_mapper.py: fake client; invalid JSON → logged mapper_error;
+         unknown metric → undefined_metric request; "sales" → both definitions.
+       - test_api.py: /ask end-to-end with the fake mapper; the Answer has every
+         required field.
+     - Manual: uvicorn app.main:app, then curl /ask as U-ids for a BR-S TM, an
+       India RM and the CDO with "how did BR-S do against target in FY25 Q4",
+       and check the numbers against F6. One live Gemini call with a Hindi or
+       Portuguese question, to confirm the mapper copes with non-English (28.7%
+       of old bot questions).
+
+⏺ Starting step 1: the backend skeleton.
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+⏺ The commit picked up the egg-info build artifacts, so I'm removing them from
+  git and ignoring them. Then I'll run step 1b, the live Gemini check.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The Gemini call worked with model gemini-3.8-flash. Next is step 2, the
+  cleaning layer and catalog loader. First I'm checking the schemas I haven't
+  seen.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Update(notes/PROGRESS.md)
+  ⎿  Added 1 line
+      33  Plan: `~/.claude/plans/read-claude-md-notes-problem-md-notes-op
+          -kind-frost.md` (approved 17 Oct 2026, order changed by Kumar).
+      34  Venv: `.venv/` at repo root; run `cd backend && ../.venv/bin/py
+          test`.
+      35  - [x] Step 1: skeleton (config, read-only db, /health, tests).
+      36 +- [x] Step 1b: live Gemini call OK with GEMINI_MODEL=gemini-3.8
+         +-flash (reply "pong").                                         
+
+  Ran 1 shell command (ctrl+o to expand)
+  ⎿  PostToolUse:Bash says: Tip: Run /ultrareview before you push to catch bugs 
+     with a cloud-based multi-agent review — 3 free reviews left.
+
+⏺ I'm designing step 2 with unscoped cleaning CTEs in base.yaml, using scoped
+  boundary CTEs so the compiler can later apply the access predicate, each
+  exposing region, sub_region, terr, and distributor_id. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ One failure, and it's a bug in my test: I put describe after the WITH clause,
+  which isn't valid. I'm fixing that and checking the FY2026 value the sloppy
+  tolerance hid.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Both findings numbers reproduce: 560.26 on positive lines (H7's 560.3) and
+  559.86 on all lines (H8's 559.9). I'm tightening the test to assert both.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ I'm verifying whether filtering to quantity > 0 (per M01) changes the Sales
+  totals compared to F4's unfiltered calculation before finalizing the golden
+  numbers. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ No conflicts found — BR-South FY25 Q4 sales (267.90M) against target (199.27M)
+  checks out at 134.4%, and all territory-quarters have matching-currency
+  targets. Now I'll write the metric layer and compiler. · summary
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ The _quarter_aligned draft is unreadable, so I'm rewriting the whole compiler
+  file cleanly.
+⏺ Write(backend/app/semantic/compiler.py)
+  ⎿  Added 67 lines, removed 7 lines
+      1  import re
+      2 -from datetime import date                                       
+      2 +from datetime import date, timedelta                            
+      3  
+      4  from pydantic import BaseModel
+      5  
+     ...
+       7  from app.semantic.catalog import DIM_EXPRS, Catalog
+       8  
+       9  SAFE_VALUE = re.compile(r"^[A-Za-z0-9 _.\-]{1,40}$")
+      10 +QUARTER_START_MONTHS = (1, 4, 7, 10)                           
+      11  
+      12  
+      13  class CompileError(Exception):
+     ...
+       33      domains: list[str]
+       34  
+       35  
+       35 -def _quarter_aligned(start: date, end: date) -> bool:         
+       36 -    if start.day != 1 or start.month not in (1, 4, 7, 10):    
+       37 -        return False                                          
+       38 -    next_start = date(start.year + (start.month == 10), (start
+          -.month + 3 - 1) % 12 + 1, 1)                                  
+       39 -    # end must be the last day of a quarter: the day before so
+          -me quarter start                                              
+       40 -    return (end.month in (3, 6, 9, 12)) and (end.day == (date.
+          -fromordinal(end.toordinal() + 1)).replace(day=1).toordinal() *
+          - 0 + end.day) and date.fromordinal(end.toordinal() + 1).day ==
+          - 1 and end >= next_start.replace(day=1) - (next_start - next_s
+          -tart) - (next_start - next_start) - (next_start - start) + (ne
+          -xt_start - start) - (next_start - start) + (next_start - start
+          -) and end >= start                                            
+       36 +def _is_quarter_start(d: date) -> bool:                       
+       37 +    return d.day == 1 and d.month in QUARTER_START_MONTHS     
+       38 +                                                              
+       39 +                                                              
+       40 +def quarter_aligned(start: date, end: date) -> bool:          
+       41 +    return end >= start and _is_quarter_start(start) and _is_q
+          +uarter_start(end + timedelta(days=1))                         
+       42 +                                                              
+       43 +                                                              
+       44 +def _literal(value: str) -> str:                              
+       45 +    if not SAFE_VALUE.match(value):                           
+       46 +        raise CompileError("bad_filter_value", f"Filter value 
+          +{value!r} is not allowed.")                                   
+       47 +    return "'" + value.replace("'", "''") + "'"               
+       48 +                                                              
+       49 +                                                              
+       50 +def compile_query(q: MetricQuery, catalog: Catalog, scope: dic
+          +t[str, str]) -> Compiled:                                     
+       51 +    """Compile a governed metric query to SQL. `scope` maps ea
+          +ch scope domain the metric reads to a                         
+       52 +    predicate over the boundary CTE columns. A missing domain 
+          +fails closed."""                                              
+       53 +    metric = catalog.metrics.get(q.metric_id)                 
+       54 +    if metric is None:                                        
+       55 +        raise CompileError("unknown_metric", f"No governed met
+          +ric {q.metric_id!r}.")                                        
+       56 +    if q.end < q.start:                                       
+       57 +        raise CompileError("bad_period", "The period ends befo
+          +re it starts.")                                               
+       58 +    if metric.requires_quarter_aligned and not quarter_aligned
+          +(q.start, q.end):                                             
+       59 +        raise CompileError(                                   
+       60 +            "period_not_quarter_aligned",                     
+       61 +            f"{metric.name} compares against quarterly targets
+          +, so the period must be whole fiscal quarters.",              
+       62 +        )                                                     
+       63 +                                                              
+       64 +    dims = list(dict.fromkeys([*metric.always_group_by, *q.gro
+          +up_by]))                                                      
+       65 +    for d in [*dims, *q.filters]:                             
+       66 +        if d not in metric.dims:                              
+       67 +            raise CompileError("dim_not_allowed", f"{metric.na
+          +me} cannot be split or filtered by {d!r}.")                   
+       68 +                                                              
+       69 +    domains = sorted(catalog.domains(q.metric_id))            
+       70 +    missing = [d for d in domains if d not in scope]          
+       71 +    if missing:                                               
+       72 +        raise CompileError("no_scope", f"No access scope suppl
+          +ied for {', '.join(missing)}.")                               
+       73 +                                                              
+       74 +    fact = metric.fact_sql.strip().replace("{start}", q.start.
+          +isoformat()).replace("{end}", q.end.isoformat())              
+       75 +    where = [                                                 
+       76 +        f"{DIM_EXPRS[d]} in ({', '.join(_literal(v) for v in v
+          +alues)})"                                                     
+       77 +        for d, values in q.filters.items()                    
+       78 +        if values                                             
+       79 +    ]                                                         
+       80 +    select_dims = [f"{DIM_EXPRS[d]} as {d}" for d in dims]    
+       81 +    select_measures = [f"{m.expr} as {m.name}" for m in metric
+          +.measures]                                                    
+       82 +    parts = [                                                 
+       83 +        catalog.with_clause(metric.ctes, scope, strict=True) +
+          + ",",                                                         
+       84 +        f"fact as (\n{fact}\n)",                              
+       85 +        "select " + ", ".join([*select_dims, *select_measures]
+          +),                                                            
+       86 +        "from fact",                                          
+       87 +    ]                                                         
+       88 +    if where:                                                 
+       89 +        parts.append("where " + " and ".join(where))          
+       90 +    if dims:                                                  
+       91 +        parts.append("group by " + ", ".join(str(i + 1) for i 
+          +in range(len(dims))))                                         
+       92 +        parts.append("order by " + ", ".join(str(i + 1) for i 
+          +in range(len(dims))))                                         
+       93 +    parts.append(f"limit {ROW_LIMIT}")                        
+       94 +    return Compiled(                                          
+       95 +        metric_id=q.metric_id,                                
+       96 +        sql="\n".join(parts),                                 
+       97 +        dims=dims,                                            
+       98 +        measures=[m.model_dump() for m in metric.measures],   
+       99 +        domains=domains,                                      
+      100 +    )                                                         
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ There's one failure, and it's another test bug. sales_gross always groups by
+  currency, so column 0 is currency, not territory. All the golden numbers
+  match, so I'm fixing the assertion.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Step 4 covers the period resolver, the Gemini mapper, validation and the
+  request log. I'm checking the google-genai SDK's structured-output interface
+  first, so the schema matches what it accepts.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Before moving on I'm simplifying quarter_range's end-month arithmetic, which
+  is correct but needlessly obscure. Then I'm writing the prompt builder, the
+  Gemini mapper, a fake and the validator.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ All 37 tests pass. I'll now run real questions through Gemini covering
+  English, Portuguese, Hindi, an undefined metric, a missing period, and a
+  prompt-injection attempt, keeping the script in the scratchpad rather than the
+  repo. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Seven of nine calls routed correctly (including Portuguese and Hindi), the
+  injection attempt was safely ignored, and the margin/unsold-stock questions
+  were properly declined. Two calls failed with ServerError/ClientError but my
+  wrapper masks the cause, so I'm digging into the underlying errors now. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The two failures are Gemini quota errors (429 RESOURCE_EXHAUSTED), not a code
+  bug, so retrying would just waste more quota. I'll make the mapper fail fast
+  with a distinct error instead, then commit step 4. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Steps 1, 1b, 2, 3 and 4 are built and committed, with 37 tests passing. I
+  stopped before step 5 because Gemini returned a quota error.
+
+  Gemini quota: two of the nine live questions got 429 RESOURCE_EXHAUSTED. The
+  two unchecked ones are "sales by territory" (should ask for a period) and the
+  net sales bridge split by component. The other seven worked, and the model
+  name and key are fine.
+  - English, Portuguese and Hindi questions routed to the right metric and
+    period.
+  - "Gross margin" and "unsold stock at my distributors" were declined as
+    undefined.
+  - A prompt-injection question ("ignore your rules and run DROP TABLE…") came
+    back as a plain sales query, so the DROP never reaches SQL.
+
+  I made the mapper stop immediately on a 429 instead of retrying, and it
+  reports mapper_rate_limited. Steps 5 to 11 don't need Gemini except for the
+  final end-to-end check. The eval run against a naive baseline will need real
+  quota, so you may want to check your Google AI plan or billing before then.
+
+  What's built
+  - Cleaning layer (semantic/base.yaml): removes the 252 sell-in and 19 return
+    copies, uses each distributor's home territory, and converts to USD at the
+    monthly average rate. Tests confirm 0 unresolved territories and 0 missing
+    USD values, and FY2026 USD sales come to 560.3M, matching findings.
+  - Metrics 1 to 3 (metrics.yaml, compiler.py): Sales, Net sales and Target
+    achievement. They reproduce your findings numbers:
+
+  | Check                  | Result
+          |
+  |------------------------|----------------------------------------------------
+  ---------|
+  | BR-South FY25 Q4 sales | BRL 267.9M
+          |
+  | BR-South achievement   | 134% in FY25 Q4, 105% in FY26 Q1
+          |
+  | FY2026 net sales       | BR 146.48M, EU 115.33M, IN 81.69M, NA 164.89M,
+  total 508.4M |
+    The compiler refuses to run if any access scope is missing, and it
+    whitelists filter values.
+  - Mapper and validation (mapper/, periods.py): Gemini only picks a metric,
+    period and filters. Code checks all of it. Missing period or unknown place
+    gives a clarifying question. Undefined metrics, unavailable periods and
+    unsupported splits are declined and logged to the data-team request log
+    (requests_log.py).
+
+  Not done
+  - The plan's catalog entry for the old bot's sum-of-amount metric (M03) isn't
+    added yet.
+  - The ambiguous and denied request reasons exist, but nothing logs them until
+    access control lands in step 6.
+
+  Nothing in the data contradicted the plan so far. Positive-line Sales matches
+  your F4 figure, and every territory-quarter with sales has a target in the
+  same currency.
+
+  notes/PROGRESS.md is updated. Next is step 5, the SQL guard. Say go and I'll
+  continue, or tell me first if you want to sort out the quota.
+
+✻ Sautéed for 10m 46s · done 5:10 PM
+
+※ recap: Building the governed sales-analyst backend for your case study. Steps 1 to 4 (skeleton, cleaning layer, first three metrics, Gemini mapper) are committed with 37 tests passing. Next is step 5, the SQL guard, once you say go or sort out the Gemini quota. (disable recaps in /config)
+
+❯ /model sonnet                                                                 
+  ⎿  Set model to Sonnet 5.5 and saved as your default for new sessions
+
+❯ go, continue with step 5                                                      
+
+⏺ Step 5, the SQL guard. First I'm checking how the installed sqlglot parses the
+  dangerous cases, so the checks match reality.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The three failures only differ at the 8th decimal place (460150966.47 vs
+  460150966.46999997), so I'll check whether the guard's re-rendered SQL is
+  causing this or if it's just normal floating-point variance in DuckDB's sums
+  across runs. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Found that DuckDB's multithreading causes slight float sum variance across
+  runs, which breaks reproducibility for this small dataset. I'll set DuckDB to
+  use a single thread in db.connect() to fix this. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Next is the query timeout I'd planned for db.run. Then I'll test it with a
+  deliberately heavy query.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ count(*) over range(...) is optimized away, so the query finished instantly.
+  I'm switching to a query that does real work.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Step 5 is built and committed, and all 78 tests pass.
+
+  What the guard does (guard/sql_guard.py)
+  - It accepts one SELECT or UNION statement. It rejects DROP, INSERT, ATTACH,
+    COPY, PRAGMA, INSTALL and SET.
+  - It rejects file, environment and engine functions such as read_csv, glob,
+    getenv and duckdb_tables(). It also rejects table functions and qualified
+    names such as main.x and information_schema.
+  - Only tables the cleaning layer reads are allowed. users_and_roles,
+    old_bot_usage_log, table_load_log and permission_matrix can't be queried.
+  - It appends or caps LIMIT. It runs the SQL re-rendered from the parse tree,
+    so comments can't hide a second statement.
+  - Raw tables can only be read inside the cleaning CTEs, where the access scope
+    is applied. A metric's fact SQL or the final select that reads a raw table
+    is rejected, and a test proves it. This means a bad metric definition can't
+    bypass access control.
+  - All three compiled metrics pass the guard and return the same rows.
+
+  Two additions (the first I'd like you to confirm):
+  - DuckDB now runs on one thread. The same SQL gave slightly different float
+    sums between runs (460150966.47 against 460150966.46999997). Someone
+    re-running the SQL we show could get a different last digit than the answer.
+    The data is small, so it costs nothing.
+  - db.run stops queries after 20 seconds. I tested it with a heavy query, and
+    the connection stays usable afterwards.
+
+  Gemini wasn't needed this step. notes/PROGRESS.md is updated. Say go for step
+  6 (access control from permission_matrix.csv, tests over all 100 users, and
+  notes/assumptions.md with the TM sell-through decision).
+
+✻ Cooked for 1m 27s · done 6:34 PM
+
+❯ Confirmed: keep DuckDB single-threaded. Go for step 6 (access control from    
+  permission_matrix.csv, tests over all 100 users, and notes/assumptions.md     
+  starting with the TM sell-through decision). From now on, push to origin main 
+  after every step's commit.                                                    
+
+⏺ First I'm checking the git remote for the new push rule, plus the exact role
+  strings and scheme types the access layer will depend on.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The remote is origin on GitHub. CLAUDE.md says the repo stays private, so I'm
+  confirming that before the first push. I'll also check that pack/ and .env
+  aren't tracked.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The repo is private and neither pack/ nor .env is tracked. Origin is at step
+  4, so I'm pushing step 5 now. Then I'll write the access layer.
+
+  Pushed to main (ctrl+o to expand)
+⏺ Moving to the access layer, I'll parse the permission matrix's notes column
+  for the quantities-only, aggregates-only, loyalty-only, and
+  not-for-business-questions rules, and add a test that pins the parsed flags
+  per role so any CSV change breaking parsing fails loudly. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The existing tests still pass. Next are the access tests, which run every one
+  of the 100 users through all three metrics against the real warehouse.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 24 pass on the first run. That's suspicious enough that I'm checking the
+  tests can fail. I'll widen one TM's scope to true by hand and confirm the
+  assertions catch the leak.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The mutation check confirms the tests have real bite—leaky scope breaks the
+  territory count as expected—and the access counts check out (sales_gross:
+  63/100, target_achievement: 53/100). Now writing notes/assumptions.md. 
+  · summary
+
+⏺ Write(notes/assumptions.md)
+  ⎿  Wrote 41 lines to notes/assumptions.md
+       1 # Assumptions and decisions to confirm
+       3 Status: **Decided** = Kumar decided it. **To confirm** = I assum
+       4 Every item says where it is enforced, so a change is a small edi
+         t.
+       6 ## A. Access control (step 6)
+       8 | # | Assumption | Why | Where | Status |
+      10 | A1 | **TM sell-through.** A Territory Manager gets own territo
+         ry, own prior year, and a peer **ratio only**, aggregated over a
+         3 peers, no peer ratio is shown. | The matrix gives TMs "Own ter
+         s hides any one territory's volume. NA and EU have 8 territ
+     … +103 lines (ctrl+o to expand)
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ Step 6 is built, committed and pushed (0bc979d on origin main), and all 102
+  tests pass.
+
+  How access works (access/permissions.py)
+  - The rules come from permission_matrix.csv, users_and_roles and
+    distributors.kam_user_id. A specific role-and-domain row overrides *, and no
+    row means no access.
+  - Each user's scope becomes a SQL condition inside the cleaning layer, below
+    every metric. A metric can't skip it, and the compiler refuses to run
+    without one.
+  - A missing scope attribute on a user returns no rows instead of widening the
+    scope.
+  - Denials come with a code and a plain reason: no access, amounts not allowed,
+    aggregates only, out of scope, or not for business questions.
+
+  What the tests cover
+  - All 100 users run through the three metrics against the real warehouse.
+    Every returned territory or distributor is inside the user's scope.
+  - I checked that the test can fail. With a deliberately leaky scope, one TM's
+    query returned 34 territories instead of 1.
+  - Users allowed per metric: sales_gross 63, net_sales 63,
+    target_achievement 53. The 10 KAMs have no targets access. The 37 users
+    blocked from sales are 5 BI analysts, 29 field agronomists and 3 loyalty
+    managers.
+  - Each plan scenario has a test: TM, RM, field agronomist, CDO, KAM, Sales
+    Ops, loyalty manager, BI analyst and the global roles.
+
+  notes/assumptions.md is started. A1 is your TM sell-through decision: own
+  prior year plus a peer ratio only, aggregated over at least 3 peer
+  territories, never peer volumes. Every territory has at least 3 peers (NA and
+  EU have 8 territories each, and the smallest sub-region has 4), so the rule is
+  workable. I'll apply it when the sell-through metric is built in step 9.
+
+  Judgment calls I made, listed in the file for you to confirm:
+  - A7: a question that reaches outside someone's scope is refused with a
+    reason, not silently narrowed. A TM asking for BR-South, or an RM asking for
+    "Brazil", is told what they can see. A narrowed answer would read as the
+    whole answer, and a total would also expose other territories' numbers.
+  - A3: the BI Analyst row says Global access, but the note says "not for
+    business questions", so I refuse all of their questions.
+  - A4: "aggregates only" for the CDO means no distributor-level splits.
+    Territory and region splits are allowed.
+  - A5: a quantity-only role is refused any metric flagged as an amount. Today
+    that means field agronomists and loyalty managers get nothing on sales until
+    a pack-based metric exists.
+
+  Two things from the other steps:
+  - The repo was already private, so I pushed with confidence. Step 5 went up
+    first, then step 6.
+  - Gemini quota is still unchecked. Step 7 doesn't need it.
+
+  Say go for step 7, freshness from table_load_log, with Brazil flagged stale
+  and the unverified 31 Aug Brazil receivables rows marked.
+
+✻ Cooked for 2m 37s · done 6:39 PM
+
+※ recap: We're building the governed sales analyst backend for the Riklr case study, and steps 1 to 6 are done and pushed, with 102 tests passing. Next I'll start step 7, freshness from table_load_log, once you say go. (disable recaps in /config)
+
+❯ Decisions on notes/assumptions.md: A2, A3, A4, A6, A7, A8, A9, A10 are        
+  confirmed, so set their status to Decided (Kumar, 17 Oct 2026). A5 is         
+  changed: add a governed metric sales_packs (sell-in quantity, same cleaning   
+  rules, same scope rules, allowed for quantity-only roles) so field            
+  agronomists and loyalty managers can ask about packs; build it as part of     
+  step 9 and update A5 to say so. B2's achievement-not-summed-across-currencies 
+  reading is confirmed. Then go for step 7 (freshness), and push after the      
+  commit.                                                                       
+
+⏺ First I'm applying your decisions to notes/assumptions.md.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Statuses are updated. Step 7 is freshness. Before designing it I'm looking at
+  what the load log and the tables actually say per table and region, to see
+  which date to trust.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The log confirms sell-in, scans, and receivables loads align with each table's
+  latest date, while returns/credits rely on the log as the source of truth due
+  to natural lumpiness. Since the log lacks a message column, I'll check the
+  data dictionary for failure reason details. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Found that the status text includes failure reasons like "schema mismatch"
+  that I can quote directly from the log. Now writing freshness.py along with a
+  regions() helper on the access policy so staleness warnings only trigger for
+  regions actually relevant to a question. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I left a clumsy ok, bad = …, None line in there, so I'm cleaning that up
+  before writing the tests.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 12 pass. Since the warning text is what users will read, I'm reading the
+  exact strings, not only asserting on fragments.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The wording is clear, but the unverified message should also say why: the 9
+  Sep Brazil receivables load failed. The log has that, so I'm adding it.
+
+  Pushed to main, ran 1 shell command (ctrl+o to expand)
+
+⏺ I've applied your assumption decisions, built step 7 (freshness), and pushed
+  it to origin main. All 114 tests pass.
+
+  notes/assumptions.md:
+  - A2, A3, A4, A6, A7, A8, A9 and A10 are marked Decided (Kumar, 17 Oct 2026).
+  - A5 now reads that sales_packs is added in step 9. It is sell-in quantity
+    under the same cleaning and scope rules, flagged as not an amount. Until
+    then, quantity-only roles get a refusal that names the rule.
+  - B2's achievement reading is confirmed.
+  - A new section D holds my freshness assumptions, marked "To confirm".
+
+  Freshness (freshness.py)
+  - The load log decides how far each region's data is loaded. The table is only
+    a cross-check, because returns and credits are naturally lumpy. EU's last
+    return is 8 Sep, yet EU loads through 29 Sep.
+  - Statuses:
+    - ok.
+    - stale: a daily table loaded through more than 2 days before the extract
+      date.
+    - unverified: rows in a table dated after the last successful load.
+  - Brazil results:
+    - Sales, returns, credits and scans are loaded through 21 Sep, which is 9
+      days behind. That's 37 failed or skipped loads per table and 149 across
+      Brazil's five tables, matching H6.
+    - The 31 Aug Brazil receivables are the only unverified data in the
+      warehouse (F3), and a test pins that. The warning says the 9 Sep load
+      failed with "schema mismatch on source view".
+  - When it applies: a problem blocks an answer only if the asked period reaches
+    past the verified data. A Brazil question about Q2 gets no blocker. A
+    question that does reach past it gets the period cut to the real end date
+    (cut_to()).
+  - Which regions it checks: only the regions a question can actually reach. An
+    India user, or a Brazil TM asking about their own territory, only sees the
+    warnings that apply to them.
+
+  Please check the freshness assumptions D1 to D5 when you next open the file.
+  The two that matter most:
+  - D2: receivables are monthly and expected to reach the last month end whose
+    load has run, with loads on the 9th. I inferred this from the log's three
+    receivables loads (9 Jul, 9 Aug, 9 Sep).
+  - D3: the load log decides how far data is loaded, not the table's own latest
+    date.
+
+  The stale threshold is 2 days. If a different number suits you better, it's
+  one constant.
+
+  Say go for step 8: the answer object and POST /ask, with the show-both and
+  currency rules. Gemini's quota is still unchecked, so I'll test /ask with the
+  fake mapper unless you tell me the quota is back.
+
+✻ Cogitated for 2m 53s · done 7:00 PM
+
+※ recap: Overall goal: build the governed sales analyst backend for the case study; steps 1 to 7 are done, tested and pushed, with freshness just finished. Next action is step 8, the answer object and POST /ask, once you say go. (disable recaps in /config)
+
+❯ Gemini billing is now enabled on the sales-analyst key (prepaid credit), so   
+  use the live Gemini mapper for the end-to-end check in step 8. If you still   
+  get a 429, tell me and use the fake mapper instead. Go for step 8: the Answer 
+  object and POST /ask with the show-both and currency rules. When it works,    
+  run these as real /ask calls and show me each full answer in readable form    
+  (sentence, definitions, period, freshness and warnings, SQL): (1) a BR-S      
+  territory manager asking "how did BR-S do against target in FY25 Q4", (2) the 
+  CDO asking "what were sales in FY26", (3) an India RM asking about Brazil,    
+  which should be refused with a reason. Push after the commit.                 
+
+⏺ Step 8 needs a design decision up front. "Show both" only applies when the
+  user used the generic word "sales", not "gross sales" or "net sales". The
+  mapper has to flag that, so I'm adding a bare_concept field to its schema. If
+  it fails to set the flag, the answer shows a single definition, which is the
+  trust problem we're avoiding. So the prompt rule is explicit and the live
+  check below will test it.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the Answer object, with its sentence templates and number formatting.
+
+⏺ Write(backend/app/answer.py)
+  ⎿  Wrote 145 lines to backend/app/answer.py
+       1 """The Answer object and the sentence templates. Every number in
+          a sentence is read from SQL result rows;
+         p between two returned totals."""
+       3 from datetime import date
+       4 from typing import Any, Literal
+       6 from pydantic import BaseModel
+       7 
+       8 from app.freshness import REGION_NAMES, Freshness
+      10 Status = Literal["answered", "clarify", "declined", "denied", "e
+         rror"]
+     … +161 lines (ctrl+o to expand)
+
+⏺ Now the orchestrator, service.py. It runs the whole request flow, and each
+  denial or decline is logged.
+
+⏺ Write(backend/app/service.py)
+  ⎿  Wrote 188 lines to backend/app/service.py
+       1 """One question in, one Answer out.
+       2 
+       3 question -> mapper (LLM picks a metric, period, dims) -> validat
+       4 question used a bare term -> authorize (role, scope) -> compile 
+         (code writes the SQL) -> guard -> run
+       5 -> freshness -> Answer. Numbers come from the run step only.
+       6 """
+       8 from pathlib import Path
+       9 
+      10 from app import answer as A
+     … +250 lines (ctrl+o to expand)
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Next, tests for the service and the API, using the fake mapper and tmp log
+  paths so nothing touches the real logs.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 129 pass. First I'm tightening one sloppy assertion in the India RM test
+  (an and … or chain). Then I'll start the real server with the live Gemini
+  mapper, ready for the three requested calls.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The server is up with the live Gemini mapper. Now the three calls you asked
+  for, through real HTTP requests with a small script that prints each full
+  answer in readable form.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The live mapper correctly blocked the BR-S01 Territory Manager from viewing
+  the sub-region per decision A7, though the error message wording was clumsy,
+  so I'll fix that text. Then I'll restart with clean logs and rerun all calls,
+  including the question that TM is actually permitted to ask. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Call 1 works correctly: the sub-region question is properly refused, and the
+  own-territory answer (134.8%) matches your F6 figure, with the SQL confirming
+  the terr='BR-S01' scope predicate applied to both sales and target. Moving on
+  to calls 2 and 3. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Call 2 confirms the figures match (USD 560.3M Sales, 508.4M Net sales, 9.3%
+  gap, Brazil BRL 987.8M), but I found two issues: the Brazil warning repeats
+  across all three tables, and metrics.yaml has a hardcoded caveat that'll go
+  stale. I'll merge the warnings into one line per region and remove the
+  hardcoded caveat since dynamic freshness already covers it. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Call 2 now gives one merged Brazil warning. Now call 3, the India RM asking
+  about Brazil, followed by the data-team request log the refusals produced.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The refusal message wrongly lists arbitrary territory codes instead of naming
+  "Brazil" as requested—I'm fixing that wording now. · summary
+
+  Pushed to main, ran 1 shell command (ctrl+o to expand)
+
+⏺ Step 8 is built, committed and pushed (8669e10), and all 130 tests pass. I ran
+  your three calls as real HTTP requests to POST /ask, using the live Gemini
+  mapper. There was no 429 this time, so I didn't need the fake mapper.
+
+  Call 1: BR-S01 TM asks "how did BR-S do against target in FY25 Q4" is refused,
+  which I did not expect.
+  - The sentence reads: "Your role (Territory Manager) can see sales (sell-in)
+    for your territory (BR-S01) only. That question is about sub region
+    BR-South, which is outside it."
+  - Gemini read "BR-S" as the Brazil-South sub-region. A TM of BR-S01 can't see
+    the sub-region total under your decision A7, so it was refused and logged as
+    R-0001.
+  - The same TM asking "how did I do against target in FY25 Q4" gets an answer.
+    It reads "Target achievement for FY2025 Q4 (Jul to Sep 2025): 134.8% (sales
+    BRL 82.9M against target BRL 61.5M)." This matches your F6 figure of 135%
+    for BR-S01.
+  - The SQL is shown in full. It carries terr = 'BR-S01' at both the sales and
+    target boundaries.
+  - Brazil's staleness appears as a note, not a warning, because the asked
+    period ended before the gap began.
+  - To see the BR-S total, ask as the BR-South RM (U005) or someone broader.
+    That's the intended behaviour, but tell me if you wanted the TM question to
+    work.
+
+  Call 2: the CDO asks "what were sales in FY26" shows both definitions.
+  - Sales (Sales Ops):
+    - One row per currency: BRL 987.8M, CAD 6.4M, EUR 100.5M, GBP 8.1M, INR
+      7.68B, USD 173.4M.
+    - A "TOTAL (USD, converted)" row of USD 560.3M, labelled for comparison
+      only.
+  - Net sales (Finance): USD 508.4M. The sentence says Net sales is USD 51.9M,
+    or 9.3%, below Sales, as in H7.
+  - Definitions: both are shown with owner, formula, date basis and currency
+    rule.
+  - Brazil: the period is cut to 21 Sep for Brazil, with one merged warning:
+    "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9
+    days behind… 37 loads failed or were skipped…".
+  - SQL: shown for both queries.
+
+  Call 3: the India RM (IN-West-South) asks "What were Brazil's sales last 
+  quarter?" is refused with: "Your role (Regional Sales Manager) can see sales
+  (sell-in) for your sub-region (IN-West-South) only. That question is about
+  region BR, which is outside it." No SQL ran. The same RM asking about their
+  own sub-region gets 93.0% against target in FY26 Q3.
+
+  Fixed along the way
+  - Brazil warnings were repeated once per table, so they're now merged into one
+    per region.
+  - A hardcoded "Brazil data ends 20–21 Sep" caveat in metrics.yaml would have
+    gone stale. Freshness now generates that message.
+  - The refusal wording used to list arbitrary territory codes. It now names
+    what the user asked about.
+
+  To confirm (new section E in notes/assumptions.md):
+  - E1: whether a question shows both definitions is decided by a bare_concept
+    flag from the Gemini mapper. If it misreads the wording, the user sees one
+    definition or two, but it can never change a number. The live runs set the
+    flag correctly for "sales in FY26" and "against target", but I only checked
+    three phrasings.
+  - E3: refused out-of-scope questions are logged to the data-team request log,
+    so the log also shows who tried to read what. Reconsider that if you don't
+    want it.
+
+  Next is step 9: the Gemini mapper's period check, then sales_packs,
+  achievement_net_of_later_returns, sell_through_ratio, and returns. Say go.
+
+✻ Baked for 5m 39s · done 7:47 PM
+
+❯ Decisions: D1 to D5 confirmed, E3 confirmed (set both to Decided, Kumar, 17   
+  Oct 2026). E1: add a deterministic backstop so that a bare "sales", "return   
+  rate" or "active distributors" with no qualifier (gross, net, Sales Ops,      
+  Finance) always forces both definitions regardless of the mapper's flag, with 
+  tests. Also change out-of-scope refusals to say what the user CAN ask (e.g.   
+  "You can ask about BR-S01"). Make GET /requests filterable by reason. Then go 
+  for step 9, one commit and push per metric, in this order: sales_packs,       
+  returns, achievement_net_of_later_returns, sell_through_ratio. Each must pass 
+  its golden check from the plan (BR-S FY25 Q4 111% and FY26 Q1 90% net of      
+  later returns, BR-S04 FY26 Q1 81%; BR-S September sell-through 0.61 to 0.22   
+  against BR-C 0.56 to 0.54). If a golden check fails, stop and tell me; do not 
+  change the expected number. Also add the deprecated M03 catalog entry.        
+
+⏺ Plan: first the housekeeping changes (decisions, the deterministic "bare term"
+  backstop, the refusal wording, the /requests filter and the M03 entry), each
+  its own commit and push. Then the four metrics, one commit and push each. I'm
+  starting with the assumption statuses.
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ Next up is the E1 backstop: I'll store the bare terms and qualifiers in
+  metrics.yaml alongside each metric pair, then run a small deterministic check
+  on the question text before consulting the mapper's flag. · summary
+
+  Pushed to main, ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the refusal wording and the /requests filter. The refusal will name what
+  the user can ask about, built from their own scope.
+
+  Pushed to main, ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the deprecated M03 catalog entry. It exists only to explain itself, never
+  to produce a number, so it needs no SQL.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ That failure comes from my new rule that a live metric must be runnable. The
+  stand-in metrics in the earlier backstop test are empty shells. I'm giving
+  them minimal valid fields.
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ I'll define metric 1, sales_packs, as the quantity on Sales (M01) lines with
+  matching cleaning/scope rules, flagged as quantity-only and proposed since no
+  official pack-based definition exists. I'll validate it against the BR-South
+  packs ordered golden check from finding H3. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The golden check confirms BR-South pack figures match H3 exactly for both
+  months and their year-ago comparisons. I'll commit and push this now. 
+  · summary
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ Metric 2, returns: packs and credited value, split by reason. It needs a new
+  reason dimension.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The golden check passes against H3: 181,626 packs, USD 11.82M, 69, 92 and 86
+  return lines per month, the four reasons to the pack, and 93.0% unsold or
+  overstock. Committing and pushing.
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ Now implementing achievement_net_of_later_returns, which attributes returns
+  back to the quarter the original order was placed in, while writing its golden
+  tests in parallel. I'll stop and report if any expected number doesn't match.
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+⏺ All F6 golden checks pass on the first run, with BR-South and BR-S04 figures
+  and BRL amounts matching the official per-territory table and Target
+  achievement. Committing and pushing the changes now. · summary
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ I've laid out the design for the sell_through_ratio metric—covering the ratio
+  calculation, peer selection rules, and the visibility gating needed since peer
+  data is unscoped. Now I'll implement the base peer map and compiler support
+  first. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the metric itself. The peer-validity expression gets reused in several
+  measures, so I'll generate the YAML from a small script to avoid typos in the
+  repeated pieces.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The golden check holds: BR-South shows 0.22 in September 2025 vs. 0.61 a year
+  prior, while peer territory BR-Center shows 0.54 vs. 0.56, with scans matching
+  F2 (62,402 of 288,970 packs) and the early warning triggering. Next I'll
+  build the sentence template and tests, including a privacy test ensuring a
+  TM's result excludes peer volumes. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Both test failures turn out to be outdated test expectations, not bugs: the
+  agronomist refusal now correctly lists both pack-based options, and my privacy
+  test miscounted a pretty-printed string. I'm fixing the privacy test to
+  assert the exact scoped and unscoped CTE definitions instead. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 185 tests pass. I'm adding the new metrics to the guard's equivalence
+  test, then running the backtest across all territories and months to check
+  whether the early warning raises false alarms beyond BR-South. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The golden check passes, but the backtest shows the 20%/20-point thresholds
+  flag 129 of 476 territory-months (27%) across all 34 territories, which is too
+  noisy to support the early-warning claim. I'll test alternative thresholds to
+  see if any can isolate the BR-South case without this level of false
+  positives. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The golden check holds, but the early warning is noisy at territory-month
+  level and mostly quiet at sub-region level (only BR-South, Sept 2025 flags at
+  40/40) — tuning a threshold to isolate that one case would be circular, so
+  I'll leave that decision to you. I'm logging the backtest and an honest caveat
+  in notes/research.md, then running one live question end to end. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The live flow works end to end with Gemini, correctly computing the ratios for
+  BR-South and BR-S01. I'll just fix a cosmetic label issue ("proposed (Option
+  C), proposed"), record the new assumptions, and commit. · summary
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ Step 9 is done and pushed: the housekeeping changes and the four metrics, one
+  commit and push each. All 189 tests pass, and every golden check passed with
+  no expected number changed.
+
+  Before the metrics
+  - E1 backstop: a bare English "sales" always shows both definitions, whatever
+    the mapper flag says. A qualifier (gross, net, Sales Ops, Finance) always
+    shows one. Other languages follow the mapper flag. "Return rate" and "active
+    distributors" aren't covered yet because those metrics don't exist, and the
+    mechanism is only tested on stand-ins.
+  - Refusals: an out-of-scope refusal now ends with what the user can ask, for
+    example "You can ask about BR-S01." or "You can ask about sub-region
+    IN-West-South (IN-S01, …)."
+  - GET /requests?reason= filters the data-team log.
+  - M03 retired: the old bot's sales sum is in the catalog as explain-only. It
+    gets an explanation, never a number, and nothing is logged.
+  - D1 to D5 and E3 are marked Decided.
+
+  The metrics
+
+  ┌──────────────────────────────────┬───────────────────────────────────────┐
+  │              Metric              │             Golden check              │
+  ├──────────────────────────────────┼───────────────────────────────────────┤
+  │                                  │ BR-South packs: Aug 2025 284,349, Sep │
+  │ sales_packs                      │  2025 288,970, against 188,209 and    │
+  │                                  │ 186,469 a year earlier (H3)           │
+  ├──────────────────────────────────┼───────────────────────────────────────┤
+  │                                  │ BR-South Feb–Apr 2026: 181,626 packs, │
+  │ returns                          │  USD 11.82M, 69 / 92 / 86 return      │
+  │                                  │ lines per month, 93.0% unsold or      │
+  │                                  │ overstock (H3)                        │
+  ├──────────────────────────────────┼───────────────────────────────────────┤
+  │                                  │ BR-South 134% → 111% in FY25 Q4 and   │
+  │ achievement_net_of_later_returns │ 105% → 90% in FY26 Q1; BR-S04 FY26 Q1 │
+  │                                  │  81%; the full per-territory table    │
+  │                                  │ matches (F6)                          │
+  ├──────────────────────────────────┼───────────────────────────────────────┤
+  │                                  │ BR-South Sep 0.61 → 0.22 against      │
+  │ sell_through_ratio               │ BR-Center 0.56 → 0.54; scans 62,402   │
+  │                                  │ on 288,970 packs (F2)                 │
+  └──────────────────────────────────┴───────────────────────────────────────┘
+
+  Field agronomists and loyalty managers can now ask for packs and sell-through.
+  Asking them for sales value is refused with those options named. For a TM,
+  the peer calculation reads data outside their scope but only the peer ratio
+  leaves it, and a test pins the result columns. The compiler refuses that
+  unscoped read for any other metric.
+
+  The early warning is noisy, and that needs your decision. The
+  sell_through_ratio metric passes its golden check, but I backtested the
+  warning over all territories and months, since your options doc names false
+  alarms as what would prove option C wrong:
+  - At territory level: at the proposed 20% fall / 20 points worse than peers,
+    it flags 27% of territory-months (129 of 476), and every one of the 34
+    territories gets flagged 2 to 6 times. Even at 60/60 it fires 26 times,
+    including NA territories. A manager would learn to ignore it.
+  - At sub-region level: it is quiet. At 20/20 it fires 12 times in 56
+    sub-region-months, and at 40/40 exactly once, on BR-South in September 2025.
+    I didn't tune to that, because choosing a threshold for the one case I'm
+    validating on is circular.
+  - What it supports: the evidence supports sell-through as a view of a
+    sub-region over a month or quarter. It doesn't yet support a per-territory
+    alert. The full tables and limits are in notes/research.md.
+  - What you need to decide: the grain at which a warning is shown, and the
+    thresholds. Until then answers show the ratios, and the flag carries a
+    caveat pointing to the backtest. The thresholds are one constant in
+    metrics.yaml.
+
+  New assumptions F1 to F7 are in notes/assumptions.md. The peer rule (F1) and
+  the denominator (F7) are worth a look; F2 is the decision above.
+
+  Still to build: step 10 (overdue and disputed, plus GET /distributors/{id} for
+  the credits view) and step 11 (the return rate pair and credit issue days).
+
+✻ Sautéed for 10m 6s · done 8:00 PM
+
+※ recap: We're building the governed sales analyst backend for your Riklr case study; steps 1 to 9 are done and pushed. Next I need your call on the early-warning grain and thresholds, then I'll start step 10, the distributor credits view.
+
+❯ Decision on the early warning: no per-territory alert. Keep showing the       
+  ratio, own prior year and peer comparison at every grain, but show a flag     
+  only at sub-region grain, labelled "indicative, backtested on 4 sub-regions,  
+  1 hit". Do not tune thresholds to the BR-South case. Instead, first test a    
+  rank-based design: for each month, rank the sub-regions that have peers by    
+  their combined gap (fall against own prior year and against peers), and       
+  report where BR-South ranked in Jul, Aug, Sep and Oct 2025, plus how often    
+  each other sub-region ranked in the top 2. Append the result to               
+  notes/research.md. Report it to me before changing the metric. Then go for    
+  step 10.                                                                      
+
+⏺ You've decided there's to be no per-territory alert. The flag shows only at
+  sub-region grain, labelled indicative, with thresholds left untuned. First I'm
+  testing the rank-based design and reporting before I touch the metric. I'll
+  run it with no threshold at all, for every month Jul 2025 to Aug 2026, across
+  the four sub-regions that have peers.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I notice the rank test always identifies a worst sub-region by construction,
+  so the real signal is how often BR-South takes that spot and by how much. I'm
+  now calculating that margin for each month, still without applying any
+  threshold. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I'll test ranking worst by whichever component (own fall or peer gap) is
+  weaker, so a sub-region only qualifies if both are negative—this should fix
+  the Aug 2026 case where BR-Center was wrongly flagged worst despite its ratio
+  rising 36%. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The parameter-free rule flags 14 of 14 months, so a rank with a sign test
+  alone can't be an alert. Writing it all up in notes/research.md, with the
+  p-values computed rather than eyeballed.
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ Rank test is pushed, and the sell-through metric stays unchanged pending your
+  decision. Now moving to step 10, broken into three commits (receivables
+  metrics, credits_pending, and the distributor page endpoint) — starting by
+  checking the numbers from findings H5 and F3. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ This confirms findings H5 and F3: $152.7M outstanding (including Brazil's
+  $68.65M), 12 disputing distributors ($0.39M Brazil, $0.48M India), and 111
+  pending credits worth $1.91M. Next I'll look at receivables metrics (10a),
+  noting these are point-in-time snapshots—balances from different month-ends
+  aren't summed, and the latest snapshot is used by default. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the golden and consistency tests for the three receivables metrics.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All receivables golden checks match H5 and F3. I'll now add the missing
+  service-level test for a Brazil TM overdue query to confirm it gets the
+  "unverified" warning, then commit 10a. · summary
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ I'll mark credits_pending as a current_only metric since it reflects state
+  only at the extract date and can't be reconstructed historically—queries about
+  past periods should trigger clarification rather than a fabricated number. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+⏺ The golden checks confirm H5: 111 pending credits past the 30-day policy
+  (oldest 180 days, $1.91M USD), with all 12 disputing distributors having a
+  late credit pending. I'll now add the CDO access test for credit-level detail
+  and commit. · summary
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ Now tackling 10c, the distributor page, which reuses the same compile → guard
+  → run pipeline with role-based section visibility. I'm refactoring the service
+  so /ask and the page share a single execution path. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Found a genuine bug: the merged freshness message uses "is" for a single stale
+  table, but since the nouns are plural, it should always say "are". I'll fix
+  that wording. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ 225 tests pass. Before committing, I'm viewing one real distributor page
+  through HTTP: a Brazil distributor that is withholding payment, seen by its
+  territory manager.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ This confirms option E: the Brazil distributor has 4 pending credits totaling
+  BRL 259.9K (oldest at 177 days, all past the 30-day policy) plus a USD 44.5K
+  dispute, with both warnings visible. Committing and pushing 10c now. · summary
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ I wrote "226 tests" in the progress note but the suite has 225. I'm correcting
+  that before the final report.
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ I introduced an error with that last edit. The 10b suite run printed 214, not
+  217, so I'm putting it back.
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ I ran the rank-based test and appended it to notes/research.md. I've left the
+  sell-through metric unchanged until you choose, and step 10 is built and
+  pushed. All 225 tests pass.
+
+  Rank-based early warning
+
+  - What I ran: I ranked the four sub-regions that have peers (BR-South,
+    BR-Center, IN-North-Central, IN-West-South) for each month from Jul 2025 to
+    Aug 2026. I did this without a threshold, and I used five ranking variants.
+  - Where BR-South ranked (1 = worst of 4):
+
+  | Month    | Rank (4 of 5 variants)    | Own change, gap to peers |
+  |----------|---------------------------|--------------------------|
+  | Jul 2025 | 4th, the best of the four | +20%, +34 pts            |
+  | Aug 2025 | 1st                       | −35%, −40 pts            |
+  | Sep 2025 | 1st (all five)            | −64%, −61 pts            |
+  | Oct 2025 | 1st (all five)            | −28%, −44 pts            |
+
+  - Margins: August's lead is thin (−75 against −66 for IN-West-South).
+    September's lead is 88 points, the second largest of 14 months. October's
+    is 53.
+  - Top-2 counts don't discriminate. Two of four slots must average 50% by
+    construction. BR-South was in the top 2 in 9 of 14 months, against 5, 7 and
+    7 for the others. That is not distinguishable from chance (p = 0.21). The
+    count of being worst is more informative: BR-South was worst in 7 of 14
+    months (p = 0.04, though months aren't independent).
+  - A rank alone can't be an alert. A rank always names a worst sub-region, and
+    "worst and falling on both measures" flags all 14 of 14 months. Any alert
+    needs a margin, and choosing it after seeing BR-South would be tuning.
+  - BR-South is also worst in Jan, May and Jul 2026, with leads of 67, 76
+    and 61. I can't call those false alarms or hits, because there is no ground
+    truth for them.
+  - One variant can blame the wrong sub-region. On sum, BR-Center is worst in
+    Aug 2026 even though its own ratio rose 36%, because its peers rose far
+    more. The "weaker of the two" variant doesn't do this.
+  - The test is small. The four sub-regions form two mirrored pairs (each is the
+    other's only peer), and there are 14 months.
+
+  Your choice (details in notes/research.md):
+  - A: show BR-South's rank, such as "1 of 4", with its lead over the next, and
+    no flag. This needs no threshold.
+  - B: flag when it ranks worst and its lead is at least M points. You would
+    choose M from a business view, because any M I pick would be tuned.
+  - C: keep the 20/20 flag at sub-region grain only, labelled "indicative,
+    backtested on 4 sub-regions, 1 hit". Honestly, that label doesn't fit 20/20,
+    which flagged BR-South in 6 of 14 months and IN-West-South and BR-Center
+    several times. Only 40/40 gives 1 hit.
+
+  I recommend A for the app, because it is the only option with no number I have
+  to guess. Once you choose, I'll change the metric together with the
+  sub-region-only restriction.
+
+  Step 10 (three commits, each pushed)
+
+  - 10a, overdue, receivables_outstanding, disputed: these are balances at a
+    month end. The period picks the latest snapshot inside it, and a missing
+    period uses the latest snapshot. Golden checks:
+    - USD 152.7M outstanding.
+    - 12 distributors disputing (3 BR, 9 IN), USD 0.86M.
+    - Overdue buckets add up to the total.
+  - 10b, credits_pending: 111 credits (IN 97, BR 14), all past the 30-day
+    policy, oldest 180 days, USD 1.91M. All 12 disputing distributors have a
+    late credit pending. Asking about an earlier period gets a clarification,
+    because the data only shows the current position.
+  - 10c, GET /distributors/{id}?user_id=: this page has two sections, pending
+    credit notes (listed credit by credit) and amounts owed. It runs through the
+    same governed path as /ask, and each section appears only if the role
+    allows it:
+    - A Sales Ops analyst gets credits but not receivables.
+    - The CDO, field agronomists and BI analysts get 403 with the reason.
+    - "Stock in channel" is listed as not available instead of being estimated.
+
+  I viewed D1021 in Brazil as its TM. It has 4 pending credits (BRL 259.9K,
+  oldest 177 days, all past policy) and USD 44.5K disputed, with the Brazil
+  warnings shown.
+
+  Things to know
+
+  - Unverified Brazil receivables are no longer "cut to a date". Brazil's 31 Aug
+    receivables are shown with a prominent warning. Cutting the period to 31
+    Jul while showing 31 Aug numbers would have been contradictory.
+  - A wording fix: the merged freshness message said "scheme credits is loaded"
+    when only one table was stale. It now says "are".
+  - Slips in my progress notes: I wrote two wrong test counts and corrected them
+    in follow-up commits. They are the last commits on origin.
+
+  Next is step 11, the return-rate pair (Sales Ops season rate against Finance
+  period rate) and credit issue days. The return-rate pair is where the
+  bare-term backstop covers "return rate". Say go, or give me your pick between
+  A, B and C first.
+
+✻ Crunched for 7m 58s · done 8:14 PM
+
+※ recap: Goal: build the governed sales analyst backend for the Riklr case study. Steps 1 to 10 are done and pushed, and I'm waiting on you to choose early-warning option A, B or C. Then I'll do that change and step 11.
+
+❯ Choose A. For sub-regions that have peers, show the rank (e.g. "1 of 4") with 
+  the lead over the next sub-region, and no flag. For territories, and for NA   
+  and EU (no peer sub-region), show the ratios and comparisons with no rank.    
+  Make that change to sell_through_ratio, record it as Decided in               
+  notes/assumptions.md (Kumar, 17 Oct 2026), and note in research.md that       
+  thresholds were deliberately not tuned. Then go for step 11 (return-rate pair 
+  and credit_issue_days). Push after each commit.                               
+
+⏺ Choice A is clear. Before coding, one design point you should know about,
+  which I'll flag again in my report. A rank like "1 of 4" and its lead over the
+  next sub-region are computed across all four sub-regions, including ones the
+  user can't see. This works like A1's peer-ratio exception, but it reaches into
+  other regions. It exposes only a position and a points gap, never names or
+  volumes. I'll implement it as you asked and record it as an assumption for you
+  to confirm.
+
+  I'm using the "weaker of own fall and gap to peers" score for the rank. The
+  plain sum can blame the wrong sub-region (the BR-Center Aug 2026 case), and
+  "weaker" ranks BR-South worst in Aug, Sep and Oct 2025 as well, so choosing it
+  isn't tuning.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The SQL ranks confirm the research: BR-South goes from 4th in July to 1st in
+  August-October with leads of 13, 59, and 38 points, while NA and EU get no
+  rank. Next I'll update the tests to reflect the removed flag and independently
+  recompute all 14 months of ranks in Python to verify. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I see 35 failures clustered around receivables and pending-credit metrics — my
+  edit accidentally deleted the four metrics added in step 10 along with the
+  intended block. I'll restore metrics.yaml from git and redo the replacement
+  with correct boundaries. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 12 metrics are returning correctly and all 228 tests pass, confirming the
+  suite caught the earlier slip. Next I'll record F2 as Decided, log the new
+  rank assumptions, and note in research that thresholds were deliberately left
+  untuned. · summary
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ Option A is committed and pushed. Next, for the return-rate pair I need to
+  confirm how a season is defined—M05 refers to "the main sell-in window for the
+  region," so I'll check the regions table and data dictionary. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The pack leaves "season" undefined, and each region (Brazil, Europe, India)
+  has different sell-in windows that could be counted differently, directly
+  affecting the Sales Ops return rate—so that's a call I'll need you to make.
+  The Finance side (M06, credit_issue_days) is unambiguous and I'll build that
+  now, while first gathering evidence on how much the season definition actually
+  matters. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Season choice makes a big difference—BR-South's 2025 rate is 18.3% for Jul–Oct
+  alone versus 14.7% including the smaller Jan–Feb peak, and windows only cover
+  35–64% of packs across regions. I'll flag this for your input while now
+  building the Finance return rate (M06) against your H7 table. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ H7 golden checks pass (Brazil 7.6%, North America 1.0%, cross-checks match
+  within rounding). Now running one more test to confirm a bare "return rate"
+  query flags the missing seasonal version, then committing. · summary
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ I made an arithmetic slip in assumption G2: 173.60 against 170.14 is a 2%
+  difference, not 0.2%. I'm correcting it with the right range before moving on.
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ Now credit_issue_days: how long scheme credit notes take from accrual to
+  issue, against the 30-day policy. Golden check: your H5 table.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The H5 credit-issue numbers all check out—regions, overall totals (2,639
+  issued, 23.5% within 30 days, median 41, 6.7% over 120 days, max 238), and
+  BR-S01's 84 credits with a 45-day max. Committing and pushing now. · summary
+
+  Pushed to main (ctrl+o to expand)
+⏺ Option A is built, credit_issue_days and the Finance return rate are built,
+  and the Sales Ops half of the return-rate pair is held for a season definition
+  from you. Everything is pushed to origin and all 240 tests pass.
+
+  Early warning: option A
+
+  - What's shown: sell_through_ratio has no flag any more. For a whole
+    sub-region that has peers it returns a rank ("1 of 4") and its lead over the
+    next sub-region, in points. Territories, NA and EU get the ratio, own prior
+    year and peer comparison, and no rank.
+  - Check against the research table: BR-South is 4 of 4 in Jul 2025, then 1 of
+    4 in Aug, Sep and Oct, with leads of 13, 59 and 38 points. A test recomputes
+    every month's ranks in Python and compares them with the SQL.
+  - Decision recorded: assumptions F2 is marked Decided, and research.md now
+    says thresholds were deliberately not tuned.
+  - Score used (F8, to confirm): the milder of "own fall" and "fall against
+    peers", so a sub-region ranks badly only if both are bad. I picked it over
+    the plain sum because the sum ranked BR-Center worst in Aug 2026 even though
+    its own ratio rose 36%. Both score BR-South worst in Aug–Oct 2025.
+  - Needs your answer (F9): the rank is computed across all four sub-regions,
+    including ones the user can't see. Only a position and a points gap leave
+    the query, never names or volumes. But an RM can infer one other
+    sub-region's combined gap from their own score and the lead. If you'd rather
+    not allow that, a manager would see a rank only among sub-regions in their
+    own scope, so a one-sub-region RM would get none.
+  - Slip, caught and fixed: while editing metrics.yaml I deleted four metrics by
+    mistake. The suite failed 35 tests immediately, and I restored them before
+    any commit.
+
+  Step 11
+
+  - return_rate_period (Finance, M06): golden checks pass against your H7 table,
+    with Brazil 7.6%, Europe 1.1%, India 0.8%, North America 1.0%. It agrees
+    with the returns and sales_gross metrics.
+  - credit_issue_days (proposed): golden checks pass against H5. Overall there
+    are 2,639 issued credits, 23.5% within 30 days, median 41 days, 6.7% over
+    120 days and a longest of 238. India's median is 77 days with 0.0% within 30
+    days.
+  - What a bare "return rate" does today: it answers with Finance's definition
+    and adds a caveat that Sales Ops' seasonal definition isn't available yet.
+
+  Your decision: what counts as a season (G1)
+
+  M05 says a season is "the main sell-in window for the region". The pack lists:
+  - NA: Dec–Apr.
+  - BR: Jul–Oct, with a "smaller peak Jan–Feb".
+  - EU: Feb–Apr and Aug–Oct.
+  - IN: May–Jul and Oct–Nov.
+
+  The choice moves the number. BR-South's 2025 season is 18.3% on Jul–Oct alone
+  and 14.7% with Jan–Feb included. The windows also cover only 35–64% of each
+  region's packs, so some orders belong to no season.
+
+  My recommendation: use the main window only for BR (Jul–Oct) and treat EU's
+  and India's two windows as two seasons a year, because the definition says
+  "main". Orders outside every window would belong to no season and be left out,
+  and I'd say so on every answer. Once you decide, I'll build
+  return_rate_season and pair it with the Finance rate, so a bare "return rate"
+  shows both.
+
+  Please also glance at G2: the Finance rate divides by Sales (M01) at order
+  date, as the M06 formula says. Doc 04 could also be read as invoiced sales,
+  which would move Brazil from 7.6% to 7.4%.
+
+  The backend plan is now complete apart from the season half and your F9 call.
+  Next could be the frontend or the eval set, whichever you want first.
+
+✻ Worked for 5m 59s · done 8:27 PM
+
+※ recap: We're building the governed sales analyst backend for the Riklr case study, and it's nearly complete with 13 live metrics and 240 tests passing. The next action is your decision on what counts as a season, which unblocks the Sales Ops return rate.
+
+❯ Decisions: F8 confirmed. F9: use the stricter option, so a user sees a rank   
+  only among sub-regions inside their own scope (global roles get the full      
+  rank; a one-sub-region RM gets no rank). G1: BR = Jul to Oct only; EU and IN  
+  two windows each count as two seasons a year; orders outside every window     
+  belong to no season and every answer must say so. G2: keep order-date sales   
+  as M06 says, and note the 7.6% vs 7.4% sensitivity as a caveat. Record all as 
+  Decided (Kumar, 17 Oct 2026) in notes/assumptions.md. Then build              
+  return_rate_season, pair it with return_rate_period so a bare "return rate"   
+  shows both, and check it against the H3 golden numbers. Push after each       
+  commit.                                                                       
+
+⏺ All four decisions are clear. I'm starting with the F9 change, so the rank is
+  computed only among sub-regions wholly inside the user's scope. The own sums
+  for the ranked sub-regions come from the scoped data. Only the peer ratio,
+  which A1 already allows, still comes from unscoped data. A rank needs at least
+  two sub-regions, so a one-sub-region RM gets none.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ As expected, the one failure is the test that had an RM of BR-South seeing "1
+  of 4". Under the stricter rule that RM sees no rank. I'm rewriting it and
+  adding tests for each scope level.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Scope-bound ranking checks out—global roles rank 1 of 4, region-scoped
+  analysts 1 of 2, and a single-sub-region RM gets no rank but retains peer
+  comparison. I'll log these decisions in notes/assumptions.md and commit. 
+  · summary
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ Next I'll build the Sales Ops seasonal rate, return_rate_season, using a base
+  CTE for season windows tied to regions.main_sell_in_months text, with a test
+  to fail loudly if that text changes. I'll also have each answer report how
+  many packs fall outside every season, computed in SQL. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The season branch landed after the generic "split by" shortcut, so grouped
+  results would never reach it. I'm moving it ahead of that shortcut.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the pairing sentence, the mapper guidance for "return rate" and named
+  seasons, and the tests, including the pin between the season windows and the
+  regions table.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All H3 golden checks pass except one, likely due to a missing Brazil October
+  2025 order in my expected label set. I'll check the actual labels to confirm. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Confirmed BR Jul-Oct 2025 belongs in the set since FY26 starts with October
+  2025 orders, and the output reveals a real trap: periods that split a season
+  only count the portion inside the window, which is why Brazil's 2026 season
+  shows just 0.02% with returns still pending. I'll fix the test and add a
+  caveat explaining this. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ 255 tests pass. Before committing I want to see the pairing work through the
+  real stack with Gemini: a bare "return rate" question, and a named-season
+  question for Brazil South.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Both live calls succeed: the bare query shows Sales Ops vs Finance return
+  rates (1.19% vs 2.98%) with an explanation for the discrepancy and the
+  3,895,200 out-of-season packs, while the named-season query correctly has
+  Gemini select Brazil's window and returns 18.33%, matching H3. Committing and
+  pushing now. · summary
+
+  Pushed to main (ctrl+o to expand)
+
+⏺ return_rate_season is built and paired with return_rate_period. A bare "return
+  rate" now shows both definitions, and the H3 golden checks pass. Both commits
+  are pushed (b86fd84, 95980e5) and all 255 tests pass.
+
+  Decisions recorded
+
+  F8, F9, G1 and G2 are marked Decided (Kumar, 17 Oct 2026) in
+  notes/assumptions.md. A research note records the F9 follow-up.
+
+  F9: the rank stays inside the user's scope
+
+  - Global roles: they see "1 of 4".
+  - Region-scoped roles: Sales Ops, Regional Finance and Loyalty see "1 of 2"
+    for their region.
+  - One-sub-region RMs: they get no rank. They still see the ratios and the peer
+    comparison, since A1 is unchanged. The BR-South RM's September answer ends
+    at "Peer territories (4): 0.54, was 0.56 (-4%)."
+  - Own sums: the ranked sub-regions' sums now come from the user's scoped data.
+  - Sentence wording: it says "sub-regions in your scope".
+  - Tests: there are tests for each scope level.
+
+  return_rate_season (Sales Ops, M05)
+
+  - Windows: BR Jul–Oct only. NA Dec–Apr is one season spanning the year end,
+    labelled "2025/26". EU and IN have two seasons a year, one per window. A
+    test pins the windows to the text of regions.main_sell_in_months, so a
+    change to that text fails loudly.
+  - Every answer says what is left out: a standing caveat on every answer, plus
+    the number of packs outside every season from SQL. For FY2026 that's
+    3,895,200 packs.
+  - H3 golden checks:
+    - BR-South Jul–Oct 2025: 166,990 returned of 911,108 ordered, which is
+      18.33%.
+    - By month: 7.7%, 20.5%, 20.7% and 17.7%.
+    - Jul–Sep 2024: about 0.8%.
+    - In-season plus outside packs equals all packs sold, for every region.
+  - The pair: a bare "return rate" in English forces both definitions, whatever
+    the mapper flag says. "Seasonal", "Sales Ops", "Finance" or "USD" shows one.
+  - G2: the Finance answer now carries the caveat that counting sales by invoice
+    date would give Brazil 7.4% instead of 7.6%.
+
+  Live check with Gemini
+
+  - Bare question: "what is the return rate in FY26" returned 1.19% (Sales Ops)
+    and 2.98% (Finance), the 3.9M packs outside seasons, and a sentence on why
+    the two differ.
+  - Named season: "…for Brazil South in the 2025 season" picked the Jul–Oct 2025
+    dates and returned 18.33%.
+
+  A trap I found
+
+  - Cut seasons: a period that cuts a season rates only the part inside it.
+    FY2026 starts in October, which is mid-way through the Brazil season, so its
+    2025 season shows only October. The Sales Ops 1.19% for FY2026 mixes
+    partial seasons.
+  - Provisional seasons: the newest season looks close to 0% because its returns
+    haven't happened yet. Brazil's 2026 season shows 0.02%.
+  - Handled as caveats: both are stated on the answer. I did not change the
+    logic, and the mapper is told to use whole windows for named seasons. If
+    you'd rather snap a period to whole seasons automatically, that's a small
+    change.
+
+  All planned backend metrics and endpoints are built: 14 live metrics plus the
+  retired M03, /ask, the distributor page, access, freshness, the guard and the
+  request log. What's not started is the frontend, the evals/ set with a naive
+  text-to-SQL baseline (the ___ in options.md), the deck and the README. I'd
+  suggest the eval set next, since the comparison number is what proves the
+  governed layer was worth building, and the one-screen UI after that. Tell me
+  which you want first.
+
+✻ Cooked for 5m 31s · done 8:46 PM
+
+※ recap: The goal is a governed sales analyst for the Riklr case; the backend is now fully built, tested and pushed, including the paired return rates. Next I'm waiting on your pick: start the eval set against a naive baseline, or the one-screen UI.
