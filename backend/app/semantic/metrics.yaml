@@ -1,0 +1,96 @@
+# Governed metrics. The LLM can only pick an id from this file; SQL is compiled from `fact_sql` and `measures`.
+# fact_sql is a SELECT over the cleaning CTEs in base.yaml. It must return the normalized columns it needs:
+#   d (date), region, sub_region, terr, distributor_id, plus metric-specific columns (currency, component, ...).
+# {start} and {end} are replaced with ISO dates. Access scope is applied inside the boundary CTEs, not here.
+
+metrics:
+  - id: sales_gross
+    name: Sales
+    owner: Sales Operations
+    source_id: M01
+    official: true
+    definition: "Gross sell-in invoiced to distributors after on-invoice discount. Returns and credit notes are not deducted."
+    formula: "SUM(invoice_amount_local) WHERE quantity > 0"
+    date_basis: order_date
+    currency_rule: "Local currency of the territory. No conversion. A USD total is shown only for comparison when a result spans currencies, at the monthly average rate of the order month."
+    pair_with: net_sales
+    synonyms: [sales, gross sales, sell-in, revenue, invoiced, billings]
+    ctes: [si_usd]
+    amounts: true
+    dims: [region, sub_region, territory, distributor, currency, month, quarter]
+    always_group_by: [currency]
+    fact_sql: |
+      select order_date d, region, sub_region, terr, distributor_id, currency,
+             invoice_amount_local local_amt, usd_ord usd_amt
+      from si_usd
+      where quantity > 0 and order_date between date '{start}' and date '{end}'
+    measures:
+      - {name: sales_local, expr: "sum(local_amt)", unit: local}
+      - {name: sales_usd, expr: "sum(usd_amt)", unit: usd, converted_for_comparison: true}
+    caveats:
+      - "Duplicate ERP rows are removed and every line is assigned to the distributor's home territory."
+
+  - id: net_sales
+    name: Net sales
+    owner: Finance
+    source_id: M02
+    official: true
+    definition: "Gross invoiced sell-in minus returns credited, minus scheme and rebate credit notes (issued or accrued), minus any negative invoice lines."
+    formula: "SUM(invoice_amount_local) - SUM(returns.credit_amount_local) - SUM(credits.amount_local where status <> 'Cancelled')"
+    date_basis: "invoice_date (returns: return_date, credits: accrual_date)"
+    currency_rule: "USD at the monthly average rate of the transaction month."
+    pair_with: sales_gross
+    synonyms: [net sales, net revenue, reported revenue, revenue net of returns]
+    ctes: [si_usd, rt_usd, sc_usd]
+    amounts: true
+    dims: [region, sub_region, territory, distributor, month, quarter, component]
+    always_group_by: []
+    fact_sql: |
+      select invoice_date d, region, sub_region, terr, distributor_id, 'gross_invoiced' component, usd_inv usd_amt
+      from si_usd where quantity > 0 and invoice_date between date '{start}' and date '{end}'
+      union all
+      select invoice_date, region, sub_region, terr, distributor_id, 'negative_invoice_lines', usd_inv
+      from si_usd where quantity < 0 and invoice_date between date '{start}' and date '{end}'
+      union all
+      select return_date, region, sub_region, terr, distributor_id, 'returns', -usd
+      from rt_usd where return_date between date '{start}' and date '{end}'
+      union all
+      select accrual_date, region, sub_region, terr, distributor_id, 'scheme_credits', -usd
+      from sc_usd where status <> 'Cancelled' and accrual_date between date '{start}' and date '{end}'
+    measures:
+      - {name: net_sales_usd, expr: "sum(usd_amt)", unit: usd}
+    caveats:
+      - "Brazil data ends 20 to 21 Sep 2026, so any Brazil figure that reaches September is incomplete."
+
+  - id: target_achievement
+    name: Target achievement
+    owner: Sales Operations
+    source_id: M04
+    official: true
+    definition: "Sales (M01) divided by target for the same territory and period."
+    formula: "M01 / SUM(targets.target_gross_local)"
+    date_basis: order_date
+    currency_rule: "Local currency. The ratio is computed per currency, never across currencies: the pack defines no rate for converting targets."
+    pair_with: null
+    synonyms: [achievement, target achievement, vs target, against target, attainment, target]
+    ctes: [si_usd, tgt]
+    amounts: true
+    requires_quarter_aligned: true
+    dims: [region, sub_region, territory, currency, quarter]
+    always_group_by: [currency]
+    fact_sql: |
+      select t.q d, t.region, t.sub_region, t.terr, cast(null as varchar) distributor_id, t.currency,
+             coalesce(s.sales_local, 0) sales_local, t.target_local
+      from (select quarter_start q, region, sub_region, terr, currency, sum(target_gross_local) target_local
+            from tgt where quarter_start between date '{start}' and date '{end}' group by all) t
+      left join (select date_trunc('quarter', order_date)::date q, terr, currency, sum(invoice_amount_local) sales_local
+                 from si_usd where quantity > 0 and order_date between date '{start}' and date '{end}'
+                 group by all) s
+        on s.q = t.q and s.terr = t.terr and s.currency = t.currency
+    measures:
+      - {name: sales_local, expr: "sum(sales_local)", unit: local}
+      - {name: target_local, expr: "sum(target_local)", unit: local}
+      - {name: achievement_pct, expr: "100.0 * sum(sales_local) / nullif(sum(target_local), 0)", unit: pct}
+    caveats:
+      - "Counts gross Sales at order date. Returns that arrive in later quarters are not deducted."
+      - "Targets exist per whole quarter, so the period must be whole fiscal quarters."

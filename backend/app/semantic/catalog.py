@@ -17,8 +17,54 @@ class Cte(BaseModel):
     scoped: str | None = None
 
 
+DIM_EXPRS = {
+    "region": "region",
+    "sub_region": "sub_region",
+    "territory": "terr",
+    "distributor": "distributor_id",
+    "currency": "currency",
+    "component": "component",
+    "month": "date_trunc('month', d)::date",
+    "quarter": "date_trunc('quarter', d)::date",
+}
+
+
+class Measure(BaseModel):
+    name: str
+    expr: str
+    unit: str  # local | usd | pct | packs | count | ratio
+    converted_for_comparison: bool = False
+
+
+class Metric(BaseModel):
+    id: str
+    name: str
+    owner: str
+    source_id: str | None = None
+    official: bool = True
+    definition: str
+    formula: str
+    date_basis: str
+    currency_rule: str
+    pair_with: str | None = None
+    synonyms: list[str] = []
+    ctes: list[str]
+    amounts: bool
+    requires_quarter_aligned: bool = False
+    dims: list[str]
+    always_group_by: list[str] = []
+    fact_sql: str
+    measures: list[Measure]
+    caveats: list[str] = []
+
+
 class Catalog(BaseModel):
     ctes: dict[str, Cte]
+    metrics: dict[str, Metric] = {}
+
+    def domains(self, metric_id: str) -> set[str]:
+        """Scope domains a metric reads, derived from the CTEs it uses, so access can never miss one."""
+        return {c.scoped for c in self.closure(self.metrics[metric_id].ctes) if c.scoped}
 
     def closure(self, names: list[str]) -> list[Cte]:
         """The named CTEs and everything they depend on, dependencies first."""
@@ -35,21 +81,22 @@ class Catalog(BaseModel):
             visit(n)
         return [self.ctes[n] for n in ordered]
 
-    def with_clause(self, names: list[str], predicates: dict[str, str] | None = None) -> str:
+    def with_clause(self, names: list[str], predicates: dict[str, str] | None = None, strict: bool = False) -> str:
         """WITH clause for `names`. `predicates` maps a scope domain to a SQL predicate;
-        a scoped CTE becomes `<name>_all` plus a filtered `<name>`. Without predicates nothing is filtered."""
+        a scoped CTE becomes `<name>_all` plus a filtered `<name>`. Unfiltered unless `strict`,
+        where a missing domain raises (fail closed)."""
         parts = []
         for c in self.closure(names):
             if c.scoped:
                 parts.append(f"{c.name}_all as (\n{c.sql.strip()}\n)")
-                pred = (predicates or {}).get(c.scoped, "true")
+                pred = predicates[c.scoped] if strict else (predicates or {}).get(c.scoped, "true")
                 parts.append(f"{c.name} as (select * from {c.name}_all where {pred})")
             else:
                 parts.append(f"{c.name} as (\n{c.sql.strip()}\n)")
         return "with " + ",\n".join(parts)
 
 
-def load_catalog(path: Path = SEMANTIC_DIR / "base.yaml") -> Catalog:
+def load_catalog(path: Path = SEMANTIC_DIR / "base.yaml", metrics_path: Path | None = SEMANTIC_DIR / "metrics.yaml") -> Catalog:
     raw = yaml.safe_load(path.read_text())
     ctes = {}
     for item in raw["ctes"]:
@@ -63,4 +110,22 @@ def load_catalog(path: Path = SEMANTIC_DIR / "base.yaml") -> Catalog:
                 raise ValueError(f"CTE {c.name} depends on unknown CTE {dep}")
         if c.scoped and c.scoped not in SCOPE_DOMAINS:
             raise ValueError(f"CTE {c.name} has unknown scope domain {c.scoped}")
-    return Catalog(ctes=ctes)
+    metrics = {}
+    if metrics_path and metrics_path.exists():
+        for item in yaml.safe_load(metrics_path.read_text())["metrics"]:
+            m = Metric(**item)
+            if m.id in metrics:
+                raise ValueError(f"duplicate metric {m.id}")
+            for n in m.ctes:
+                if n not in ctes:
+                    raise ValueError(f"metric {m.id} uses unknown CTE {n}")
+            for d in m.dims:
+                if d not in DIM_EXPRS:
+                    raise ValueError(f"metric {m.id} has unknown dim {d}")
+            if not set(m.always_group_by) <= set(m.dims):
+                raise ValueError(f"metric {m.id}: always_group_by must be in dims")
+            metrics[m.id] = m
+        for m in metrics.values():
+            if m.pair_with and m.pair_with not in metrics:
+                raise ValueError(f"metric {m.id} pairs with unknown metric {m.pair_with}")
+    return Catalog(ctes=ctes, metrics=metrics)
