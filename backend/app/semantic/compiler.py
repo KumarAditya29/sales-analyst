@@ -48,6 +48,23 @@ def minus_one_year(d: date) -> date:
         return d.replace(year=d.year - 1, day=28)
 
 
+def windows_sql(start: date, end: date, by_month: bool) -> str:
+    """The `win` relation for a windowed metric: m (the label date), the window, and the same dates a year earlier.
+    One window for the asked dates, or one per calendar month (the first and last clipped to the asked dates)."""
+    spans = []
+    if by_month:
+        first = start.replace(day=1)
+        while first <= end:
+            nxt = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
+            spans.append((first, max(first, start), min(nxt - timedelta(days=1), end)))
+            first = nxt
+    else:
+        spans.append((start, start, end))
+    rows = ", ".join(
+        f"(date '{m}', date '{ws}', date '{we}', date '{minus_one_year(ws)}', date '{minus_one_year(we)}')" for m, ws, we in spans)
+    return f"select * from (values {rows}) t(m, ws, we, pys, pye)"
+
+
 UNSCOPED_REF = re.compile(r"\b\w+_all\b")
 
 
@@ -91,6 +108,8 @@ def compile_query(q: MetricQuery, catalog: Catalog, scope: dict[str, str]) -> Co
 
     fact = (metric.fact_sql.strip().replace("{start}", q.start.isoformat()).replace("{end}", q.end.isoformat())
             .replace("{py_start}", minus_one_year(q.start).isoformat()).replace("{py_end}", minus_one_year(q.end).isoformat()))
+    if metric.windowed:
+        fact = fact.replace("{windows}", windows_sql(q.start, q.end, "month" in dims))
     where = [
         f"{DIM_EXPRS[d]} in ({', '.join(sql_literal(v) for v in values)})"
         for d, values in q.filters.items()

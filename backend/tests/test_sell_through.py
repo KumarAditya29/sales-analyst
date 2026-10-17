@@ -240,3 +240,71 @@ def test_a_tm_and_a_na_manager_see_comparisons_but_no_rank(tmp_path):
         svc = AnalystService(FakeMapper({q: out}), catalog=cat, policy=policy, requests_path=tmp_path / "r.jsonl", audit_path=tmp_path / "a.jsonl")
         a = svc.ask(user_of(role_attrs.pop("role"), **role_attrs).user_id, q)
         assert a.status == "answered" and "ranks" not in a.sentence and "Same dates a year earlier" in a.sentence
+
+
+# ---- split by month (assumption F5): each month is its own window ------------------------------------------------
+JUL25_MAR26 = (date(2025, 7, 1), date(2026, 3, 31))
+
+
+def test_month_split_matches_the_single_month_answers(con):  # findings F2: Sep 2025 = 0.22 against 0.61, peers 0.54 against 0.56
+    by_month = {r["month"]: r for r in run(con, JUL25_MAR26, group_by=["month"], filters={"sub_region": ["BR-South"]})}
+    assert sorted(by_month) == [date(2025, 7, 1), date(2025, 8, 1), date(2025, 9, 1), date(2025, 10, 1), date(2025, 11, 1),
+                                date(2025, 12, 1), date(2026, 1, 1), date(2026, 2, 1), date(2026, 3, 1)]
+    sep = by_month[date(2025, 9, 1)]
+    assert (round(sep["ratio_prior_year"], 2), round(sep["ratio"], 2)) == (0.61, 0.22)
+    assert (round(sep["peer_ratio_prior_year"], 2), round(sep["peer_ratio"], 2)) == (0.56, 0.54)
+    assert (sep["scans"], sep["sellin_packs"]) == (62_402, 288_970)
+    for m in (7, 8, 9, 10):
+        alone = run(con, month(2025, m), filters={"sub_region": ["BR-South"]})[0]  # the same month asked on its own
+        for k in ("scans", "sellin_packs", "ratio", "ratio_prior_year", "peer_ratio", "peer_ratio_prior_year"):
+            assert by_month[date(2025, m, 1)][k] == pytest.approx(alone[k]), (m, k)
+
+
+def test_month_split_sums_equal_the_single_window_for_the_same_dates(con):
+    f = {"sub_region": ["BR-South"]}
+    rows = run(con, JUL25_MAR26, group_by=["month"], filters=f)
+    whole = run(con, JUL25_MAR26, filters=f)[0]
+    assert sum(r["scans"] for r in rows) == whole["scans"] and sum(r["sellin_packs"] for r in rows) == whole["sellin_packs"]
+
+
+def test_a_month_split_has_no_rank_but_the_same_months_without_a_split_do(con):
+    split = run(con, JUL25_MAR26, group_by=["sub_region", "month"], filters={"sub_region": ["BR-South"]})
+    assert split and all(r["sub_region_rank"] is None and r["lead_over_next_pts"] is None for r in split)
+    plain = run(con, JUL25_MAR26, filters={"sub_region": ["BR-South"]})[0]
+    assert plain["sub_region_rank"] is not None
+
+
+def test_partial_first_and_last_months_are_clipped_to_the_asked_dates(con):
+    rows = run(con, (date(2025, 9, 15), date(2025, 10, 10)), group_by=["month"], filters={"sub_region": ["BR-South"]})
+    assert [r["month"] for r in rows] == [date(2025, 9, 1), date(2025, 10, 1)]
+    full_sep = run(con, month(2025, 9), filters={"sub_region": ["BR-South"]})[0]
+    assert rows[0]["sellin_packs"] < full_sep["sellin_packs"]
+
+
+def test_a_tm_month_split_still_shows_only_ratios_never_peer_volumes():
+    tm = next(u for u in policy.users.values() if u.role == "Territory Manager" and u.territory == "BR-S01")
+    query = MetricQuery(metric_id=M, start=JUL25_MAR26[0], end=JUL25_MAR26[1], group_by=["month"], filters={"territory": ["BR-S01"]})
+    auth = policy.authorize(tm, query, cat)
+    assert auth.allowed
+    c = compile_query(query, cat, auth.scope)
+    assert c.dims == ["month"] and {m["name"] for m in c.measures} >= {"ratio", "peer_ratio"}
+    cols, rows = db.run(db.connect(), c.sql)
+    assert set(cols) == {"month", *(m["name"] for m in c.measures)}
+    assert not {"ps", "pd", "peer_list", "ps_py", "pd_py"} & set(cols)
+    own = dict(zip(cols, rows[2]))  # Sep 2025: the peer ratio is BR-Center's, an aggregate over 4 territories
+    assert own["peer_territories"] == 4 and own["peer_ratio"] == pytest.approx(0.54, abs=0.005)
+
+
+def test_the_month_caveat_is_shown_only_when_split_by_month(tmp_path):
+    q1, q2 = "sell-through br-south by month", "sell-through br-south"
+    spec = PeriodSpec(type="fiscal_quarter", fiscal_year=2026, quarter=1)
+    f = [Filter(dim="sub_region", values=["BR-South"])]
+    svc = AnalystService(FakeMapper({q1: MapperOutput(kind="metric", metric_ids=[M], period=spec, group_by=["month"], filters=f),
+                                     q2: MapperOutput(kind="metric", metric_ids=[M], period=spec, filters=f)}),
+                         catalog=cat, policy=policy, requests_path=tmp_path / "r.jsonl", audit_path=tmp_path / "a.jsonl")
+    gsh = next(u.user_id for u in policy.users.values() if u.role == "Global Sales Head")
+    split, plain = svc.ask(gsh, q1), svc.ask(gsh, q2)
+    assert split.status == plain.status == "answered"
+    assert any("Single months are noisy" in c for c in split.caveats)
+    assert not any("Single months are noisy" in c for c in plain.caveats)
+    assert len(split.results[0].rows) == 3  # Oct, Nov, Dec 2025

@@ -133,7 +133,9 @@ class AnalystService:
             results.append(result)
             sql_items.append(sql_item)
             definitions.append(definition)
-            caveats.extend(c for c in self.catalog.metrics[q.metric_id].caveats if c not in caveats)
+            metric = self.catalog.metrics[q.metric_id]
+            split_caveats = [c for dim in q.group_by for c in metric.caveats_by_dim.get(dim, [])]
+            caveats.extend(c for c in [*metric.caveats, *split_caveats] if c not in caveats)
             scope_labels = sorted(set(scope_labels) | set(labels))
 
         # freshness: only the regions this question can reach

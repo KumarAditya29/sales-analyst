@@ -63,6 +63,8 @@ class Metric(BaseModel):
     current_only: bool = False  # true only as at the extract date: history of the state is not in the data
     point_in_time: bool = False  # a balance at a date, not a flow: no period needed, balances from different dates are never added
     max_period_days: int | None = None
+    windowed: bool = False  # fact SQL takes a `{windows}` relation: one row per window (one per month when split by month)
+    caveats_by_dim: dict[str, list[str]] = {}  # extra caveats shown when the answer is split by that dimension
     unscoped_peer_aggregates: bool = False  # fact SQL may read the unscoped `*_all` CTEs, to aggregate peers (ratios only)
     dims: list[str] = []
     always_group_by: list[str] = []
@@ -74,6 +76,8 @@ class Metric(BaseModel):
     def _runnable_unless_retired(self):
         if not self.deprecated and not (self.ctes and self.fact_sql and self.measures and self.dims):
             raise ValueError(f"metric {self.id} needs ctes, dims, fact_sql and measures unless it is deprecated")
+        if self.windowed != ("{windows}" in self.fact_sql):
+            raise ValueError(f"metric {self.id}: windowed and a {{windows}} placeholder in fact_sql must go together")
         if self.deprecated and not self.deprecated_note:
             raise ValueError(f"deprecated metric {self.id} needs a deprecated_note")
         return self

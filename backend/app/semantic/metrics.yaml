@@ -203,82 +203,95 @@ metrics:
     amounts: false
     max_period_days: 366
     unscoped_peer_aggregates: true
-    dims: [region, sub_region, territory]
+    dims: [region, sub_region, territory, month]
     always_group_by: []
+    windowed: true
+    caveats_by_dim:
+      month:
+        - "Each month is compared on its own with the same month a year earlier, and with its peers. A month split has no rank, because the rank is one figure for the whole period asked. Single months are noisy: scans are matched to sell-in by window, not by order, and a scan week that straddles a month end counts in the month it starts."
     fact_sql: |
-      with st_own as (
-        select terr, any_value(region) region, any_value(sub_region) sub_region,
+      -- win: one row per window. A plain question has one window (the asked dates); a month split has one per month.
+      with win as ({windows}),
+      st_own as (
+        select m, terr, any_value(region) region, any_value(sub_region) sub_region,
                sum(scans) scans, sum(sellin) sellin, sum(scans_py) scans_py, sum(sellin_py) sellin_py
         from (
-          select terr, region, sub_region,
-                 sum(packs_scanned) filter (where week_start between date '{start}' and date '{end}') scans,
-                 sum(packs_scanned) filter (where week_start between date '{py_start}' and date '{py_end}') scans_py,
+          select w.m, s.terr, s.region, s.sub_region,
+                 sum(s.packs_scanned) filter (where s.week_start between w.ws and w.we) scans,
+                 sum(s.packs_scanned) filter (where s.week_start between w.pys and w.pye) scans_py,
                  0 sellin, 0 sellin_py
-          from scans_t where week_start between date '{py_start}' and date '{end}' group by terr, region, sub_region
+          from scans_t s join win w on s.week_start between w.ws and w.we or s.week_start between w.pys and w.pye
+          group by w.m, s.terr, s.region, s.sub_region
           union all
-          select terr, region, sub_region, 0, 0,
-                 sum(quantity) filter (where order_date between date '{start}' and date '{end}'),
-                 sum(quantity) filter (where order_date between date '{py_start}' and date '{py_end}')
-          from si_c where quantity > 0 and order_date between date '{py_start}' and date '{end}' group by terr, region, sub_region
-        ) group by terr
+          select w.m, c.terr, c.region, c.sub_region, 0, 0,
+                 sum(c.quantity) filter (where c.order_date between w.ws and w.we),
+                 sum(c.quantity) filter (where c.order_date between w.pys and w.pye)
+          from si_c c join win w on c.order_date between w.ws and w.we or c.order_date between w.pys and w.pye
+          where c.quantity > 0
+          group by w.m, c.terr, c.region, c.sub_region
+        ) group by m, terr
       ),
       -- Peer aggregation reads ALL territories, because a manager cannot see the peers. Only their ratio leaves this query:
       -- never peer scans, packs, names or territory codes. The RANK uses only sub-regions inside the user's own scope.
       st_all as (
-        select terr, any_value(region) region, any_value(sub_region) sub_region,
+        select m, terr, any_value(region) region, any_value(sub_region) sub_region,
                sum(scans) scans, sum(sellin) sellin, sum(scans_py) scans_py, sum(sellin_py) sellin_py
         from (
-          select terr, region, sub_region,
-                 sum(packs_scanned) filter (where week_start between date '{start}' and date '{end}') scans,
-                 sum(packs_scanned) filter (where week_start between date '{py_start}' and date '{py_end}') scans_py,
+          select w.m, s.terr, s.region, s.sub_region,
+                 sum(s.packs_scanned) filter (where s.week_start between w.ws and w.we) scans,
+                 sum(s.packs_scanned) filter (where s.week_start between w.pys and w.pye) scans_py,
                  0 sellin, 0 sellin_py
-          from scans_t_all where week_start between date '{py_start}' and date '{end}' group by terr, region, sub_region
+          from scans_t_all s join win w on s.week_start between w.ws and w.we or s.week_start between w.pys and w.pye
+          group by w.m, s.terr, s.region, s.sub_region
           union all
-          select terr, region, sub_region, 0, 0,
-                 sum(quantity) filter (where order_date between date '{start}' and date '{end}'),
-                 sum(quantity) filter (where order_date between date '{py_start}' and date '{py_end}')
-          from si_c_all where quantity > 0 and order_date between date '{py_start}' and date '{end}' group by terr, region, sub_region
-        ) group by terr
+          select w.m, c.terr, c.region, c.sub_region, 0, 0,
+                 sum(c.quantity) filter (where c.order_date between w.ws and w.we),
+                 sum(c.quantity) filter (where c.order_date between w.pys and w.pye)
+          from si_c_all c join win w on c.order_date between w.ws and w.we or c.order_date between w.pys and w.pye
+          where c.quantity > 0
+          group by w.m, c.terr, c.region, c.sub_region
+        ) group by m, terr
       ),
       st_peer as (
-        select p.terr, count(*) n_peers, list(p.peer order by p.peer) peer_list,
+        select p.terr, a.m, count(*) n_peers, list(p.peer order by p.peer) peer_list,
                sum(a.scans) ps, sum(a.sellin) pd, sum(a.scans_py) ps_py, sum(a.sellin_py) pd_py
-        from peers p join st_all a on a.terr = p.peer group by p.terr
+        from peers p join st_all a on a.terr = p.peer group by p.terr, a.m
       ),
       st_nt as (select sub_region, any_value(region) region, count(distinct terr) n_terr from peers group by sub_region),
       -- own sums per sub-region come from the user's SCOPED data, and only sub-regions wholly inside the scope are ranked
       st_sr as (
-        select n.sub_region, n.region, sum(o.scans) scans, sum(o.sellin) sellin, sum(o.scans_py) scans_py, sum(o.sellin_py) sellin_py
+        select o.m, n.sub_region, n.region, sum(o.scans) scans, sum(o.sellin) sellin, sum(o.scans_py) scans_py, sum(o.sellin_py) sellin_py
         from st_nt n join st_own o on o.sub_region = n.sub_region
-        group by n.sub_region, n.region, n.n_terr having count(distinct o.terr) = n.n_terr
+        group by o.m, n.sub_region, n.region, n.n_terr having count(distinct o.terr) = n.n_terr
       ),
       st_sr_all as (
-        select n.sub_region, n.region, n.n_terr, sum(a.scans) scans, sum(a.sellin) sellin, sum(a.scans_py) scans_py, sum(a.sellin_py) sellin_py
-        from st_nt n join st_all a on a.sub_region = n.sub_region group by n.sub_region, n.region, n.n_terr
+        select a.m, n.sub_region, n.region, n.n_terr, sum(a.scans) scans, sum(a.sellin) sellin, sum(a.scans_py) scans_py, sum(a.sellin_py) sellin_py
+        from st_nt n join st_all a on a.sub_region = n.sub_region group by a.m, n.sub_region, n.region, n.n_terr
       ),
       -- a sub-region's peers are the other sub-regions of its region, so only regions with two or more have a rank
       st_sr_peer as (
-        select a.sub_region, sum(b.scans) ps, sum(b.sellin) pd, sum(b.scans_py) ps_py, sum(b.sellin_py) pd_py
-        from st_sr_all a join st_sr_all b on b.region = a.region and b.sub_region <> a.sub_region
-        group by a.sub_region having sum(b.n_terr) >= 3
+        select a.m, a.sub_region, sum(b.scans) ps, sum(b.sellin) pd, sum(b.scans_py) ps_py, sum(b.sellin_py) pd_py
+        from st_sr_all a join st_sr_all b on b.m = a.m and b.region = a.region and b.sub_region <> a.sub_region
+        group by a.m, a.sub_region having sum(b.n_terr) >= 3
       ),
       st_score as (
-        select a.sub_region,
+        select a.m, a.sub_region,
                100.0 * ((a.scans / nullif(a.sellin, 0)) / nullif(a.scans_py / nullif(a.sellin_py, 0), 0) - 1) own_chg,
                100.0 * ((p.ps / nullif(p.pd, 0)) / nullif(p.ps_py / nullif(p.pd_py, 0), 0) - 1) peer_chg
-        from st_sr a join st_sr_peer p using (sub_region)
+        from st_sr a join st_sr_peer p using (m, sub_region)
       ),
       -- combined gap = the milder of (own fall against last year) and (fall against the peers): it is only bad if BOTH are bad
       st_rank as (
-        select sub_region, rank() over (order by w) rk, count(*) over () n_ranked, lead(w) over (order by w) - w lead_pts
-        from (select sub_region, greatest(own_chg, own_chg - peer_chg) w from st_score where own_chg is not null and peer_chg is not null)
+        select m, sub_region, rank() over (partition by m order by w) rk, count(*) over (partition by m) n_ranked,
+               lead(w) over (partition by m order by w) - w lead_pts
+        from (select m, sub_region, greatest(own_chg, own_chg - peer_chg) w from st_score where own_chg is not null and peer_chg is not null)
       )
-      select o.region, o.sub_region, o.terr, cast(null as varchar) distributor_id, date '{start}' d,
+      select o.region, o.sub_region, o.terr, cast(null as varchar) distributor_id, o.m d,
              o.scans, o.sellin, o.scans_py, o.sellin_py,
              q.n_peers, q.peer_list, q.ps, q.pd, q.ps_py, q.pd_py,
-             r.rk, r.n_ranked, r.lead_pts, nt.n_terr n_terr_sub
-      from st_own o left join st_peer q on q.terr = o.terr
-                    left join st_rank r on r.sub_region = o.sub_region
+             r.rk, r.n_ranked, r.lead_pts, nt.n_terr n_terr_sub, (select count(*) from win) n_win
+      from st_own o left join st_peer q on q.terr = o.terr and q.m = o.m
+                    left join st_rank r on r.sub_region = o.sub_region and r.m = o.m
                     left join st_nt nt on nt.sub_region = o.sub_region
     measures:
       - {name: scans, expr: "sum(scans)", unit: packs}
@@ -290,9 +303,9 @@ metrics:
       - {name: peer_ratio_prior_year, expr: "case when count(distinct peer_list) = 1 and len(list_intersect(list(distinct terr), any_value(peer_list))) = 0 and any_value(n_peers) >= 3 then any_value(ps_py) / nullif(any_value(pd_py), 0) end", unit: ratio}
       - {name: peer_change_pct, expr: "case when count(distinct peer_list) = 1 and len(list_intersect(list(distinct terr), any_value(peer_list))) = 0 and any_value(n_peers) >= 3 then 100.0 * ((any_value(ps) / nullif(any_value(pd), 0)) / nullif(any_value(ps_py) / nullif(any_value(pd_py), 0), 0) - 1) end", unit: pct}
       - {name: peer_territories, expr: "case when count(distinct peer_list) = 1 and len(list_intersect(list(distinct terr), any_value(peer_list))) = 0 and any_value(n_peers) >= 3 then any_value(n_peers) end", unit: count}
-      - {name: sub_region_rank, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) and any_value(n_ranked) >= 2 then any_value(rk) end", unit: rank}
-      - {name: sub_regions_ranked, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) and any_value(n_ranked) >= 2 then any_value(n_ranked) end", unit: count}
-      - {name: lead_over_next_pts, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) and any_value(n_ranked) >= 2 then any_value(lead_pts) end", unit: pts}
+      - {name: sub_region_rank, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) and any_value(n_ranked) >= 2 and any_value(n_win) = 1 then any_value(rk) end", unit: rank}
+      - {name: sub_regions_ranked, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) and any_value(n_ranked) >= 2 and any_value(n_win) = 1 then any_value(n_ranked) end", unit: count}
+      - {name: lead_over_next_pts, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) and any_value(n_ranked) >= 2 and any_value(n_win) = 1 then any_value(lead_pts) end", unit: pts}
     caveats:
       - "Only enrolled dealers scan, and not every enrolled dealer scans every sale, so this is a coverage-limited signal, not total sell-out. Coverage varies by region."
       - "A peer ratio is shown only when the comparison group has at least 3 peer territories outside the territories asked about. Peer packs and scans are never shown, only their ratio."
