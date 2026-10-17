@@ -1,0 +1,23 @@
+.card {
+  padding: var(--s5);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+}
+
+.sentence {
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.sentence-after {
+  margin-top: var(--s4);
+  color: var(--ink-2);
+}
+
+.card-kicker {
+  margin-bottom: var(--s2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}

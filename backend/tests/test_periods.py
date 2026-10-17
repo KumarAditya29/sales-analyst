@@ -53,3 +53,7 @@ def test_incomplete_specs_raise_bad_period():
         with pytest.raises(PeriodError) as e:
             r(**kw)
         assert e.value.code == "bad_period"
+
+
+def test_a_date_range_is_labelled_the_way_the_rest_of_the_app_writes_dates():
+    assert r(type="date_range", start="2025-07-01", end="2026-03-31").label == "1 Jul 2025 to 31 Mar 2026"

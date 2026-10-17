@@ -1,0 +1,23 @@
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3) var(--s6);
+  margin: var(--s4) 0 0;
+  padding-top: var(--s4);
+  border-top: 1px solid var(--hairline);
+}
+
+.context dt {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.context dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.context-sub {
+  font-size: 13px !important;
+  color: var(--ink-2);
+}

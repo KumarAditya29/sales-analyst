@@ -1,0 +1,51 @@
+.qbox {
+  display: flex;
+  gap: var(--s3);
+  align-items: flex-end;
+  padding: var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+}
+
+.qbox:focus-within {
+  border-color: var(--accent);
+}
+
+.qbox textarea {
+  flex: 1;
+  resize: none;
+  border: 0;
+  background: transparent;
+  font-size: 17px;
+  line-height: 1.45;
+  outline: none;
+}
+
+.qbox textarea::placeholder {
+  color: var(--ink-3);
+}
+
+.qbox button {
+  padding: 8px 20px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.qbox button:disabled {
+  background: var(--hairline);
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -89,7 +89,7 @@ def resolve(spec: PeriodSpec, as_of: date = AS_OF) -> ResolvedPeriod:
             start, end = date.fromisoformat(spec.start or ""), date.fromisoformat(spec.end or "")
         except ValueError:
             raise PeriodError("bad_period", "I could not read that date range.") from None
-        label = f"{start.isoformat()} to {end.isoformat()}"
+        label = f"{start.day} {start.strftime('%b %Y')} to {end.day} {end.strftime('%b %Y')}"
     elif t == "relative":
         start, end, label = _relative(spec.relative, as_of)
     else:

@@ -4,6 +4,7 @@ import { ApiError, getUsers } from './api/client'
 import type { User } from './api/types'
 import { Header } from './components/Header'
 import { DEFAULT_USER } from './config'
+import { AskPage } from './pages/AskPage'
 import { UserContext } from './user'
 
 function Shell({ users }: { users: User[] }) {
@@ -30,7 +31,7 @@ function Shell({ users }: { users: User[] }) {
       <Header />
       <main className="page">
         <Routes>
-          <Route path="/" element={<p className="muted">Asking as {user.role}.</p>} />
+          <Route path="/" element={<AskPage />} />
           <Route path="/distributors/:id" element={<p className="muted">Distributor page.</p>} />
         </Routes>
       </main>
