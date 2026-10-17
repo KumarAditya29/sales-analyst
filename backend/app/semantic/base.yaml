@@ -107,7 +107,7 @@ ctes:
     rule: "Peer territories for sell-through comparisons. If the territory's region has another sub-region, its peers are all territories of the other sub-regions (BR-S01 is compared with BR-C01 to BR-C04). Otherwise (NA and EU have one sub-region) its peers are the other territories of the region. Reference data, not scoped."
     tables: [territories]
     sql: |
-      select a.territory_code terr, b.territory_code peer
+      select a.territory_code terr, b.territory_code peer, a.region_code region, a.sub_region sub_region
       from territories a
       join (select region_code, count(distinct sub_region) n from territories group by 1) c on c.region_code = a.region_code
       join territories b on b.region_code = a.region_code and b.territory_code <> a.territory_code

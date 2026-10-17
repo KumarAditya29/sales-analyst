@@ -110,8 +110,7 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
     if metric_id == "sell_through_ratio":
         if not single:
             shown = [d for d in dims if d != "currency"]
-            flagged = sum(1 for r in data if r.get("early_warning"))
-            return f"Sell-through for {period_label}, split by {', '.join(shown)}: {len(data)} rows, {flagged} with an early warning (see the table)."
+            return f"Sell-through for {period_label}, split by {', '.join(shown)}: {len(data)} rows (see the table)."
         r = data[0]
         if r["ratio"] is None:
             return f"Sell-through for {period_label}: no sell-in in this period, so there is no ratio."
@@ -122,8 +121,10 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
             s += f" Peer territories ({r['peer_territories']:.0f}): {r['peer_ratio']:.2f}, was {r['peer_ratio_prior_year']:.2f} ({r['peer_change_pct']:+.0f}%)."
         else:
             s += " No peer comparison for this selection."
-        if r["early_warning"]:
-            s += f" Early warning: scans per pack fell {abs(r['change_vs_prior_year_pct']):.0f}% while the peers moved {r['peer_change_pct']:+.0f}%."
+        if r["sub_region_rank"] is not None:
+            s += (f" Among the {r['sub_regions_ranked']:.0f} sub-regions that have peers it ranks {r['sub_region_rank']:.0f} of "
+                  f"{r['sub_regions_ranked']:.0f} on combined gap (1 = furthest behind)")
+            s += f", {r['lead_over_next_pts']:.0f} points worse than the next." if r["lead_over_next_pts"] is not None else "."
         return s
     if not single:
         shown = [d for d in dims if d != "currency"]

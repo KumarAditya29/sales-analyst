@@ -78,3 +78,14 @@ Ranked *worst* (rank 1), `sum`: BR-South 7/14, BR-Center 4/14, IN-North-Central 
 - **A. Rank, no flag.** Show the sub-region's rank among the sub-regions with peers (e.g. "1 of 4") with the lead over the next, labelled indicative. No threshold anywhere.
 - **B. Rank plus a margin.** Flag when rank 1 and the lead over the second is at least M points. The data would let me show what each M does, but any M I pick after seeing BR-South is tuned; you would have to choose M from a business view.
 - **C. Keep the 20/20 flag at sub-region grain only,** labelled "indicative, backtested on 4 sub-regions, 1 hit". At 20/20 it flagged BR-South in 6 of 14 months, IN-West-South in 3 and BR-Center in 2 (12 of 56 sub-region-months); at 40/40 it flagged only BR-South Sep 2025.
+
+### Decision (Kumar, 17 Oct 2026): option A, no thresholds
+
+Option A was chosen: for a whole sub-region that has peers, show its rank among them (e.g. "1 of 4") and its lead over the next one, with no flag. For territories, and for NA and EU (no peer sub-region), show the ratios and comparisons and no rank.
+
+**Thresholds were deliberately not tuned.** No cut-off (20/20, 40/40 or a margin M) is in the metric. The one place a number could have been chosen after seeing BR-South's result was avoided on purpose, because it would have made the one validation case circular. The rank uses only the ordering of the four sub-regions and the lead between neighbours.
+
+**Score used (assumption F8).** The milder of (own % fall, points worse than peers), so a sub-region ranks badly only if both are bad. The plain sum was set aside because it named BR-Center furthest behind in Aug 2026 although its own ratio rose 36%; this was a reason found in the data for all sub-regions, not in BR-South's result (both scores rank BR-South 1 of 4 in Aug, Sep and Oct 2025). The built metric reproduces the research table: BR-South is 4 of 4 in Jul 2025, 1 of 4 in Aug (lead 13 points over IN-West-South), Sep (lead 59) and Oct (lead 38). A test recomputes every month's ranks in Python and compares them with the SQL.
+
+**What the rank does not do.** It always names a sub-region furthest behind, even when nothing is wrong, so it is a watch list and not an alert. BR-South also ranks first in Jan, May and Jul 2026; the pack gives no ground truth to say whether those were real. Four sub-regions in two mirrored pairs and 14 months is a small test.
+

@@ -190,15 +190,15 @@ metrics:
 
   - id: sell_through_ratio
     name: Sell-through (scans per pack sold in)
-    owner: Loyalty Program (M07 ratio); comparison and warning added
+    owner: Loyalty Program (M07 ratio); comparison and rank added
     source_id: M07
     official: false
-    definition: "Packs scanned by enrolled dealers divided by packs sold in to their distributors (M07), over the asked dates, shown next to the same dates a year earlier and next to peer territories. Peers are the territories of the other sub-region(s) of the region, or the other territories of the region where there is only one sub-region. The early warning is raised when the ratio fell at least 20% against a year earlier and fell at least 20 points more than the peers' ratio."
+    definition: "Packs scanned by enrolled dealers divided by packs sold in to their distributors (M07), over the asked dates, shown next to the same dates a year earlier and next to peer territories. Peers are the territories of the other sub-region(s) of the region, or the other territories of the region where there is only one sub-region. For a whole sub-region that has peers, it also shows the sub-region's rank among all such sub-regions on combined gap (1 = furthest behind) and how many points it is worse than the next one. Combined gap is the milder of two numbers: the % fall of the ratio against a year earlier, and the points by which it fell more than the peers' ratio, so a sub-region ranks badly only if both are bad. There is no alert and no threshold: the rank is indicative."
     formula: "SUM(dealer_scans.packs_scanned) / SUM(sell-in quantity WHERE quantity > 0)"
     date_basis: "scan week_start vs sell-in order_date, both inside the asked dates"
     currency_rule: "Quantity based. No currency."
     pair_with: null
-    synonyms: [sell-through, sell through, scans per pack, sell-out signal, early warning, stock in the channel, how much is selling through, scan ratio]
+    synonyms: [sell-through, sell through, scans per pack, sell-out signal, early warning, stock in the channel, how much is selling through, scan ratio, rank]
     ctes: [scans_t, si_c, peers]
     amounts: false
     max_period_days: 366
@@ -222,31 +222,58 @@ metrics:
           from si_c where quantity > 0 and order_date between date '{py_start}' and date '{end}' group by terr, region, sub_region
         ) group by terr
       ),
-      -- Peer aggregation reads ALL territories, because a manager cannot see the peers. Only ratios leave this query.
+      -- Peer and rank aggregation read ALL territories, because a manager cannot see the peers. Only ratios, a rank and a
+      -- points gap leave this query: never peer scans, packs, names or territory codes.
       st_all as (
-        select terr, sum(scans) scans, sum(sellin) sellin, sum(scans_py) scans_py, sum(sellin_py) sellin_py
+        select terr, any_value(region) region, any_value(sub_region) sub_region,
+               sum(scans) scans, sum(sellin) sellin, sum(scans_py) scans_py, sum(sellin_py) sellin_py
         from (
-          select terr,
+          select terr, region, sub_region,
                  sum(packs_scanned) filter (where week_start between date '{start}' and date '{end}') scans,
                  sum(packs_scanned) filter (where week_start between date '{py_start}' and date '{py_end}') scans_py,
                  0 sellin, 0 sellin_py
-          from scans_t_all where week_start between date '{py_start}' and date '{end}' group by terr
+          from scans_t_all where week_start between date '{py_start}' and date '{end}' group by terr, region, sub_region
           union all
-          select terr, 0, 0,
+          select terr, region, sub_region, 0, 0,
                  sum(quantity) filter (where order_date between date '{start}' and date '{end}'),
                  sum(quantity) filter (where order_date between date '{py_start}' and date '{py_end}')
-          from si_c_all where quantity > 0 and order_date between date '{py_start}' and date '{end}' group by terr
+          from si_c_all where quantity > 0 and order_date between date '{py_start}' and date '{end}' group by terr, region, sub_region
         ) group by terr
       ),
       st_peer as (
         select p.terr, count(*) n_peers, list(p.peer order by p.peer) peer_list,
                sum(a.scans) ps, sum(a.sellin) pd, sum(a.scans_py) ps_py, sum(a.sellin_py) pd_py
         from peers p join st_all a on a.terr = p.peer group by p.terr
+      ),
+      st_nt as (select sub_region, any_value(region) region, count(distinct terr) n_terr from peers group by sub_region),
+      st_sr as (
+        select n.sub_region, n.region, n.n_terr, sum(a.scans) scans, sum(a.sellin) sellin, sum(a.scans_py) scans_py, sum(a.sellin_py) sellin_py
+        from st_nt n join st_all a on a.sub_region = n.sub_region group by n.sub_region, n.region, n.n_terr
+      ),
+      -- a sub-region's peers are the other sub-regions of its region, so only regions with two or more have a rank
+      st_sr_peer as (
+        select a.sub_region, sum(b.scans) ps, sum(b.sellin) pd, sum(b.scans_py) ps_py, sum(b.sellin_py) pd_py
+        from st_sr a join st_sr b on b.region = a.region and b.sub_region <> a.sub_region
+        group by a.sub_region having sum(b.n_terr) >= 3
+      ),
+      st_score as (
+        select a.sub_region,
+               100.0 * ((a.scans / nullif(a.sellin, 0)) / nullif(a.scans_py / nullif(a.sellin_py, 0), 0) - 1) own_chg,
+               100.0 * ((p.ps / nullif(p.pd, 0)) / nullif(p.ps_py / nullif(p.pd_py, 0), 0) - 1) peer_chg
+        from st_sr a join st_sr_peer p using (sub_region)
+      ),
+      -- combined gap = the milder of (own fall against last year) and (fall against the peers): it is only bad if BOTH are bad
+      st_rank as (
+        select sub_region, rank() over (order by w) rk, count(*) over () n_ranked, lead(w) over (order by w) - w lead_pts
+        from (select sub_region, greatest(own_chg, own_chg - peer_chg) w from st_score where own_chg is not null and peer_chg is not null)
       )
       select o.region, o.sub_region, o.terr, cast(null as varchar) distributor_id, date '{start}' d,
              o.scans, o.sellin, o.scans_py, o.sellin_py,
-             q.n_peers, q.peer_list, q.ps, q.pd, q.ps_py, q.pd_py
+             q.n_peers, q.peer_list, q.ps, q.pd, q.ps_py, q.pd_py,
+             r.rk, r.n_ranked, r.lead_pts, nt.n_terr n_terr_sub
       from st_own o left join st_peer q on q.terr = o.terr
+                    left join st_rank r on r.sub_region = o.sub_region
+                    left join st_nt nt on nt.sub_region = o.sub_region
     measures:
       - {name: scans, expr: "sum(scans)", unit: packs}
       - {name: sellin_packs, expr: "sum(sellin)", unit: packs}
@@ -257,11 +284,14 @@ metrics:
       - {name: peer_ratio_prior_year, expr: "case when count(distinct peer_list) = 1 and len(list_intersect(list(distinct terr), any_value(peer_list))) = 0 and any_value(n_peers) >= 3 then any_value(ps_py) / nullif(any_value(pd_py), 0) end", unit: ratio}
       - {name: peer_change_pct, expr: "case when count(distinct peer_list) = 1 and len(list_intersect(list(distinct terr), any_value(peer_list))) = 0 and any_value(n_peers) >= 3 then 100.0 * ((any_value(ps) / nullif(any_value(pd), 0)) / nullif(any_value(ps_py) / nullif(any_value(pd_py), 0), 0) - 1) end", unit: pct}
       - {name: peer_territories, expr: "case when count(distinct peer_list) = 1 and len(list_intersect(list(distinct terr), any_value(peer_list))) = 0 and any_value(n_peers) >= 3 then any_value(n_peers) end", unit: count}
-      - {name: early_warning, expr: "case when count(distinct peer_list) = 1 and len(list_intersect(list(distinct terr), any_value(peer_list))) = 0 and any_value(n_peers) >= 3 then ((100.0 * ((sum(scans) / nullif(sum(sellin), 0)) / nullif(sum(scans_py) / nullif(sum(sellin_py), 0), 0) - 1)) <= -20 and (100.0 * ((sum(scans) / nullif(sum(sellin), 0)) / nullif(sum(scans_py) / nullif(sum(sellin_py), 0), 0) - 1)) - (100.0 * ((any_value(ps) / nullif(any_value(pd), 0)) / nullif(any_value(ps_py) / nullif(any_value(pd_py), 0), 0) - 1)) <= -20) end", unit: flag}
+      - {name: sub_region_rank, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) then any_value(rk) end", unit: rank}
+      - {name: sub_regions_ranked, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) then any_value(n_ranked) end", unit: count}
+      - {name: lead_over_next_pts, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) then any_value(lead_pts) end", unit: pts}
     caveats:
       - "Only enrolled dealers scan, and not every enrolled dealer scans every sale, so this is a coverage-limited signal, not total sell-out. Coverage varies by region."
       - "A peer ratio is shown only when the comparison group has at least 3 peer territories outside the territories asked about. Peer packs and scans are never shown, only their ratio."
-      - "The early-warning thresholds (a 20% fall, and 20 points worse than peers) are a proposal, not in the pack. Backtested over all territories and months, this flag fires often outside the case it was built on (see notes/research.md): treat it as a prompt to look, not as a diagnosis."
+      - "The rank is indicative, not an alert: it orders the sub-regions that have peers and always names one as furthest behind. Backtested over 4 sub-regions and 14 months (notes/research.md); no threshold was set. It is shown for a whole sub-region only, never for a territory, a region, or NA and EU, which have no peer sub-region."
+      - "The rank compares against all sub-regions that have peers, including ones outside your scope. Only the position and a points gap are shown, never their names or volumes."
       - "Compared with the same dates one calendar year earlier. Sep 2024 was a seasonal high in Brazil, which is why the peers matter."
 
   - id: overdue

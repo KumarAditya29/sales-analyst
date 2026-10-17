@@ -33,7 +33,8 @@ def test_brs_september_falls_from_061_to_022_while_brc_holds_at_056_to_054(con):
     s = run(con, SEP25, filters={"sub_region": ["BR-South"]})[0]
     assert (round(s["ratio_prior_year"], 2), round(s["ratio"], 2)) == (0.61, 0.22)
     assert (round(s["peer_ratio_prior_year"], 2), round(s["peer_ratio"], 2)) == (0.56, 0.54)  # BR-C is the peer group
-    assert s["early_warning"] is True and s["peer_territories"] == 4
+    assert s["peer_territories"] == 4
+    assert (s["sub_region_rank"], s["sub_regions_ranked"], round(s["lead_over_next_pts"])) == (1, 4, 59)  # furthest behind of the four
     assert (s["scans"], s["sellin_packs"]) == (62_402, 288_970)  # F2 monthly table
     prior = run(con, SEP24, filters={"sub_region": ["BR-South"]})[0]
     assert (prior["scans"], prior["sellin_packs"]) == (113_175, 186_469)
@@ -43,19 +44,46 @@ def test_brc_is_not_flagged_and_its_peer_is_brs(con):
     c = run(con, SEP25, filters={"sub_region": ["BR-Center"]})[0]
     assert (round(c["ratio_prior_year"], 2), round(c["ratio"], 2)) == (0.56, 0.54)
     assert (round(c["peer_ratio_prior_year"], 2), round(c["peer_ratio"], 2)) == (0.61, 0.22)
-    assert c["early_warning"] is False  # it fell about 4%, nowhere near the threshold
+    assert (c["sub_region_rank"], c["sub_regions_ranked"]) == (4, 4) and c["lead_over_next_pts"] is None  # the best of the four
 
 
-def test_a_region_wide_fall_is_not_flagged_when_the_peers_fell_too(con):
-    # Whatever the data says, a flag needs BOTH a big own fall and a gap to peers; check the rule on the rows
-    rows = run(con, SEP25, group_by=["territory"])
-    flagged = [r for r in rows if r["early_warning"]]
-    assert flagged, "expected the Brazil-South territories to be flagged"
-    for r in flagged:
-        assert r["change_vs_prior_year_pct"] <= -20 and r["change_vs_prior_year_pct"] - r["peer_change_pct"] <= -20
-    for r in rows:
-        if r["early_warning"] is False and r["peer_ratio"] is not None and r["change_vs_prior_year_pct"] <= -20:
-            assert r["change_vs_prior_year_pct"] - r["peer_change_pct"] > -20  # fell a lot, but so did the peers
+MONTHS = [(2025 + (6 + i) // 12, (6 + i) % 12 + 1) for i in range(14)]  # Jul 2025 .. Aug 2026
+
+
+def month(y, m):
+    import calendar
+    return date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1])
+
+
+def test_bridge_ranks_for_br_south_in_jul_to_oct_2025(con):  # notes/research.md: worst in Aug, Sep, Oct 2025, the best of four in July
+    got = {}
+    for y, m in [(2025, 7), (2025, 8), (2025, 9), (2025, 10)]:
+        r = next(x for x in run(con, month(y, m), group_by=["sub_region"]) if x["sub_region"] == "BR-South")
+        got[m] = (r["sub_region_rank"], r["sub_regions_ranked"], round(r["lead_over_next_pts"]) if r["lead_over_next_pts"] is not None else None)
+    assert got == {7: (4, 4, None), 8: (1, 4, 13), 9: (1, 4, 59), 10: (1, 4, 38)}
+
+
+def test_sql_ranks_equal_an_independent_recomputation_for_every_month(con):
+    """Rank sub-regions by the milder of (own fall, fall against peers); recompute from the sub-regions' own and peer changes."""
+    for y, m in MONTHS:
+        rows = {r["sub_region"]: r for r in run(con, month(y, m), group_by=["sub_region"])}
+        with_peers = {k: r for k, r in rows.items() if r["peer_ratio"] is not None}
+        assert set(with_peers) == {"BR-South", "BR-Center", "IN-North-Central", "IN-West-South"}
+        w = {k: max(r["change_vs_prior_year_pct"], r["change_vs_prior_year_pct"] - r["peer_change_pct"]) for k, r in with_peers.items()}
+        order = sorted(w, key=w.get)
+        for i, k in enumerate(order):
+            r = rows[k]
+            assert r["sub_region_rank"] == i + 1 and r["sub_regions_ranked"] == 4, (y, m, k)
+            expected = w[order[i + 1]] - w[k] if i + 1 < len(order) else None
+            assert (r["lead_over_next_pts"] is None) if expected is None else r["lead_over_next_pts"] == pytest.approx(expected, abs=1e-6), (y, m, k)
+        for k in ("NA", "EU"):  # no peer sub-region: ratios only, no rank
+            assert rows[k]["sub_region_rank"] is None and rows[k]["peer_ratio"] is None
+
+
+def test_there_is_no_alert_flag_any_more(con):
+    r = run(con, SEP25, filters={"sub_region": ["BR-South"]})[0]
+    assert "early_warning" not in r
+    assert not any("early_warning" == m.name for m in cat.metrics[M].measures)
 
 
 def test_peer_groups_follow_the_rule(con):
@@ -75,7 +103,7 @@ def test_no_peer_comparison_where_the_peers_would_be_inside_the_group(con):
                {"filters": {"sub_region": ["NA"]}},      # whole region
                {}):                                       # everything
         r = run(con, SEP25, **kw)[0]
-        assert r["peer_ratio"] is None and r["peer_territories"] is None and r["early_warning"] is None, kw
+        assert r["peer_ratio"] is None and r["peer_territories"] is None and r["sub_region_rank"] is None, kw
         assert r["ratio"] is not None
 
 
@@ -106,7 +134,8 @@ def test_reading_unscoped_data_needs_the_explicit_peer_flag():
 # ---- decision A1: a TM sees own territory, own prior year, and peer RATIO only -------------------------------
 
 ALLOWED_COLUMNS = {"scans", "sellin_packs", "ratio", "ratio_prior_year", "change_vs_prior_year_pct", "peer_ratio",
-                   "peer_ratio_prior_year", "peer_change_pct", "peer_territories", "early_warning", "territory"}
+                   "peer_ratio_prior_year", "peer_change_pct", "peer_territories", "sub_region_rank", "sub_regions_ranked", "lead_over_next_pts",
+                   "territory"}
 
 
 def user_of(role, **attrs):
@@ -124,6 +153,7 @@ def test_tm_gets_own_territory_and_a_peer_ratio_but_no_peer_volumes(con):
     assert [r[cols.index("territory")] for r in rows] == ["BR-S01"]  # own territory only
     r = dict(zip(cols, rows[0]))
     assert r["peer_territories"] == 4
+    assert r["sub_region_rank"] is None and r["sub_regions_ranked"] is None and r["lead_over_next_pts"] is None  # a territory gets no rank
     # the peer ratio equals BR-Center's ratio computed by someone who may see BR-Center
     brc = run(con, SEP25, filters={"sub_region": ["BR-Center"]})[0]
     assert r["peer_ratio"] == pytest.approx(brc["ratio"], rel=1e-12) and r["peer_ratio_prior_year"] == pytest.approx(brc["ratio_prior_year"], rel=1e-12)
@@ -152,7 +182,19 @@ def test_service_sentence_for_the_flagged_case(tmp_path):
     svc = AnalystService(FakeMapper({q: out}), catalog=cat, policy=policy, requests_path=tmp_path / "r.jsonl", audit_path=tmp_path / "a.jsonl")
     a = svc.ask(user_of("Regional Sales Manager", sub_region="BR-South").user_id, q)
     assert a.status == "answered"
-    assert a.sentence.startswith("Sell-through for Sep 2025: 0.22 scans per pack sold in (62,402 scans on 288,970 packs). "
-                                 "Same dates a year earlier: 0.61 (-64%). Peer territories (4): 0.54, was 0.56 (-4%). Early warning:")
+    assert a.sentence == ("Sell-through for Sep 2025: 0.22 scans per pack sold in (62,402 scans on 288,970 packs). "
+                          "Same dates a year earlier: 0.61 (-64%). Peer territories (4): 0.54, was 0.56 (-4%). "
+                          "Among the 4 sub-regions that have peers it ranks 1 of 4 on combined gap (1 = furthest behind), 59 points worse than the next.")
+    assert any("indicative, not an alert" in c for c in a.caveats)
     assert any("Only enrolled dealers scan" in c for c in a.caveats)
     assert {f.table for f in a.freshness} >= {"sell_in_orders", "dealer_scans"}
+
+
+def test_a_tm_and_a_na_manager_see_comparisons_but_no_rank(tmp_path):
+    for role_attrs, filters in (({"role": "Territory Manager", "territory": "BR-S01"}, []),
+                                ({"role": "Regional Sales Manager", "sub_region": "NA"}, [])):
+        q = "sell-through in September 2025"
+        out = MapperOutput(kind="metric", metric_ids=[M], period=PeriodSpec(type="month", year=2025, month=9), filters=filters)
+        svc = AnalystService(FakeMapper({q: out}), catalog=cat, policy=policy, requests_path=tmp_path / "r.jsonl", audit_path=tmp_path / "a.jsonl")
+        a = svc.ask(user_of(role_attrs.pop("role"), **role_attrs).user_id, q)
+        assert a.status == "answered" and "ranks" not in a.sentence and "Same dates a year earlier" in a.sentence
