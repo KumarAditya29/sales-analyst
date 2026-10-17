@@ -47,6 +47,8 @@ class Metric(BaseModel):
     date_basis: str
     currency_rule: str
     pair_with: str | None = None
+    bare_terms: list[str] = []  # unqualified words that should show both owners' definitions (English; deterministic backstop)
+    qualifiers: list[str] = []  # words that pick one definition ("gross", "net", "Finance")
     synonyms: list[str] = []
     ctes: list[str]
     amounts: bool

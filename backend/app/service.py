@@ -14,6 +14,7 @@ from app.config import ROW_LIMIT
 from app.freshness import cut_to, freshness_for, summarize, tables_for
 from app.guard.sql_guard import GuardError, validate as guard_validate
 from app.mapper.gemini import MapperError
+from app.mapper.bare import bare_status
 from app.mapper.known_values import KnownValues, load_known_values
 from app.mapper.validate import Plan, Reject, unsupported_dims, validate
 from app.semantic.catalog import Catalog, load_catalog
@@ -69,20 +70,22 @@ class AnalystService:
         return self._answer(user, question, plan)
 
     # ---- the answer ---------------------------------------------------------------------------------------
-    def _with_pairs(self, plan: Plan) -> list[MetricQuery]:
-        """A bare "sales" shows both owner definitions: add the partner of each metric that has one."""
+    def _with_pairs(self, plan: Plan, question: str) -> list[MetricQuery]:
+        """A bare "sales" shows both owner definitions: add the partner of each metric that has one. The question text
+        decides when it can (a bare term forces both, a qualifier forces one); otherwise the mapper's flag does."""
         queries = list(plan.queries)
-        if plan.bare_concept:
-            have = {q.metric_id for q in queries}
-            for q in plan.queries:
-                partner = self.catalog.metrics[q.metric_id].pair_with
-                if partner and partner not in have:
-                    queries.append(q.model_copy(update={"metric_id": partner}))
-                    have.add(partner)
+        have = {q.metric_id for q in queries}
+        for q in plan.queries:
+            metric = self.catalog.metrics[q.metric_id]
+            seen = bare_status(question, metric, self.catalog)
+            bare = plan.bare_concept if seen is None else seen
+            if bare and metric.pair_with and metric.pair_with not in have:
+                queries.append(q.model_copy(update={"metric_id": metric.pair_with}))
+                have.add(metric.pair_with)
         return queries
 
     def _answer(self, user, question: str, plan: Plan) -> A.Answer:
-        queries = self._with_pairs(plan)
+        queries = self._with_pairs(plan, question)
         primary_ids = {q.metric_id for q in plan.queries}
         caveats: list[str] = []
         runnable: list[tuple[MetricQuery, dict[str, str], list[str]]] = []

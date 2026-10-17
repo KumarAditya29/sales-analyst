@@ -14,6 +14,8 @@ metrics:
     date_basis: order_date
     currency_rule: "Local currency of the territory. No conversion. A USD total is shown only for comparison when a result spans currencies, at the monthly average rate of the order month."
     pair_with: net_sales
+    bare_terms: [sales]
+    qualifiers: [gross, net, "sales ops", "sales operations", finance, "finance's"]
     synonyms: [sales, gross sales, sell-in, revenue, invoiced, billings]
     ctes: [si_usd]
     amounts: true
@@ -40,6 +42,8 @@ metrics:
     date_basis: "invoice_date (returns: return_date, credits: accrual_date)"
     currency_rule: "USD at the monthly average rate of the transaction month."
     pair_with: sales_gross
+    bare_terms: [sales]
+    qualifiers: [gross, net, "sales ops", "sales operations", finance, "finance's"]
     synonyms: [net sales, net revenue, reported revenue, revenue net of returns]
     ctes: [si_usd, rt_usd, sc_usd]
     amounts: true
