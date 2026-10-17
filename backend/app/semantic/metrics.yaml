@@ -98,6 +98,45 @@ metrics:
       - "Counts gross Sales at order date. Returns that arrive in later quarters are not deducted."
       - "Targets exist per whole quarter, so the period must be whole fiscal quarters."
 
+  - id: achievement_net_of_later_returns
+    name: Target achievement, net of later returns
+    owner: Proposed (Option D)
+    source_id: null
+    official: false
+    definition: "Sales (M01) minus the credit value of every later return of those same orders, divided by the target for the same territory and quarter. Each return is counted against the quarter its original order was placed in, not the quarter it arrived."
+    formula: "(M01 - SUM(returns.credit_amount_local WHERE original_order_id is in the quarter's orders)) / SUM(targets.target_gross_local)"
+    date_basis: "order_date (returns follow their original order)"
+    currency_rule: "Local currency. The ratio is computed per currency, never across currencies: the pack defines no rate for converting targets."
+    pair_with: null
+    synonyms: [achievement net of returns, net achievement, achievement after returns, true achievement, achievement net of later returns, achievement excluding returned stock]
+    ctes: [si_usd, rt_usd, tgt]
+    amounts: true
+    requires_quarter_aligned: true
+    dims: [region, sub_region, territory, currency, quarter]
+    always_group_by: [currency]
+    fact_sql: |
+      select t.q d, t.region, t.sub_region, t.terr, cast(null as varchar) distributor_id, t.currency,
+             coalesce(o.sales_local, 0) sales_local, coalesce(o.later_returns_local, 0) later_returns_local, t.target_local
+      from (select quarter_start q, region, sub_region, terr, currency, sum(target_gross_local) target_local
+            from tgt where quarter_start between date '{start}' and date '{end}' group by all) t
+      left join (
+        select date_trunc('quarter', od)::date q, terr, currency, sum(amt) sales_local, sum(coalesce(rc, 0)) later_returns_local
+        from (select order_id, any_value(terr) terr, any_value(currency) currency, min(order_date) od, sum(invoice_amount_local) amt
+              from si_usd where quantity > 0 and order_date between date '{start}' and date '{end}' group by order_id) ord
+        left join (select original_order_id oid, sum(credit_amount_local) rc from rt_usd group by 1) r on r.oid = ord.order_id
+        group by all) o
+        on o.q = t.q and o.terr = t.terr and o.currency = t.currency
+    measures:
+      - {name: sales_local, expr: "sum(sales_local)", unit: local}
+      - {name: later_returns_local, expr: "sum(later_returns_local)", unit: local}
+      - {name: target_local, expr: "sum(target_local)", unit: local}
+      - {name: achievement_pct, expr: "100.0 * sum(sales_local) / nullif(sum(target_local), 0)", unit: pct}
+      - {name: achievement_net_pct, expr: "100.0 * (sum(sales_local) - sum(later_returns_local)) / nullif(sum(target_local), 0)", unit: pct}
+    caveats:
+      - "Proposed metric, not an official Sales Ops definition: it needs Sales Ops sign-off before it is used for incentives. The pack does not give the payout formula, so this does not say what anyone would have been paid."
+      - "Returns arrive months after the order, so recent quarters are provisional: returns that have not happened yet are not counted."
+      - "Returns whose original order is before 1 Jul 2024 are not in the data and do not appear here."
+
   - id: sales_packs
     name: Sales (packs)
     owner: Proposed (derived from M01)

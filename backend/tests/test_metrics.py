@@ -160,3 +160,47 @@ def test_returns_drops_the_exact_duplicate_rows(con):
 
 def test_returns_reads_only_the_returns_domain():
     assert cat.domains("returns") == {"returns"}
+
+
+NET = "achievement_net_of_later_returns"
+
+
+def test_net_achievement_brs_fy25_q4_and_fy26_q1(con):  # findings F6: 134% -> 111%, 105% -> 90%
+    q4 = run(con, NET, *FY25_Q4, filters={"sub_region": ["BR-South"]})[0]
+    q1 = run(con, NET, *FY26_Q1, filters={"sub_region": ["BR-South"]})[0]
+    assert (round(q4["achievement_pct"]), round(q4["achievement_net_pct"])) == (134, 111)
+    assert (round(q1["achievement_pct"]), round(q1["achievement_net_pct"])) == (105, 90)
+    # the BRL millions behind them
+    assert [round(q4[k] / 1e6, 1) for k in ("target_local", "sales_local", "later_returns_local")] == [199.3, 267.9, 47.6]
+    assert [round(q1[k] / 1e6, 1) for k in ("target_local", "sales_local", "later_returns_local")] == [154.6, 162.1, 22.9]
+
+
+def test_net_achievement_by_territory(con):  # findings F6 table: (gross, net)
+    expected = {
+        date(2025, 7, 1): {"BR-S01": (135, 114), "BR-S02": (146, 118), "BR-S03": (135, 108), "BR-S04": (123, 101)},
+        date(2025, 10, 1): {"BR-S01": (114, 99), "BR-S02": (106, 85), "BR-S03": (110, 96), "BR-S04": (90, 81)},
+    }
+    rows = run(con, NET, date(2025, 7, 1), date(2025, 12, 31), group_by=["territory", "quarter"], filters={"sub_region": ["BR-South"]})
+    got = {(r["quarter"], r["territory"]): (round(r["achievement_pct"]), round(r["achievement_net_pct"])) for r in rows}
+    for q, terrs in expected.items():
+        for terr, pair in terrs.items():
+            assert got[(q, terr)] == pair, (q, terr)
+    assert got[(date(2025, 10, 1), "BR-S04")] == (90, 81)  # the territory at the payout threshold on gross, 81% net
+
+
+def test_net_achievement_when_nothing_came_back_equals_gross(con):  # findings F6: FY25 Q3 101% -> 101%
+    r = run(con, NET, date(2025, 4, 1), date(2025, 6, 30), filters={"sub_region": ["BR-South"]})[0]
+    assert round(r["achievement_pct"]) == round(r["achievement_net_pct"]) == 101
+    assert round(r["later_returns_local"] / 1e6, 1) == 0.4
+
+
+def test_net_achievement_gross_side_equals_the_official_target_achievement(con):
+    net = {(r["territory"], r["quarter"]): r["achievement_pct"] for r in run(con, NET, date(2024, 10, 1), date(2026, 6, 30), group_by=["territory", "quarter"])}
+    off = {(r["territory"], r["quarter"]): r["achievement_pct"] for r in run(con, "target_achievement", date(2024, 10, 1), date(2026, 6, 30), group_by=["territory", "quarter"])}
+    assert net.keys() == off.keys() and all(net[k] == pytest.approx(off[k], rel=1e-9) for k in net)
+
+
+def test_net_achievement_reads_sales_returns_and_targets_and_needs_whole_quarters():
+    assert cat.domains(NET) == {"sell_in", "returns", "targets"}
+    with pytest.raises(CompileError):
+        compile_query(MetricQuery(metric_id=NET, start=date(2025, 8, 1), end=date(2025, 9, 30)), cat, ALL)

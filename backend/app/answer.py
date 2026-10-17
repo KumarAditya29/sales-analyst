@@ -123,6 +123,16 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
         return f"Sales (packs) for {period_label}: {sum(r['packs'] for r in data):,.0f} packs."
     if metric_id == "net_sales":
         return f"Net sales (Finance) for {period_label}: {money(sum(r['net_sales_usd'] for r in data), 'USD')}."
+    if metric_id == "achievement_net_of_later_returns":
+        parts = []
+        for r in data:
+            if r["achievement_pct"] is None:
+                parts.append(f"no target set ({r['currency']})")
+            else:
+                parts.append(f"{r['achievement_net_pct']:.1f}% net of later returns, against {r['achievement_pct']:.1f}% on gross Sales "
+                             f"(sales {money(r['sales_local'], r['currency'])}, later returns {money(r['later_returns_local'], r['currency'])}, "
+                             f"target {money(r['target_local'], r['currency'])})")
+        return f"Target achievement for {period_label}: " + "; ".join(parts) + "."
     if metric_id == "target_achievement":
         parts = []
         for r in data:
