@@ -1,0 +1,99 @@
+{
+  "Target achievement for BR-S01 in FY25 Q4, net of later returns": {
+    "kind": "metric",
+    "metric_ids": [
+      "achievement_net_of_later_returns"
+    ],
+    "period": {
+      "type": "fiscal_quarter",
+      "fiscal_year": 2025,
+      "quarter": 4,
+      "year": null,
+      "month": null,
+      "start": null,
+      "end": null,
+      "relative": null
+    },
+    "bare_concept": false,
+    "group_by": [],
+    "filters": [
+      {
+        "dim": "territory",
+        "values": [
+          "BR-S01"
+        ]
+      }
+    ],
+    "clarify_question": null,
+    "requested_concept": null,
+    "unsupported_reason": null
+  },
+  "Sell-through in Brazil South by month, Jul 2025 to Mar 2026": {
+    "kind": "metric",
+    "metric_ids": [
+      "sell_through_ratio"
+    ],
+    "period": {
+      "type": "date_range",
+      "fiscal_year": null,
+      "quarter": null,
+      "year": null,
+      "month": null,
+      "start": "2025-07-01",
+      "end": "2026-03-31",
+      "relative": null
+    },
+    "bare_concept": false,
+    "group_by": [
+      "month"
+    ],
+    "filters": [
+      {
+        "dim": "sub_region",
+        "values": [
+          "BR-South"
+        ]
+      }
+    ],
+    "clarify_question": null,
+    "requested_concept": null,
+    "unsupported_reason": null
+  },
+  "What was our return rate in FY2026?": {
+    "kind": "metric",
+    "metric_ids": [
+      "return_rate_season"
+    ],
+    "period": {
+      "type": "fiscal_year",
+      "fiscal_year": 2026,
+      "quarter": null,
+      "year": null,
+      "month": null,
+      "start": null,
+      "end": null,
+      "relative": null
+    },
+    "bare_concept": true,
+    "group_by": [],
+    "filters": [],
+    "clarify_question": null,
+    "requested_concept": null,
+    "unsupported_reason": null
+  },
+  "Which distributors have pending credit notes?": {
+    "kind": "metric",
+    "metric_ids": [
+      "credits_pending"
+    ],
+    "period": null,
+    "bare_concept": false,
+    "group_by": [
+      "distributor"
+    ],
+    "filters": [],
+    "clarify_question": null,
+    "requested_concept": null,
+    "unsupported_reason": null
+  }
+}
