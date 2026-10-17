@@ -65,7 +65,8 @@ def test_every_user_role_is_in_the_matrix_and_has_what_its_scope_needs():
 @pytest.mark.parametrize("metric,dim", [("sales_gross", "territory"), ("net_sales", "territory"), ("target_achievement", "territory"),
                                          ("sales_packs", "territory"), ("returns", "territory"),
                                          ("achievement_net_of_later_returns", "territory"), ("sell_through_ratio", "territory"),
-                                         ("overdue", "territory"), ("receivables_outstanding", "territory"), ("disputed", "territory"), ("credits_pending", "territory")])
+                                         ("overdue", "territory"), ("receivables_outstanding", "territory"), ("disputed", "territory"), ("credits_pending", "territory"),
+                                         ("return_rate_period", "territory")])
 def test_every_user_only_gets_rows_inside_their_scope(metric, dim):
     con = db.connect()
     allowed_n = denied_n = 0

@@ -34,7 +34,8 @@ def test_users_and_metrics_endpoints(client):
     assert len(client.get("/users").json()) == 100
     live = {m["id"] for m in client.get("/metrics").json() if not m["deprecated"]}
     assert live == {"sales_gross", "net_sales", "target_achievement", "sales_packs", "returns", "achievement_net_of_later_returns", "sell_through_ratio",
-                    "overdue", "receivables_outstanding", "disputed", "credits_pending"}
+                    "overdue", "receivables_outstanding", "disputed", "credits_pending",
+                    "return_rate_period"}
 
 
 def test_requests_can_be_filtered_by_reason(client):

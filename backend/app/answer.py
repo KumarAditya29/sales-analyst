@@ -157,6 +157,11 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
                     f"{money(data[0]['overdue_90_plus_usd'], 'USD')} is 90+ days past due (critical).")
         n = data[0]["disputing_distributors"]
         return f"Disputed receivables at {at}: {money(data[0]['disputed_usd'], 'USD')} withheld by {n:,.0f} distributor{'s' if n != 1 else ''}."
+    if metric_id == "return_rate_period":
+        r = data[0] if len(data) == 1 else None
+        tot_r, tot_s = sum(x["returned_usd"] for x in data), sum(x["sales_usd"] for x in data)
+        rate = f"{100 * tot_r / tot_s:.2f}%" if tot_s else "n/a"
+        return f"Return rate (Finance) for {period_label}: {rate} (returns {money(tot_r, 'USD')} credited against Sales {money(tot_s, 'USD')})."
     if metric_id == "returns":
         packs, usd, n = (sum(r[k] for r in data) for k in ("returned_packs", "returned_usd", "return_lines"))
         return f"Returns for {period_label}: {packs:,.0f} packs, {money(usd, 'USD')} credited ({n:,.0f} return lines)."

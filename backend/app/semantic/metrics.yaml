@@ -414,6 +414,37 @@ metrics:
       - "A state at the extract date: what was pending in an earlier month is not in the data, so only the current position can be asked."
       - "Credits already issued, and cancelled ones, are not counted. Status is as loaded."
 
+  - id: return_rate_period
+    name: Return rate (Finance)
+    owner: Finance
+    source_id: M06
+    official: true
+    definition: "Returns credited in the period divided by gross sales in the same period."
+    formula: "SUM(returns.credit_amount_local) / M01 in the period"
+    date_basis: "return_date (returns); order_date (gross sales, M01)"
+    currency_rule: "USD at the monthly average rate of the transaction month."
+    pair_with: null
+    bare_terms: [return rate, returns rate]
+    qualifiers: [season, seasonal, "sales ops", "sales operations", finance, "finance's"]
+    synonyms: [return rate, returns rate, returns as a share of sales, percent returned, share of sales returned]
+    ctes: [rt_usd, si_usd]
+    amounts: true
+    dims: [region, sub_region, territory, distributor, month, quarter]
+    always_group_by: []
+    fact_sql: |
+      select return_date d, region, sub_region, terr, distributor_id, usd ret_usd, 0.0 sales_usd
+      from rt_usd where return_date between date '{start}' and date '{end}'
+      union all
+      select order_date, region, sub_region, terr, distributor_id, 0.0, usd_ord
+      from si_usd where quantity > 0 and order_date between date '{start}' and date '{end}'
+    measures:
+      - {name: returned_usd, expr: "sum(ret_usd)", unit: usd}
+      - {name: sales_usd, expr: "sum(sales_usd)", unit: usd}
+      - {name: return_rate_pct, expr: "100.0 * sum(ret_usd) / nullif(sum(sales_usd), 0)", unit: pct}
+    caveats:
+      - "Finance's definition (M06): returns credited in the period against Sales in the same period, in USD. A return is counted when it happens, so it can come from orders placed in an earlier period."
+      - "Sales Ops defines a different, seasonal return rate (M05: packs returned from a season's orders over packs sold in that season). It is not available yet: the pack does not say which sell-in windows count as a season. The two can differ a lot."
+
   # Retired. Listed so that a question about it gets an explanation, never a number. No SQL is ever compiled for it.
   - id: old_bot_sales_sum
     name: Sales (old bot)

@@ -273,3 +273,25 @@ def test_pending_credits_can_be_listed_credit_by_credit(con):
 
 def test_pending_credits_age_counts_to_the_end_of_the_period(con):
     assert run(con, "credits_pending", *LATEST)[0]["oldest_age_days"] in (179, 180)
+
+
+def test_finance_return_rate_by_region_fy2026(con):  # findings H7 table: returns / Sales, USD millions
+    h7 = {"BR": (12.92, 170.14), "EU": (1.36, 124.07), "IN": (0.68, 88.11), "NA": (1.75, 177.94)}
+    got = {r["region"]: r for r in run(con, "return_rate_period", *FY26, group_by=["region"])}
+    for region, (ret, sales) in h7.items():
+        assert got[region]["returned_usd"] / 1e6 == pytest.approx(ret, abs=0.01), region
+        assert got[region]["sales_usd"] / 1e6 == pytest.approx(sales, abs=0.01), region
+        assert got[region]["return_rate_pct"] == pytest.approx(100 * ret / sales, abs=0.03), region
+    assert round(got["BR"]["return_rate_pct"], 1) == 7.6 and round(got["NA"]["return_rate_pct"], 1) == 1.0
+
+
+def test_finance_return_rate_agrees_with_the_returns_and_sales_metrics(con):
+    rr = run(con, "return_rate_period", *FY26)[0]
+    assert rr["returned_usd"] == pytest.approx(run(con, "returns", *FY26)[0]["returned_usd"], rel=1e-9)
+    assert rr["sales_usd"] == pytest.approx(sum(r["sales_usd"] for r in run(con, "sales_gross", *FY26)), rel=1e-9)
+
+
+def test_finance_return_rate_spikes_in_the_quarters_the_stock_came_back(con):  # a return is counted when it happens
+    by_q = {r["quarter"]: r["return_rate_pct"] for r in run(con, "return_rate_period", date(2025, 7, 1), date(2026, 6, 30), group_by=["quarter"],
+                                                          filters={"sub_region": ["BR-South"]})}
+    assert by_q[date(2026, 1, 1)] > 4 * by_q[date(2025, 7, 1)] and by_q[date(2026, 4, 1)] > by_q[date(2025, 10, 1)]

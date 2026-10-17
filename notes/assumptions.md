@@ -76,3 +76,11 @@ Every item says where it is enforced, so a change is a small edit.
 | F5 | **Splits are by region, sub-region or territory only**, no month or quarter split. | Peers and the year-earlier window are computed per asked window; a time series would need one window per bucket. Ask once per period for a trend. | To confirm |
 | F6 | **The peer aggregation may read data the user cannot see, because only the ratio leaves it** (decision A1). The compiler refuses any metric that touches unscoped data unless it is flagged for it. | A TM cannot see BR-C, and the comparison needs BR-C. | Decided (A1) |
 | F7 | **The denominator is all sell-in of the territory** (positive lines), not only sell-in to distributors whose dealers are enrolled. | F2 did it this way. Scans cover enrolled dealers only (91 of 143 in BR-S), so the ratio understates true sell-out. | To confirm |
+
+## G. Return rate and credit issue time (step 11)
+
+| # | Assumption | Why | Status |
+|---|---|---|---|
+| G1 | **Season for the Sales Ops return rate (M05).** M05 says "a season is the main sell-in window for the region", and `regions.main_sell_in_months` gives NA "Dec to Apr", BR "Jul to Oct, smaller peak Jan to Feb", EU "Feb to Apr and Aug to Oct", IN "May to Jul (kharif) and Oct to Nov (rabi)". The pack does not say whether BR's smaller peak counts, whether EU and IN have two seasons a year or one, or what happens to orders outside every window (35 to 64% of a region's packs fall inside the listed windows). **The choice changes the number:** BR-South's 2025 season is 18.3% on Jul to Oct alone and 14.7% with the Jan to Feb peak. | I did not guess it. Only the Finance half of the pair (M06) is built. | **To decide (Kumar):** see options in the step 11 report. |
+| G2 | **Finance return rate denominator is Sales (M01), by order date, in USD at the order-month rate**, as the M06 formula says ("/ M01 in the period"). Doc 04 says "gross sales in the same period", which could also mean Finance's gross invoiced sales by invoice date; the two differ by about 0.2% in FY2026 (173.60 vs 170.14 for BR). | The M06 formula in `metric_definitions.csv` names M01. | To confirm |
+

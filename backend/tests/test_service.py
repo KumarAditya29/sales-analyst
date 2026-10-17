@@ -175,3 +175,12 @@ def test_receivables_are_refused_to_roles_without_that_domain(shared, tmp_path):
     for role in ("Chief Digital Officer", "Sales Operations Analyst", "Field Agronomist"):
         a = svc.ask(uid(svc, role), q)
         assert a.status == "denied" and "no access to receivables" in a.sentence and a.sql == [], role
+
+
+def test_a_bare_return_rate_is_answered_with_finances_definition_and_says_the_seasonal_one_is_missing(shared, tmp_path):
+    q = "what is the return rate in FY26"
+    svc = make(shared, tmp_path, {q: metric(["return_rate_period"], FY26, bare_concept=True)})
+    a = svc.ask(uid(svc, "Global Sales Head"), q)
+    assert a.status == "answered" and [d.owner for d in a.definitions] == ["Finance"]
+    assert a.sentence.startswith("Return rate (Finance) for FY2026: 2.98% (returns USD 16.7M credited against Sales USD 560.3M).")
+    assert any("Sales Ops defines a different, seasonal return rate" in c and "not available yet" in c for c in a.caveats)
