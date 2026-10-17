@@ -71,3 +71,11 @@ def test_request_log_numbers_requests_and_keeps_them_open(tmp_path):
     assert [r["status"] for r in rows] == ["open", "open"] and rows[0]["question"].startswith("gross margin")
     with pytest.raises(ValueError):
         log_request("U1", "x", "q", "made_up", {}, p)
+
+
+def test_a_balance_needs_no_period_and_uses_the_latest_snapshot():
+    p = validate(MapperOutput(kind="metric", metric_ids=["overdue"]), cat, known)
+    assert isinstance(p, Plan) and p.period.label == "latest available" and p.period.end.isoformat() == "2026-09-30"
+    # a flow still needs one, and so does a mix of a balance and a flow
+    assert validate(MapperOutput(kind="metric", metric_ids=["sales_gross"]), cat, known).status == "clarify"
+    assert validate(MapperOutput(kind="metric", metric_ids=["overdue", "sales_gross"]), cat, known).status == "clarify"

@@ -56,6 +56,7 @@ class Metric(BaseModel):
     ctes: list[str] = []
     amounts: bool = True
     requires_quarter_aligned: bool = False
+    point_in_time: bool = False  # a balance at a date, not a flow: no period needed, balances from different dates are never added
     max_period_days: int | None = None
     unscoped_peer_aggregates: bool = False  # fact SQL may read the unscoped `*_all` CTEs, to aggregate peers (ratios only)
     dims: list[str] = []

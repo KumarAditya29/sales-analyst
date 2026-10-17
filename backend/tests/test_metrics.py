@@ -204,3 +204,45 @@ def test_net_achievement_reads_sales_returns_and_targets_and_needs_whole_quarter
     assert cat.domains(NET) == {"sell_in", "returns", "targets"}
     with pytest.raises(CompileError):
         compile_query(MetricQuery(metric_id=NET, start=date(2025, 8, 1), end=date(2025, 9, 30)), cat, ALL)
+
+
+AUG31 = date(2026, 8, 31)
+LATEST = (date(2024, 7, 1), date(2026, 9, 30))
+
+
+def test_receivables_outstanding_at_31_aug_2026(con):  # findings H5: about USD 152.7M; F3: Brazil BRL 401.2M, about USD 68.7M
+    total = run(con, "receivables_outstanding", *LATEST)[0]
+    assert total["as_at"] == AUG31 and total["outstanding_usd"] / 1e6 == pytest.approx(152.7, abs=0.05)
+    by_region = {r["region"]: r["outstanding_usd"] / 1e6 for r in run(con, "receivables_outstanding", *LATEST, group_by=["region"])}
+    assert by_region["BR"] == pytest.approx(68.7, abs=0.05) and sum(by_region.values()) == pytest.approx(152.7, abs=0.05)
+
+
+def test_disputed_at_31_aug_2026(con):  # findings H5: 12 distributors (3 BR, 9 IN), USD 0.86M (BR 0.39M, IN 0.48M)
+    total = run(con, "disputed", *LATEST)[0]
+    assert total["disputing_distributors"] == 12
+    assert total["disputed_usd"] / 1e6 == pytest.approx(0.86, abs=0.01)
+    by = {r["region"]: r for r in run(con, "disputed", *LATEST, group_by=["region"])}
+    assert (by["BR"]["disputing_distributors"], by["IN"]["disputing_distributors"]) == (3, 9)
+    assert by["BR"]["disputed_usd"] / 1e6 == pytest.approx(0.39, abs=0.005) and by["IN"]["disputed_usd"] / 1e6 == pytest.approx(0.48, abs=0.005)
+    assert by["EU"]["disputing_distributors"] == 0 and by["NA"]["disputing_distributors"] == 0
+
+
+def test_overdue_buckets_add_up_and_outstanding_is_not_due_plus_overdue(con):  # data-profile section 8: buckets add up on every row
+    o = run(con, "overdue", *LATEST)[0]
+    assert o["overdue_usd"] == pytest.approx(o["overdue_1_30_usd"] + o["overdue_31_60_usd"] + o["overdue_61_90_usd"] + o["overdue_90_plus_usd"], rel=1e-9)
+    r = run(con, "receivables_outstanding", *LATEST)[0]
+    assert r["outstanding_usd"] == pytest.approx(r["not_due_usd"] + o["overdue_usd"], rel=1e-9)
+    assert 0 < o["overdue_90_plus_usd"] < o["overdue_usd"]
+
+
+def test_a_balance_uses_one_month_end_and_never_adds_snapshots(con):
+    q2 = run(con, "receivables_outstanding", date(2026, 4, 1), date(2026, 6, 30))[0]  # three month ends inside: only 30 Jun counts
+    assert q2["as_at"] == date(2026, 6, 30)
+    jun = run(con, "receivables_outstanding", date(2026, 6, 1), date(2026, 6, 30))[0]
+    assert q2["outstanding_usd"] == jun["outstanding_usd"]
+    assert run(con, "receivables_outstanding", date(2026, 9, 1), date(2026, 9, 30))[0]["as_at"] is None  # no September snapshot
+
+
+def test_receivables_metrics_read_only_the_receivables_domain():
+    for m in ("overdue", "receivables_outstanding", "disputed"):
+        assert cat.domains(m) == {"receivables"} and cat.metrics[m].point_in_time

@@ -8,7 +8,7 @@ from app.mapper.known_values import KnownValues
 from app.mapper.schema import MapperOutput
 from app.semantic.catalog import Catalog
 from app.semantic.compiler import MetricQuery
-from app.semantic.periods import PeriodError, ResolvedPeriod, resolve
+from app.semantic.periods import AS_OF, DATA_START, PeriodError, ResolvedPeriod, resolve
 
 FILTER_DIMS = ("region", "sub_region", "territory", "currency")
 
@@ -49,10 +49,14 @@ def validate(out: MapperOutput, catalog: Catalog, known: KnownValues) -> Plan | 
     if retired:  # explain, never answer
         return Reject(status="declined", message=retired.deprecated_note or f"{retired.name} is retired.", concept=retired.name)
 
-    if out.period is None:
+    if out.period is None and all(catalog.metrics[i].point_in_time for i in ids):
+        period = ResolvedPeriod(start=DATA_START, end=AS_OF, label="latest available")  # a balance: the latest snapshot
+    elif out.period is None:
         return Reject(status="clarify", message="Which period do you mean (for example FY2026 Q1, or last month)?")
+    else:
+        period = None
     try:
-        period = resolve(out.period)
+        period = period or resolve(out.period)
     except PeriodError as e:
         if e.code == "period_unavailable":
             return Reject(status="declined", log_reason="period_unavailable", concept=e.message, message=e.message)

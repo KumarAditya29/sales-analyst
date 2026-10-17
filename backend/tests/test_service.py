@@ -150,3 +150,28 @@ def test_denied_roles_never_reach_sql(shared, tmp_path):
     for role in ("Field Agronomist", "Loyalty Program Manager", "BI Analyst"):
         a = svc.ask(uid(svc, role), q)
         assert a.status == "denied" and a.sql == [], role
+
+
+def test_brazil_receivables_answer_carries_the_unverified_warning_and_no_period_is_needed(shared, tmp_path):
+    q = "what is overdue for me"
+    svc = make(shared, tmp_path, {q: MapperOutput(kind="metric", metric_ids=["overdue"])})
+    a = svc.ask(uid(svc, "Territory Manager", territory="BR-S01"), q)
+    assert a.status == "answered" and a.period.label == "latest available" and a.period.cut_to == {}
+    assert a.sentence.startswith("Overdue receivables at 31 Aug 2026: USD ") and "90+ days past due (critical)" in a.sentence
+    assert len(a.warnings) == 1 and "Brazil receivables for 31 Aug 2026 are in the warehouse" in a.warnings[0] and "unverified" in a.warnings[0]
+    assert a.filters.scope == ["your territory (BR-S01)"]
+
+
+def test_india_receivables_answer_has_no_warning(shared, tmp_path):
+    q = "what is outstanding"
+    svc = make(shared, tmp_path, {q: MapperOutput(kind="metric", metric_ids=["receivables_outstanding"])})
+    a = svc.ask(uid(svc, "Regional Sales Manager", sub_region="IN-West-South"), q)
+    assert a.status == "answered" and a.warnings == [] and a.sentence.startswith("Receivables outstanding at 31 Aug 2026: USD ")
+
+
+def test_receivables_are_refused_to_roles_without_that_domain(shared, tmp_path):
+    q = "what is overdue"
+    svc = make(shared, tmp_path, {q: MapperOutput(kind="metric", metric_ids=["overdue"])})
+    for role in ("Chief Digital Officer", "Sales Operations Analyst", "Field Agronomist"):
+        a = svc.ask(uid(svc, role), q)
+        assert a.status == "denied" and "no access to receivables" in a.sentence and a.sql == [], role

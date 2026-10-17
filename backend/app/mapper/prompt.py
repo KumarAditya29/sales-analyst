@@ -7,7 +7,7 @@ def build_system_prompt(catalog: Catalog, known: KnownValues) -> str:
     live = [m for m in catalog.metrics.values() if not m.deprecated]
     metrics = "\n".join(
         f"- {m.id}: {m.name} ({m.owner}). {m.definition} Words people use: {', '.join(m.synonyms)}. "
-        f"Can be split by: {', '.join(m.dims)}."
+        f"Can be split by: {', '.join(m.dims)}." + (" Balance at a date: no period is needed, leave period empty if none is given." if m.point_in_time else "")
         for m in live
     )
     retired = "\n".join(f"- {m.id}: {m.name}. Words people use: {', '.join(m.synonyms)}." for m in catalog.metrics.values() if m.deprecated)

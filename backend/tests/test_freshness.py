@@ -125,3 +125,9 @@ def test_summary_merges_tables_with_the_same_cause_into_one_message(con):
     receivables = [e for e in freshness_for(con, ["receivables_aging"], {"BR"}, SEP30) if e.affects_answer]
     assert summarize(receivables) == [receivables[0].warning]
     assert summarize([]) == []
+
+
+def test_unverified_rows_are_warned_about_but_the_period_is_not_cut_to_a_date(con):
+    entries = freshness_for(con, ["receivables_aging"], {"BR"}, date(2026, 9, 30))
+    assert entries[0].status == "unverified" and entries[0].affects_answer
+    assert cut_to(entries) == {}

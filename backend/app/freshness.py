@@ -154,6 +154,6 @@ def cut_to(entries: list[Freshness]) -> dict[str, date]:
     """Per region, the date the answer's period must be cut to: where verified data ends, if the period reaches past it."""
     cut: dict[str, date] = {}
     for e in entries:
-        if e.affects_answer and e.data_through and e.region != "GLOBAL":
+        if e.affects_answer and e.status == "stale" and e.data_through and e.region != "GLOBAL":  # unverified rows are shown, with a warning
             cut[e.region] = min(cut.get(e.region, e.data_through), e.data_through)
     return cut

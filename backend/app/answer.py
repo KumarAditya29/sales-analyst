@@ -104,7 +104,7 @@ def _split(rows: list[dict], dims: list[str]):
 
 def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str], period_label: str) -> str:
     data, single = _split(rows, dims)
-    if not data:
+    if not data and metric_id not in ("overdue", "receivables_outstanding", "disputed"):
         return f"{name} for {period_label}: no data in your scope for this period."
     if metric_id == "sell_through_ratio":
         if not single:
@@ -134,6 +134,17 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
             total = sum(r["sales_usd"] for r in data)
             s += f" About {money(total, 'USD')} in total if converted to USD, for comparison only (not the official definition)."
         return s
+    if metric_id in ("overdue", "receivables_outstanding", "disputed"):
+        if not data or data[0]["as_at"] is None:
+            return f"{name} for {period_label}: no month-end snapshot falls inside this period."
+        at = fmt_date(data[0]["as_at"])
+        if metric_id == "receivables_outstanding":
+            return f"Receivables outstanding at {at}: {money(data[0]['outstanding_usd'], 'USD')}, of which {money(data[0]['not_due_usd'], 'USD')} is not yet due."
+        if metric_id == "overdue":
+            return (f"Overdue receivables at {at}: {money(data[0]['overdue_usd'], 'USD')}, of which "
+                    f"{money(data[0]['overdue_90_plus_usd'], 'USD')} is 90+ days past due (critical).")
+        n = data[0]["disputing_distributors"]
+        return f"Disputed receivables at {at}: {money(data[0]['disputed_usd'], 'USD')} withheld by {n:,.0f} distributor{'s' if n != 1 else ''}."
     if metric_id == "returns":
         packs, usd, n = (sum(r[k] for r in data) for k in ("returned_packs", "returned_usd", "return_lines"))
         return f"Returns for {period_label}: {packs:,.0f} packs, {money(usd, 'USD')} credited ({n:,.0f} return lines)."

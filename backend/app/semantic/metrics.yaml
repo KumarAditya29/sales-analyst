@@ -264,6 +264,94 @@ metrics:
       - "The early-warning thresholds (a 20% fall, and 20 points worse than peers) are a proposal, not in the pack. Backtested over all territories and months, this flag fires often outside the case it was built on (see notes/research.md): treat it as a prompt to look, not as a diagnosis."
       - "Compared with the same dates one calendar year earlier. Sep 2024 was a seasonal high in Brazil, which is why the peers matter."
 
+  - id: overdue
+    name: Overdue
+    owner: Finance
+    source_id: M08
+    official: true
+    definition: "Outstanding invoice value past its due date. 90+ days is critical."
+    formula: "SUM(overdue_* columns)"
+    date_basis: "snapshot_date: the latest month end inside the asked dates"
+    currency_rule: "USD at the snapshot month's average rate."
+    pair_with: null
+    synonyms: [overdue, past due, overdue receivables, overdue payments, 90 plus, critical receivables, aging, ageing]
+    ctes: [ar]
+    amounts: true
+    point_in_time: true
+    dims: [region, sub_region, territory, distributor]
+    always_group_by: []
+    fact_sql: |
+      select a.snapshot_date d, a.region, a.sub_region, a.terr, a.distributor_id,
+             a.overdue_1_30_local * a.to_usd b1, a.overdue_31_60_local * a.to_usd b2,
+             a.overdue_61_90_local * a.to_usd b3, a.overdue_90_plus_local * a.to_usd b4
+      from ar a
+      where a.snapshot_date = (select max(snapshot_date) from ar where snapshot_date between date '{start}' and date '{end}')
+    measures:
+      - {name: overdue_usd, expr: "sum(b1 + b2 + b3 + b4)", unit: usd}
+      - {name: overdue_90_plus_usd, expr: "sum(b4)", unit: usd}
+      - {name: overdue_1_30_usd, expr: "sum(b1)", unit: usd}
+      - {name: overdue_31_60_usd, expr: "sum(b2)", unit: usd}
+      - {name: overdue_61_90_usd, expr: "sum(b3)", unit: usd}
+      - {name: as_at, expr: "max(d)", unit: date}
+    caveats:
+      - "A balance at a month end, not a flow. Month ends are never added together. Receivables are snapshotted monthly, so there is no September snapshot yet."
+
+  - id: receivables_outstanding
+    name: Receivables outstanding
+    owner: Proposed (the balance behind M08)
+    source_id: null
+    official: false
+    definition: "What distributors owe at a month end: total outstanding, and the part not yet due."
+    formula: "SUM(total_outstanding_local), SUM(not_due_local)"
+    date_basis: "snapshot_date: the latest month end inside the asked dates"
+    currency_rule: "USD at the snapshot month's average rate."
+    pair_with: null
+    synonyms: [outstanding, receivables, amounts owed, owed, balance, accounts receivable, what distributors owe]
+    ctes: [ar]
+    amounts: true
+    point_in_time: true
+    dims: [region, sub_region, territory, distributor]
+    always_group_by: []
+    fact_sql: |
+      select a.snapshot_date d, a.region, a.sub_region, a.terr, a.distributor_id,
+             a.total_outstanding_local * a.to_usd total_usd, a.not_due_local * a.to_usd not_due_usd
+      from ar a
+      where a.snapshot_date = (select max(snapshot_date) from ar where snapshot_date between date '{start}' and date '{end}')
+    measures:
+      - {name: outstanding_usd, expr: "sum(total_usd)", unit: usd}
+      - {name: not_due_usd, expr: "sum(not_due_usd)", unit: usd}
+      - {name: as_at, expr: "max(d)", unit: date}
+    caveats:
+      - "A balance at a month end, not a flow. Month ends are never added together."
+
+  - id: disputed
+    name: Disputed receivables
+    owner: Proposed (Finance policy, doc 04)
+    source_id: null
+    official: false
+    definition: "The part of overdue receivables a distributor is withholding payment on against a pending credit note, and how many distributors are withholding."
+    formula: "SUM(disputed_local), COUNT(DISTINCT distributor WHERE disputed_local > 0)"
+    date_basis: "snapshot_date: the latest month end inside the asked dates"
+    currency_rule: "USD at the snapshot month's average rate."
+    pair_with: null
+    synonyms: [disputed, disputes, withholding payment, withheld, payments held back, disputed amounts]
+    ctes: [ar]
+    amounts: true
+    point_in_time: true
+    dims: [region, sub_region, territory, distributor]
+    always_group_by: []
+    fact_sql: |
+      select a.snapshot_date d, a.region, a.sub_region, a.terr, a.distributor_id, a.disputed_local * a.to_usd disputed_usd
+      from ar a
+      where a.snapshot_date = (select max(snapshot_date) from ar where snapshot_date between date '{start}' and date '{end}')
+    measures:
+      - {name: disputed_usd, expr: "sum(disputed_usd)", unit: usd}
+      - {name: disputing_distributors, expr: "count(distinct case when disputed_usd > 0 then distributor_id end)", unit: count}
+      - {name: as_at, expr: "max(d)", unit: date}
+    caveats:
+      - "A balance at a month end, not a flow."
+      - "Where a distributor is disputing, there is usually a credit note pending on our side: see pending credits."
+
   # Retired. Listed so that a question about it gets an explanation, never a number. No SQL is ever compiled for it.
   - id: old_bot_sales_sum
     name: Sales (old bot)
