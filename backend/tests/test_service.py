@@ -225,3 +225,20 @@ def test_denied_answers_say_what_can_be_asked_instead(shared, tmp_path):
     assert a.status == "denied" and "Sales (packs)" in a.can_ask
     assert f"You can ask about {', '.join(a.can_ask)} instead." in a.sentence  # the list and the sentence cannot drift
     assert svc.ask(uid(svc, "Chief Digital Officer"), "sales").can_ask == []
+
+
+def test_a_paired_answer_gives_each_definition_its_own_sentence_and_the_difference_separately(shared, tmp_path):
+    q = "what were sales in FY26"
+    svc = make(shared, tmp_path, {q: metric(["sales_gross"], FY26, bare_concept=True)})
+    a = svc.ask(uid(svc, "Chief Digital Officer"), q)
+    sales, net = a.results
+    assert sales.sentence.startswith("Sales (gross, Sales Ops) for FY2026") and net.sentence.startswith("Net sales (Finance) for FY2026")
+    assert a.pair_note.startswith("Net sales is USD") and "answer different questions" in a.pair_note
+    assert sales.sentence not in a.pair_note and a.pair_note in a.sentence  # nothing is invented: the note is part of the sentence
+
+
+def test_a_single_answer_has_its_own_sentence_and_no_pair_note(shared, tmp_path):
+    q = "net sales fy26"
+    svc = make(shared, tmp_path, {q: metric(["net_sales"], FY26)})
+    a = svc.ask(uid(svc, "Chief Digital Officer"), q)
+    assert a.pair_note is None and a.results[0].sentence and a.results[0].sentence in a.sentence

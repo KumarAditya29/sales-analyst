@@ -25,6 +25,7 @@ class Result(BaseModel):
     columns: list[Column]
     rows: list[dict[str, Any]]
     truncated: bool = False
+    sentence: str = ""  # this metric's own sentence, so a paired answer can show each owner's figure with its words
 
 
 class Definition(BaseModel):
@@ -73,6 +74,7 @@ class Answer(BaseModel):
     caveats: list[str] = []
     sql: list[SqlItem] = []
     request_id: str | None = None  # set when the question was logged for the data team
+    pair_note: str | None = None  # paired answers: why the two definitions differ, and the gap between them
     options: list[str] = []  # clarify: choices the user can click to answer the question
     can_ask: list[str] = []  # denied: what the user can ask about instead
 

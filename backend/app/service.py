@@ -150,12 +150,14 @@ class AnalystService:
             caveats.append("The target covers the whole quarter but sales only run to the date above, so achievement is understated.")
 
         label = plan.period.label
-        sentence = " ".join(self._sentences(results, label)) + A.cut_text(cut)
+        own, extras = self._sentences(results, label)
+        sentence = " ".join([*own, *extras]) + A.cut_text(cut)
         return A.Answer(
             status="answered", question=question, user_id=user.user_id, role=user.role, sentence=sentence, results=results,
             definitions=definitions, period=A.PeriodInfo(label=label, start=plan.period.start, end=plan.period.end, cut_to=cut),
             filters=A.FiltersInfo(group_by=used[0].group_by, filters=used[0].filters, scope=scope_labels),
             freshness=fresh, warnings=warnings, notes=notes, caveats=caveats, sql=sql_items,
+            pair_note=" ".join(extras) if len(results) > 1 and extras else None,
         )
 
     @staticmethod
@@ -271,17 +273,19 @@ class AnalystService:
                 out.append(total)
         return out
 
-    def _sentences(self, results: list[A.Result], label: str) -> list[str]:
+    def _sentences(self, results: list[A.Result], label: str) -> tuple[list[str], list[str]]:
+        """Each result's own sentence (also stored on the result), then the sentences that only make sense about a pair."""
         by_id = {r.metric_id: r for r in results}
-        out = []
+        own, extras = [], []
         for r in results:
             dims = [c.name for c in r.columns if c.kind == "dim"]
-            out.append(A.metric_sentence(r.metric_id, r.name, r.rows, dims, label))
+            r.sentence = A.metric_sentence(r.metric_id, r.name, r.rows, dims, label)
+            own.append(r.sentence)
         if "return_rate_season" in by_id and "return_rate_period" in by_id:
-            out.append("The two answer different questions: the Sales Ops rate follows a season's orders and counts their returns whenever "
-                       "they come back; the Finance rate counts returns in the period against Sales in the same period.")
+            extras.append("The two answer different questions: the Sales Ops rate follows a season's orders and counts their returns whenever "
+                          "they come back; the Finance rate counts returns in the period against Sales in the same period.")
         if "sales_gross" in by_id and "net_sales" in by_id:
             g = A.gap_sentence(by_id["sales_gross"].rows, by_id["net_sales"].rows)
             if g:
-                out.append(g)
-        return out
+                extras.append(g)
+        return own, extras
