@@ -169,26 +169,27 @@ class AccessPolicy:
         who = f"{user.role}"
         if not self.business_questions_allowed(user.role):
             return self._deny("business_questions_not_allowed",
-                              f"The {who} role has service access for maintenance and is not for business questions.", user, [])
+                              f"Your role ({who}) has service access for maintenance and is not for business questions.", user, [])
         domains = sorted(catalog.domains(query.metric_id))
         accesses = {d: self.domain_access(user, d) for d in domains}
         for d, a in accesses.items():
             if a.level == "none":
-                return self._deny("no_access", f"{who} has no access to {DOMAIN_TEXT[d]} data, which {metric.name} needs.", user, domains)
+                return self._deny("no_access", f"Your role ({who}) has no access to {DOMAIN_TEXT[d]} data, which {metric.name} needs.", user, domains)
         for d, a in accesses.items():
             if metric.amounts and not a.amounts_allowed:
                 return self._deny("amounts_not_allowed",
-                                  f"{who} can see {DOMAIN_TEXT[d]} quantities only, not amounts, and {metric.name} is an amount.", user, domains)
+                                  f"Your role ({who}) can see {DOMAIN_TEXT[d]} quantities only, not amounts, and {metric.name} is an amount.", user, domains)
             if a.aggregates_only and ("distributor" in query.group_by or "distributor" in query.filters):
-                return self._deny("aggregates_only", f"{who} sees aggregates only, not distributor-level figures.", user, domains)
+                return self._deny("aggregates_only", f"Your role ({who}) sees aggregates only, not distributor-level figures.", user, domains)
         implied = self._implied_territories(query.filters)
         if implied is not None:
             for d, a in accesses.items():
                 if a.territories is not None and not implied <= a.territories:
-                    outside = sorted(implied - a.territories)
+                    asked = ", ".join(f"{dim.replace('_', ' ')} {', '.join(vals)}" for dim, vals in query.filters.items()
+                                      if dim in ("region", "sub_region", "territory"))
                     return self._deny("out_of_scope",
-                                      f"{who} can see {DOMAIN_TEXT[d]} for {a.label} only. That question reaches {', '.join(outside[:4])}"
-                                      f"{'…' if len(outside) > 4 else ''}, which is outside it.", user, domains)
+                                      f"Your role ({who}) can see {DOMAIN_TEXT[d]} for {a.label} only. "
+                                      f"That question is about {asked}, which is outside it.", user, domains)
         return Authorization(allowed=True, scope={d: a.predicate for d, a in accesses.items()},
                              labels=sorted({a.label for a in accesses.values()}))
 

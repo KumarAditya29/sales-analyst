@@ -1,0 +1,145 @@
+"""The Answer object and the sentence templates. Every number in a sentence is read from SQL result rows;
+nothing here computes a business figure except the arithmetic gap between two returned totals."""
+from datetime import date
+from typing import Any, Literal
+
+from pydantic import BaseModel
+
+from app.freshness import REGION_NAMES, Freshness
+
+Status = Literal["answered", "clarify", "declined", "denied", "error"]
+
+
+class Column(BaseModel):
+    name: str
+    label: str
+    kind: Literal["dim", "measure"]
+    unit: str | None = None  # local | usd | pct
+    converted_for_comparison: bool = False
+
+
+class Result(BaseModel):
+    metric_id: str
+    name: str
+    columns: list[Column]
+    rows: list[dict[str, Any]]
+    truncated: bool = False
+
+
+class Definition(BaseModel):
+    id: str
+    name: str
+    owner: str
+    source_id: str | None
+    official: bool
+    definition: str
+    formula: str
+    date_basis: str
+    currency_rule: str
+
+
+class PeriodInfo(BaseModel):
+    label: str
+    start: date
+    end: date
+    cut_to: dict[str, date] = {}  # region -> date its verified data ends, when that is before the period end
+
+
+class FiltersInfo(BaseModel):
+    group_by: list[str] = []
+    filters: dict[str, list[str]] = {}
+    scope: list[str] = []  # what the user's role limited the answer to, e.g. "your territory (BR-S01)"
+
+
+class SqlItem(BaseModel):
+    metric_id: str
+    sql: str
+
+
+class Answer(BaseModel):
+    status: Status
+    question: str
+    user_id: str
+    role: str
+    sentence: str
+    results: list[Result] = []
+    definitions: list[Definition] = []
+    period: PeriodInfo | None = None
+    filters: FiltersInfo | None = None
+    freshness: list[Freshness] = []
+    warnings: list[str] = []  # freshness problems that affect this answer
+    notes: list[str] = []  # freshness facts that do not
+    caveats: list[str] = []
+    sql: list[SqlItem] = []
+    request_id: str | None = None  # set when the question was logged for the data team
+
+
+def fmt_date(d: date) -> str:
+    return f"{d.day} {d.strftime('%b %Y')}"
+
+
+def money(v: float, ccy: str) -> str:
+    a = abs(v)
+    if a >= 1e9:
+        return f"{ccy} {v / 1e9:.2f}B"
+    if a >= 1e6:
+        return f"{ccy} {v / 1e6:.1f}M"
+    if a >= 1e3:
+        return f"{ccy} {v / 1e3:.1f}K"
+    return f"{ccy} {v:,.0f}"
+
+
+def cut_text(cut_to: dict[str, date]) -> str:
+    if not cut_to:
+        return ""
+    parts = [f"{REGION_NAMES.get(r, r)} data runs only to {fmt_date(d)}" for r, d in sorted(cut_to.items())]
+    return " " + "; ".join(parts) + "."
+
+
+def _split(rows: list[dict], dims: list[str]):
+    """Data rows only, and whether the result is a single group (no dimension other than currency)."""
+    data = [r for r in rows if r.get("row_type", "data") == "data"]
+    return data, all(d == "currency" for d in dims)
+
+
+def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str], period_label: str) -> str:
+    data, single = _split(rows, dims)
+    if not data:
+        return f"{name} for {period_label}: no data in your scope for this period."
+    if not single:
+        shown = [d for d in dims if d != "currency"]
+        return f"{name} for {period_label}, split by {', '.join(shown)}: {len(data)} rows (see the table)."
+    if metric_id == "sales_gross":
+        local = "; ".join(money(r["sales_local"], r["currency"]) for r in data)
+        s = f"Sales (gross, Sales Ops) for {period_label}: {local}."
+        if len(data) > 1:
+            total = sum(r["sales_usd"] for r in data)
+            s += f" About {money(total, 'USD')} in total if converted to USD, for comparison only (not the official definition)."
+        return s
+    if metric_id == "net_sales":
+        return f"Net sales (Finance) for {period_label}: {money(sum(r['net_sales_usd'] for r in data), 'USD')}."
+    if metric_id == "target_achievement":
+        parts = []
+        for r in data:
+            if r["achievement_pct"] is None:
+                parts.append(f"no target set ({r['currency']})")
+            else:
+                parts.append(f"{r['achievement_pct']:.1f}% (sales {money(r['sales_local'], r['currency'])} "
+                             f"against target {money(r['target_local'], r['currency'])})")
+        return f"Target achievement for {period_label}: " + "; ".join(parts) + "."
+    return f"{name} for {period_label}: {len(data)} rows."
+
+
+def gap_sentence(sales_rows: list[dict], net_rows: list[dict]) -> str | None:
+    """Sales (converted to USD) against Net sales, when both are plain totals. Two returned numbers, one subtraction."""
+    s = [r for r in sales_rows if r.get("row_type", "data") == "data"]
+    n = [r for r in net_rows if r.get("row_type", "data") == "data"]
+    if not s or not n:
+        return None
+    sales_usd, net_usd = sum(r["sales_usd"] for r in s), sum(r["net_sales_usd"] for r in n)
+    if not sales_usd:
+        return None
+    diff = sales_usd - net_usd
+    word = "below" if diff >= 0 else "above"
+    return (f"Net sales is {money(abs(diff), 'USD')} {word} Sales ({abs(diff) / sales_usd * 100:.1f}%), comparing Sales converted to USD "
+            f"with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them.")

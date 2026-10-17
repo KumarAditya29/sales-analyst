@@ -16,6 +16,11 @@ FILTER_DIMS = ("region", "sub_region", "territory", "currency")
 class Plan(BaseModel):
     queries: list[MetricQuery]
     period: ResolvedPeriod
+    bare_concept: bool = False
+
+
+def unsupported_dims(metric, group_by: list[str], filters: dict[str, list[str]]) -> list[str]:
+    return [d for d in [*group_by, *filters] if d not in metric.dims]
 
 
 class Reject(BaseModel):
@@ -65,7 +70,7 @@ def validate(out: MapperOutput, catalog: Catalog, known: KnownValues) -> Plan | 
 
     for mid in ids:
         m = catalog.metrics[mid]
-        bad = [d for d in [*out.group_by, *filters] if d not in m.dims]
+        bad = unsupported_dims(m, out.group_by, filters)
         if bad:
             concept = f"{m.name} by {', '.join(bad)}"
             return Reject(status="declined", log_reason="undefined_metric", concept=concept,
@@ -74,4 +79,5 @@ def validate(out: MapperOutput, catalog: Catalog, known: KnownValues) -> Plan | 
     return Plan(
         queries=[MetricQuery(metric_id=i, start=period.start, end=period.end, group_by=out.group_by, filters=filters) for i in ids],
         period=period,
+        bare_concept=out.bare_concept,
     )

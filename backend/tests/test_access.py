@@ -100,7 +100,7 @@ def test_tm_cannot_ask_about_another_territory_and_gets_a_clear_reason():
     assert ok.allowed and ok.scope["sell_in"] == "terr = 'BR-S01'"
     for f in ({"territory": ["BR-S02"]}, {"sub_region": ["BR-South"]}, {"region": ["BR"]}):
         d = policy.authorize(tm, q("sales_gross", filters=f), cat)
-        assert not d.allowed and d.denial.code == "out_of_scope" and "BR-S01" in d.denial.message
+        assert not d.allowed and d.denial.code == "out_of_scope" and "your territory (BR-S01)" in d.denial.message
 
 
 def test_tm_cannot_see_other_territories_targets_or_achievement():

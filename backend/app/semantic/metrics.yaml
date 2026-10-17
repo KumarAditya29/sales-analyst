@@ -59,8 +59,7 @@ metrics:
       from sc_usd where status <> 'Cancelled' and accrual_date between date '{start}' and date '{end}'
     measures:
       - {name: net_sales_usd, expr: "sum(usd_amt)", unit: usd}
-    caveats:
-      - "Brazil data ends 20 to 21 Sep 2026, so any Brazil figure that reaches September is incomplete."
+    caveats: []
 
   - id: target_achievement
     name: Target achievement

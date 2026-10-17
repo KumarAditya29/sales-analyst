@@ -50,3 +50,15 @@ Every item says where it is enforced, so a change is a small edit.
 | D4 | **Rows dated after the last successful load are `unverified`.** This catches Brazil's 31 Aug receivables (34 rows, no successful load after 31 Jul) and nothing else. | Findings F3. A test pins that it is the only case. | To confirm |
 | D5 | **A freshness problem is a blocker for an answer only if the asked period reaches past the verified data.** Otherwise it is shown as a note. | A Brazil question about April to June is not affected by missing September data. | To confirm |
 | D6 | Exchange rates and weather are global feeds and reported under GLOBAL. They are fresh today (29 Sep). | table_load_log | Info |
+
+## E. Answer behaviour (step 8)
+
+| # | Assumption | Why | Status |
+|---|---|---|---|
+| E1 | **Show-both is triggered by the mapper's `bare_concept` flag**, set only when the user used a generic term ("sales") with no qualifier. "Gross sales" or "net sales" get one definition. | B1 says plain "sales" shows both. The flag is the LLM's reading of the wording, so it is the one place the LLM influences how many definitions appear. It cannot change a number. | To confirm |
+| E2 | If the partner definition cannot be shown (role lacks access, or the split is not defined for it), **the answer shows the primary one and says why the other is missing**, instead of refusing. | Half an answer with the reason is more useful than none. | To confirm |
+| E3 | **A refused (out of scope) question is logged in the data-team request log with reason `denied`.** | The plan lists `denied` as a log reason. It lets the data team see which scopes people keep hitting. It also records who tried to read what, so it should be reviewed. | To confirm |
+| E4 | **A user-fixable problem is a clarification, not a refusal and is not logged**: missing period, unknown place, partial quarter for target achievement. | CLAUDE.md: ask, or decline and log. | Decided in the plan |
+| E5 | **A quota error from the language model is not a data-team request.** It returns an error and is not logged there; other mapper failures are logged as `mapper_error`. | Quota is an operations matter. | To confirm |
+| E6 | **Targets are not load-tracked** (no row in table_load_log), so an achievement answer reports the freshness of sales only. | The log covers 7 tables and targets is not one. | Info |
+| E7 | Answer numbers are formatted in code (M, B, one decimal); the table rows keep full precision. | Display only. | Info |

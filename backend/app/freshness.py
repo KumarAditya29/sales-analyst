@@ -125,6 +125,31 @@ def freshness_for(con: duckdb.DuckDBPyConnection, tables: list[str], regions: se
     return out
 
 
+def _join(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def summarize(entries: list[Freshness]) -> list[str]:
+    """One message per region and cause instead of one per table: stale tables with the same history are merged
+    ("Brazil sales, returns and scheme credits are loaded through ..."). Unverified entries keep their own message."""
+    order = list(TABLE_TEXT)
+    out: list[str] = []
+    groups: dict[tuple, list[Freshness]] = {}
+    for e in sorted(entries, key=lambda e: (e.region, order.index(e.table))):
+        if e.status == "stale":
+            groups.setdefault((e.region, e.data_through, e.non_success_loads, e.latest_failure, e.latest_failure_reason), []).append(e)
+        elif e.warning:
+            out.append(e.warning)
+    for (region, through, n_bad, last_bad, reason), grp in groups.items():
+        where = REGION_NAMES.get(region, region)
+        what = _join([TABLE_TEXT[e.table] for e in grp])
+        text = f"{where} {what} {'are' if len(grp) > 1 else 'is'} loaded through {_fmt(through)}, {grp[0].days_behind} days behind the {_fmt(EXTRACT)} extract."
+        if n_bad:
+            text += f" {n_bad} loads failed or were skipped since 1 Jul 2026 (latest {_fmt(last_bad)}: {reason.split(': ', 1)[-1]})."
+        out.append(text)
+    return out
+
+
 def cut_to(entries: list[Freshness]) -> dict[str, date]:
     """Per region, the date the answer's period must be cut to: where verified data ends, if the period reaches past it."""
     cut: dict[str, date] = {}

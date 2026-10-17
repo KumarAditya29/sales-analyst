@@ -1,0 +1,152 @@
+from datetime import date
+
+import pytest
+
+from app.mapper.fake import FakeMapper
+from app.mapper.gemini import MapperError
+from app.mapper.schema import Filter, MapperOutput
+from app.requests_log import list_requests
+from app.semantic.periods import PeriodSpec
+from app.service import AnalystService, TOTAL_LABEL
+
+FY26 = PeriodSpec(type="fiscal_year", fiscal_year=2026)
+Q4_25 = PeriodSpec(type="fiscal_quarter", fiscal_year=2025, quarter=4)
+
+
+@pytest.fixture(scope="module")
+def shared():
+    from app.access.permissions import AccessPolicy
+    from app.mapper.known_values import load_known_values
+    from app.semantic.catalog import load_catalog
+    return load_catalog(), AccessPolicy.from_warehouse(), load_known_values()
+
+
+def make(shared, tmp_path, canned):
+    cat, policy, known = shared
+    svc = AnalystService(FakeMapper(canned), catalog=cat, policy=policy, known=known,
+                         requests_path=tmp_path / "r.jsonl", audit_path=tmp_path / "a.jsonl")
+    return svc
+
+
+def uid(svc, role, **attrs):
+    return next(u.user_id for u in svc.policy.users.values() if u.role == role and all(getattr(u, k) == v for k, v in attrs.items()))
+
+
+def metric(ids, period, **kw):
+    return MapperOutput(kind="metric", metric_ids=ids, period=period, **kw)
+
+
+def test_cdo_bare_sales_shows_both_definitions_with_currency_rows_total_and_gap(shared, tmp_path):
+    q = "what were sales in FY26"
+    svc = make(shared, tmp_path, {q: metric(["sales_gross"], FY26, bare_concept=True)})
+    a = svc.ask(uid(svc, "Chief Digital Officer"), q)
+    assert a.status == "answered"
+    assert [d.id for d in a.definitions] == ["sales_gross", "net_sales"]
+    assert {d.owner for d in a.definitions} == {"Sales Operations", "Finance"}
+    sales, net = a.results
+    ccy = [r["currency"] for r in sales.rows]
+    assert set(ccy) == {"USD", "CAD", "EUR", "GBP", "BRL", "INR", TOTAL_LABEL} and ccy[-1] == TOTAL_LABEL
+    total = next(r for r in sales.rows if r["row_type"] == "total")
+    assert total["sales_usd"] / 1e6 == pytest.approx(560.3, abs=0.05) and total["sales_local"] is None
+    assert net.rows[0]["net_sales_usd"] / 1e6 == pytest.approx(508.4, abs=0.1)
+    assert "converted to USD, for comparison only" in a.sentence and "Net sales is USD" in a.sentence
+    assert a.period.label == "FY2026" and a.period.cut_to == {"BR": date(2026, 9, 21)}
+    assert len(a.warnings) == 1  # one message for Brazil, not one per table
+    assert a.warnings[0].startswith("Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind")
+    assert "37 loads failed or were skipped" in a.warnings[0]
+    assert "Brazil data runs only to 21 Sep 2026" in a.sentence
+    assert len(a.sql) == 2 and all("limit" in s.sql.lower() for s in a.sql)
+    assert a.filters.scope == ["all data (global)"]
+
+
+def test_explicit_net_sales_is_not_paired(shared, tmp_path):
+    q = "net sales FY26"
+    svc = make(shared, tmp_path, {q: metric(["net_sales"], FY26)})
+    a = svc.ask(uid(svc, "Global Sales Head"), q)
+    assert [r.metric_id for r in a.results] == ["net_sales"]
+
+
+def test_partner_that_cannot_be_split_is_dropped_with_a_caveat(shared, tmp_path):
+    q = "sales by currency"
+    svc = make(shared, tmp_path, {q: metric(["sales_gross"], FY26, bare_concept=True, group_by=["currency"])})
+    a = svc.ask(uid(svc, "Global Sales Head"), q)
+    assert [r.metric_id for r in a.results] == ["sales_gross"]
+    assert any("Net sales (Finance)" in c and "cannot be split by currency" in c for c in a.caveats)
+
+
+def test_tm_gets_own_territory_only_and_no_warning_for_a_fully_loaded_period(shared, tmp_path):
+    q = "how did I do against target in FY25 Q4"
+    svc = make(shared, tmp_path, {q: metric(["target_achievement"], Q4_25)})
+    a = svc.ask(uid(svc, "Territory Manager", territory="BR-S01"), q)
+    assert a.status == "answered" and round(a.results[0].rows[0]["achievement_pct"]) == 135  # findings F6: BR-S01 135%
+    assert a.filters.scope == ["your territory (BR-S01)"]
+    assert "terr = 'BR-S01'" in a.sql[0].sql
+    assert a.warnings == [] and a.period.cut_to == {}
+    assert any("Brazil" in n for n in a.notes)  # Brazil is stale, but not for this period
+
+
+def test_tm_asking_for_the_whole_sub_region_is_denied_with_a_reason_and_logged(shared, tmp_path):
+    q = "how did BR-S do against target in FY25 Q4"
+    svc = make(shared, tmp_path, {q: metric(["target_achievement"], Q4_25, filters=[Filter(dim="sub_region", values=["BR-South"])])})
+    a = svc.ask(uid(svc, "Territory Manager", territory="BR-S01"), q)
+    assert a.status == "denied" and "your territory (BR-S01)" in a.sentence and a.results == []
+    assert a.request_id == "R-0001"
+    row = list_requests(tmp_path / "r.jsonl")[0]
+    assert row["reason"] == "denied" and row["detail"]["code"] == "out_of_scope" and row["role"] == "Territory Manager"
+
+
+def test_india_rm_asking_about_brazil_is_refused(shared, tmp_path):
+    q = "brazil sales"
+    svc = make(shared, tmp_path, {q: metric(["sales_gross"], FY26, filters=[Filter(dim="region", values=["BR"])])})
+    a = svc.ask(uid(svc, "Regional Sales Manager", region="IN", sub_region="IN-West-South"), q)
+    assert a.status == "denied" and "your sub-region (IN-West-South)" in a.sentence
+    assert "That question is about region BR, which is outside it." in a.sentence
+    assert a.sql == [] and a.results == []
+
+
+def test_undefined_metric_is_declined_and_logged_for_the_data_team(shared, tmp_path):
+    svc = make(shared, tmp_path, {})
+    a = svc.ask(uid(svc, "Global Sales Head"), "what was our gross margin")
+    assert a.status == "declined" and "gross margin" in a.sentence and a.request_id == "R-0001"
+    assert list_requests(tmp_path / "r.jsonl")[0]["reason"] == "undefined_metric"
+
+
+def test_clarifications_are_not_logged(shared, tmp_path):
+    q = "sales"
+    svc = make(shared, tmp_path, {q: MapperOutput(kind="metric", metric_ids=["sales_gross"])})  # no period
+    a = svc.ask(uid(svc, "Global Sales Head"), q)
+    assert a.status == "clarify" and "period" in a.sentence and a.request_id is None
+    assert list_requests(tmp_path / "r.jsonl") == []
+
+
+def test_achievement_for_part_of_a_quarter_asks_for_a_whole_quarter(shared, tmp_path):
+    q = "target in august"
+    svc = make(shared, tmp_path, {q: metric(["target_achievement"], PeriodSpec(type="month", year=2026, month=8))})
+    a = svc.ask(uid(svc, "Global Sales Head"), q)
+    assert a.status == "clarify" and "whole fiscal quarters" in a.sentence
+
+
+def test_mapper_failures(shared, tmp_path):
+    svc = make(shared, tmp_path, {"a": MapperError("boom"), "b": MapperError("quota", code="mapper_rate_limited")})
+    u = uid(svc, "Global Sales Head")
+    a = svc.ask(u, "a")
+    assert a.status == "error" and a.request_id == "R-0001"
+    b = svc.ask(u, "b")
+    assert b.status == "error" and "quota" in b.sentence and b.request_id is None  # not a data-team matter
+
+
+def test_every_ask_is_audited(shared, tmp_path):
+    q = "net sales FY26"
+    svc = make(shared, tmp_path, {q: metric(["net_sales"], FY26)})
+    svc.ask(uid(svc, "Global Sales Head"), q)
+    svc.ask(uid(svc, "BI Analyst"), q)
+    rows = [__import__("json").loads(x) for x in (tmp_path / "a.jsonl").read_text().splitlines()]
+    assert [r["status"] for r in rows] == ["answered", "denied"] and rows[0]["metric_ids"] == ["net_sales"]
+
+
+def test_denied_roles_never_reach_sql(shared, tmp_path):
+    q = "sales fy26"
+    svc = make(shared, tmp_path, {q: metric(["sales_gross"], FY26)})
+    for role in ("Field Agronomist", "Loyalty Program Manager", "BI Analyst"):
+        a = svc.ask(uid(svc, role), q)
+        assert a.status == "denied" and a.sql == [], role

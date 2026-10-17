@@ -16,6 +16,7 @@ class MapperOutput(BaseModel):
     kind: Literal["metric", "clarify", "unsupported"]
     metric_ids: list[str] = []
     period: PeriodSpec | None = None
+    bare_concept: bool = False  # true only for a generic term ("sales", "return rate") with no gross/net/Finance/Sales Ops qualifier
     group_by: list[str] = []
     filters: list[Filter] = []
     clarify_question: str | None = None

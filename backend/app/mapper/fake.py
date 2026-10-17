@@ -31,5 +31,6 @@ class FakeMapper:
         else:
             raise MapperError("fake mapper has no rule for this question")
         filters = [Filter(dim="sub_region", values=["BR-South"])] if "brazil south" in q else []
-        return MapperOutput(kind="metric", metric_ids=[mid], filters=filters,
+        bare = mid == "sales_gross" and "gross" not in q
+        return MapperOutput(kind="metric", metric_ids=[mid], filters=filters, bare_concept=bare,
                             period=PeriodSpec(type="fiscal_quarter", fiscal_year=2025, quarter=4))

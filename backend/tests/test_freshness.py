@@ -114,3 +114,14 @@ def test_an_india_user_gets_no_brazil_warning(con):
     regions = policy.regions(head, ["sell_in"], {"region": ["IN"]})
     entries = freshness_for(con, ["sell_in_orders"], regions, SEP30)
     assert [e.region for e in entries] == ["IN"] and cut_to(entries) == {}
+
+
+def test_summary_merges_tables_with_the_same_cause_into_one_message(con):
+    from app.freshness import summarize
+    entries = [e for e in freshness_for(con, ["sell_in_orders", "returns", "schemes_and_credits", "dealer_scans"], ALL_REGIONS, SEP30) if e.affects_answer]
+    msgs = summarize(entries)
+    assert len(msgs) == 1
+    assert msgs[0].startswith("Brazil sales, returns, scheme credits and dealer scans are loaded through 21 Sep 2026")
+    receivables = [e for e in freshness_for(con, ["receivables_aging"], {"BR"}, SEP30) if e.affects_answer]
+    assert summarize(receivables) == [receivables[0].warning]
+    assert summarize([]) == []

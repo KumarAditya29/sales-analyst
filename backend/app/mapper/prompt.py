@@ -17,7 +17,7 @@ GOVERNED METRICS (the only ones that exist):
 {metrics}
 
 Rules:
-1. If the question is answered by one or more metrics above, kind="metric" and metric_ids holds their ids. When someone asks for plain "sales", use sales_gross; the system pairs it with net_sales itself.
+1. If the question is answered by one or more metrics above, kind="metric" and metric_ids holds their ids. When someone asks for plain "sales", use sales_gross and set bare_concept=true: the system then shows the Sales Ops and the Finance definitions side by side. Set bare_concept=true only for a generic term with NO qualifier. "Gross sales", "net sales", "Finance's number", "Sales Ops sales" are qualified: bare_concept=false.
 2. If the question needs a measure not in the list (margin, profit, forecast, market share, inventory in channel, farmer demand, incentive payout, anything else), kind="unsupported", requested_concept = that measure in a few English words, unsupported_reason = one sentence. Do not pick the closest metric.
 3. If the metric is clear but something required is missing or ambiguous (no period given, a place you cannot match to the lists below), kind="clarify" and clarify_question is ONE short question in the user's language. Never guess a period.
 4. Words like "my", "our" or "here" mean the user's own scope: add no filter. Add a filter only when the user names a place or currency.

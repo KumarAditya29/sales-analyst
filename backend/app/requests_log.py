@@ -37,3 +37,18 @@ def log_request(user_id: str, role: str, question: str, reason: str, detail: dic
 
 def list_requests(path: Path | None = None) -> list[dict]:
     return _read(path or LOG_PATH)
+
+
+AUDIT_PATH = ROOT / "backend" / "var" / "asks.jsonl"
+
+
+def audit(user_id: str, role: str, question: str, status: str, metric_ids: list[str], request_id: str | None,
+          path: Path | None = None) -> None:
+    """One line per question asked, whatever the outcome. No result rows are stored."""
+    path = path or AUDIT_PATH
+    row = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "user_id": user_id, "role": role,
+           "question": question, "status": status, "metric_ids": metric_ids, "request_id": request_id}
+    with _lock:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
