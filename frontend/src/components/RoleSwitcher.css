@@ -1,0 +1,18 @@
+.switcher {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.switcher label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.switcher select {
+  max-width: 320px;
+  padding: 6px 28px 6px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}

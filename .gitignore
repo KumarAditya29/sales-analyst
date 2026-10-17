@@ -7,3 +7,5 @@ pack/
 
 backend/var/
 *.egg-info/
+
+frontend/dist/

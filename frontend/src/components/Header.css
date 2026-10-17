@@ -1,0 +1,22 @@
+.header {
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface);
+}
+
+.header-inner {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--s3) var(--s4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+}
+
+.brand {
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-decoration: none;
+}

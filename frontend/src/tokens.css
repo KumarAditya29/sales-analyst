@@ -1,0 +1,61 @@
+/* Design tokens. Values come from the dataviz reference palette; the warning pair is a tint with dark ink and an icon,
+   so amber never carries meaning alone. Dark mode follows the OS setting. */
+:root {
+  color-scheme: light;
+  --plane: #f9f9f7;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --ink-3: #898781;
+  --hairline: #e1e0d9;
+  --axis: #c3c2b7;
+  --ring: rgba(11, 11, 11, 0.1);
+  --accent: #2a78d6;
+  --accent-ink: #184f95;
+  --accent-wash: #eaf2fc;
+  --warn-bg: #fff6df;
+  --warn-edge: #fab219;
+  --warn-ink: #6b4a00;
+  --bad-bg: #fdecec;
+  --bad-edge: #d03b3b;
+  --bad-ink: #8a1f1f;
+  --good-ink: #006300;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --plane: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --ink-3: #898781;
+    --hairline: #2c2c2a;
+    --axis: #383835;
+    --ring: rgba(255, 255, 255, 0.1);
+    --accent: #3987e5;
+    --accent-ink: #9ec5f4;
+    --accent-wash: #16263a;
+    --warn-bg: #2b2208;
+    --warn-ink: #f5cf72;
+    --bad-bg: #2f1414;
+    --bad-ink: #f0a3a3;
+    --good-ink: #0ca30c;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+  }
+}
