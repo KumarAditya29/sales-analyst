@@ -429,7 +429,7 @@ metrics:
     formula: "SUM(returns.credit_amount_local) / M01 in the period"
     date_basis: "return_date (returns); order_date (gross sales, M01)"
     currency_rule: "USD at the monthly average rate of the transaction month."
-    pair_with: null
+    pair_with: return_rate_season
     bare_terms: [return rate, returns rate]
     qualifiers: [season, seasonal, "sales ops", "sales operations", finance, "finance's"]
     synonyms: [return rate, returns rate, returns as a share of sales, percent returned, share of sales returned]
@@ -449,7 +449,8 @@ metrics:
       - {name: return_rate_pct, expr: "100.0 * sum(ret_usd) / nullif(sum(sales_usd), 0)", unit: pct}
     caveats:
       - "Finance's definition (M06): returns credited in the period against Sales in the same period, in USD. A return is counted when it happens, so it can come from orders placed in an earlier period."
-      - "Sales Ops defines a different, seasonal return rate (M05: packs returned from a season's orders over packs sold in that season). It is not available yet: the pack does not say which sell-in windows count as a season. The two can differ a lot."
+      - "Sales Ops defines a different, seasonal return rate (M05, Return rate (Sales Ops, by season)). Asked for \"return rate\" without saying which, both are shown side by side."
+      - "Sales are counted by order date, as the M06 formula says. Counting them by invoice date instead changes the rate slightly: for Brazil in FY2026 it would be 7.4% instead of 7.6% (notes/findings.md, H7)."
 
   - id: credit_issue_days
     name: Credit note issue time
@@ -480,6 +481,59 @@ metrics:
     caveats:
       - "Only credit notes already issued are counted, so it leaves out the ones still waiting: see pending credit notes. A region with many late credits pending can look better here than it is."
       - "The distributor's own clock may start at approval, not at accrual (findings H5), so a distributor can quote a longer wait than this shows."
+
+  - id: return_rate_season
+    name: Return rate (Sales Ops, by season)
+    owner: Sales Operations
+    source_id: M05
+    official: true
+    definition: "Returns in the season divided by the season's gross sell-in: packs returned from a season's orders divided by packs sold in that season. A season is the main sell-in window for the region (Kumar's reading, assumption G1): BR Jul to Oct; NA Dec to Apr; EU Feb to Apr and Aug to Oct; IN May to Jul and Oct to Nov, where each window of EU and IN is its own season. Orders placed outside every window belong to no season and are not counted; their packs are reported with every answer. The asked dates select the orders by order date."
+    formula: "SUM(returns qty) / SUM(sell-in qty) for the season"
+    date_basis: "season of the original order (order_date)"
+    currency_rule: "Quantity based. No currency."
+    pair_with: return_rate_period
+    bare_terms: [return rate, returns rate]
+    qualifiers: [season, seasonal, "sales ops", "sales operations", finance, "finance's"]
+    synonyms: [return rate, returns rate, seasonal return rate, season return rate, share of a season's stock returned, packs returned from the season]
+    ctes: [si_c, rt_usd, season_windows]
+    amounts: false
+    dims: [region, sub_region, territory, distributor, season]
+    always_group_by: []
+    fact_sql: |
+      with sr_ord as (
+        select order_id, any_value(region) region, any_value(sub_region) sub_region, any_value(terr) terr,
+               any_value(distributor_id) distributor_id, min(order_date) od, sum(quantity) q
+        from si_c where quantity > 0 and order_date between date '{start}' and date '{end}' group by order_id
+      ),
+      sr_ret as (select original_order_id oid, sum(quantity) rq from rt_usd group by 1),
+      sr_win as (
+        select region, m_from, m_to, m_from > m_to wraps,
+               strftime(make_date(2000, m_from, 1), '%b') || '-' || strftime(make_date(2000, m_to, 1), '%b') span
+        from season_windows
+      ),
+      sr_x as (
+        select o.od, o.region, o.sub_region, o.terr, o.distributor_id, o.q, coalesce(r.rq, 0) rq, w.span, w.wraps,
+               year(o.od) - (case when w.wraps and month(o.od) <= w.m_to then 1 else 0 end) sy
+        from sr_ord o
+        left join sr_ret r on r.oid = o.order_id
+        left join sr_win w on w.region = o.region
+          and ((not w.wraps and month(o.od) between w.m_from and w.m_to) or (w.wraps and (month(o.od) >= w.m_from or month(o.od) <= w.m_to)))
+      )
+      select od d, region, sub_region, terr, distributor_id, q, rq,
+             case when span is null then null
+                  else region || ' ' || span || ' ' || sy::varchar || (case when wraps then '/' || right((sy + 1)::varchar, 2) else '' end) end season
+      from sr_x
+    measures:
+      - {name: ordered_packs, expr: "sum(case when season is not null then q end)", unit: packs}
+      - {name: returned_packs, expr: "sum(case when season is not null then rq end)", unit: packs}
+      - {name: return_rate_pct, expr: "100.0 * sum(case when season is not null then rq end) / nullif(sum(case when season is not null then q end), 0)", unit: pct}
+      - {name: outside_season_packs, expr: "sum(case when season is null then q end)", unit: packs}
+    caveats:
+      - "Orders placed outside every season window belong to no season and are left out of this rate. Their packs are reported with every answer, because a region's windows cover only 35% to 64% of its packs."
+      - "Returns are counted against the season of the original order, up to the extract date, so a recent season is provisional: returns that have not happened yet are not in the rate."
+      - "A season is each region's main sell-in window from the regions table (Brazil: Jul to Oct only, not the smaller Jan to Feb peak; Europe and India: each of their two windows is its own season). That reading is a decision, not in the pack (notes/assumptions.md, G1)."
+      - "A period that cuts a season gives the rate for the part of the season inside it. Ask for the whole window (for example Brazil Jul to Oct) to get a season's rate."
+      - "Returns whose original order is before 1 Jul 2024 are not in the data."
 
   # Retired. Listed so that a question about it gets an explanation, never a number. No SQL is ever compiled for it.
   - id: old_bot_sales_sum

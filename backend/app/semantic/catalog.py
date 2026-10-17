@@ -28,6 +28,7 @@ DIM_EXPRS = {
     "credit": "credit_id",
     "scheme": "scheme",
     "scheme_type": "scheme_type",
+    "season": "season",
     "month": "date_trunc('month', d)::date",
     "quarter": "date_trunc('quarter', d)::date",
 }

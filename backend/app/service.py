@@ -259,6 +259,9 @@ class AnalystService:
         for r in results:
             dims = [c.name for c in r.columns if c.kind == "dim"]
             out.append(A.metric_sentence(r.metric_id, r.name, r.rows, dims, label))
+        if "return_rate_season" in by_id and "return_rate_period" in by_id:
+            out.append("The two answer different questions: the Sales Ops rate follows a season's orders and counts their returns whenever "
+                       "they come back; the Finance rate counts returns in the period against Sales in the same period.")
         if "sales_gross" in by_id and "net_sales" in by_id:
             g = A.gap_sentence(by_id["sales_gross"].rows, by_id["net_sales"].rows)
             if g:

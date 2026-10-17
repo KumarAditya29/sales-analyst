@@ -104,7 +104,7 @@ def test_raw_tables_only_inside_the_cleaning_layer():
 @pytest.mark.parametrize("metric,dims", [("sales_gross", ["territory"]), ("net_sales", ["component"]), ("target_achievement", ["quarter"]),
                                          ("sales_packs", ["month"]), ("returns", ["reason"]),
                                          ("achievement_net_of_later_returns", ["territory"]), ("sell_through_ratio", ["territory"]),
-                                         ("overdue", ["territory"]), ("receivables_outstanding", ["region"]), ("disputed", ["region"]), ("credits_pending", ["credit"]), ("return_rate_period", ["month"]), ("credit_issue_days", ["scheme_type"])])
+                                         ("overdue", ["territory"]), ("receivables_outstanding", ["region"]), ("disputed", ["region"]), ("credits_pending", ["credit"]), ("return_rate_period", ["month"]), ("credit_issue_days", ["scheme_type"]), ("return_rate_season", ["season"])])
 def test_every_compiled_metric_passes_the_guard_and_returns_the_same_rows(metric, dims):
     from datetime import date
     q = MetricQuery(metric_id=metric, start=date(2025, 7, 1), end=date(2025, 9, 30), group_by=dims)

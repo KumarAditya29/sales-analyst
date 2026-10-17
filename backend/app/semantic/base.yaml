@@ -112,3 +112,11 @@ ctes:
       join (select region_code, count(distinct sub_region) n from territories group by 1) c on c.region_code = a.region_code
       join territories b on b.region_code = a.region_code and b.territory_code <> a.territory_code
         and (c.n = 1 or b.sub_region <> a.sub_region)
+
+  - name: season_windows
+    rule: "Season windows for the Sales Ops return rate (M05), from regions.main_sell_in_months, decided by Kumar (assumption G1): BR Jul to Oct only (the smaller Jan to Feb peak is not a season); NA Dec to Apr (spans the year end); EU Feb to Apr and Aug to Oct, and IN May to Jul and Oct to Nov, each window its own season. Hard-coded; a test pins it to the text of the regions table. Reference data, not scoped."
+    tables: []
+    sql: |
+      select region, m_from, m_to
+      from (values ('NA', 12, 4), ('BR', 7, 10), ('EU', 2, 4), ('EU', 8, 10), ('IN', 5, 7), ('IN', 10, 11)) t(region, m_from, m_to)
+

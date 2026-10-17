@@ -324,3 +324,82 @@ def test_credit_issue_time_only_counts_issued_credits(con):
     n = con.execute("select count(*) from schemes_and_credits where status = 'Issued'").fetchone()[0]
     assert run(con, "credit_issue_days", *LATEST)[0]["credits_issued"] == n
     assert cat.domains("credit_issue_days") == {"schemes_credits"} and not cat.metrics["credit_issue_days"].amounts
+
+
+SEASON = "return_rate_season"
+
+
+def test_season_windows_are_pinned_to_the_regions_table(con):
+    """The windows are hard-coded (decision G1). If the text in regions.main_sell_in_months changes, this fails."""
+    import re
+    mon = {m: i for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1)}
+    expected = set()
+    for region, text in con.execute("select region_code, main_sell_in_months from regions").fetchall():
+        for part in text.split(" and "):
+            m = re.search(r"([A-Z][a-z]{2}) to ([A-Z][a-z]{2})", part)  # the first range of each part: Brazil's "smaller peak" is not a season
+            expected.add((region, mon[m.group(1)], mon[m.group(2)]))
+    got = set(con.execute(cat.with_clause(["season_windows"]) + "\nselect region, m_from, m_to from season_windows").fetchall())
+    assert got == expected and len(got) == 6
+
+
+def test_season_return_rate_brs_2025_from_the_h3_order_month_table(con):  # findings H3: Jul to Oct 2025 orders and their returns
+    rows = {r["season"]: r for r in run(con, SEASON, date(2025, 7, 1), date(2025, 10, 31), group_by=["season"], filters={"sub_region": ["BR-South"]})}
+    assert set(rows) == {"BR Jul-Oct 2025"}
+    r = rows["BR Jul-Oct 2025"]
+    assert r["ordered_packs"] == 109_377 + 284_349 + 288_970 + 228_412 == 911_108
+    assert r["returned_packs"] == 8_469 + 58_430 + 59_699 + 40_392 == 166_990
+    assert round(r["return_rate_pct"], 2) == 18.33 and r["outside_season_packs"] is None
+
+
+def test_season_return_rate_brs_a_year_earlier_was_about_a_percent(con):  # findings H3/H4: the prior season's Jul to Sep orders returned about 0.8%
+    r = run(con, SEASON, date(2024, 7, 1), date(2024, 9, 30), filters={"sub_region": ["BR-South"]})[0]
+    assert round(r["return_rate_pct"], 1) == 0.8
+
+
+def test_season_return_rate_by_month_matches_the_h3_table(con):  # findings H3: 7.7, 20.5, 20.7, 17.7% by order month
+    expected = {(2025, 7): (109_377, 8_469), (2025, 8): (284_349, 58_430), (2025, 9): (288_970, 59_699), (2025, 10): (228_412, 40_392)}
+    for (y, m), (ordered, returned) in expected.items():
+        import calendar
+        r = run(con, SEASON, date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1]), filters={"sub_region": ["BR-South"]})[0]
+        assert (r["ordered_packs"], r["returned_packs"]) == (ordered, returned)
+    assert [round(100 * r / o, 1) for o, r in expected.values()] == [7.7, 20.5, 20.7, 17.7]
+
+
+def test_orders_outside_every_season_are_reported_not_hidden(con):
+    r = run(con, SEASON, date(2026, 1, 1), date(2026, 2, 28), filters={"sub_region": ["BR-South"]})[0]  # Brazil's smaller Jan-Feb peak is not a season
+    assert r["ordered_packs"] is None and r["return_rate_pct"] is None and r["outside_season_packs"] == 133_404 + 95_438
+    # in-season + outside = every pack sold in the period, for every region
+    for region in ("BR", "NA", "EU", "IN"):
+        s = run(con, SEASON, *FY26, filters={"region": [region]})[0]
+        packs = run(con, "sales_packs", *FY26, filters={"region": [region]})[0]["packs"]
+        assert (s["ordered_packs"] or 0) + (s["outside_season_packs"] or 0) == packs, region
+        assert 0 < s["ordered_packs"] < packs
+
+
+def test_seasons_are_labelled_and_numbered_per_region(con):
+    labels = {r["season"] for r in run(con, SEASON, *FY26, group_by=["season"]) if r["season"]}
+    # FY2026 starts with October 2025 orders, which belong to the Brazil season that began in July 2025
+    assert labels == {"BR Jul-Oct 2025", "BR Jul-Oct 2026", "NA Dec-Apr 2025/26", "EU Aug-Oct 2025", "EU Feb-Apr 2026", "EU Aug-Oct 2026",
+                      "IN Oct-Nov 2025", "IN May-Jul 2026"}
+    # an NA order in January 2026 belongs to the season that started in December 2025
+    na = {r["season"]: r for r in run(con, SEASON, date(2026, 1, 1), date(2026, 1, 31), group_by=["season"], filters={"region": ["NA"]})}
+    assert set(na) == {"NA Dec-Apr 2025/26"}
+
+
+def test_season_rate_counts_returns_against_the_order_not_the_return_date(con):
+    # BR-South's stock ordered in Aug 2025 mostly came back in Feb to Apr 2026: the season rate is high while the quarter of the orders is quiet
+    season = run(con, SEASON, date(2025, 7, 1), date(2025, 10, 31), filters={"sub_region": ["BR-South"]})[0]["return_rate_pct"]
+    finance = run(con, "return_rate_period", date(2025, 7, 1), date(2025, 10, 31), filters={"sub_region": ["BR-South"]})[0]["return_rate_pct"]
+    assert season > 10 * finance
+
+
+def test_season_return_rate_reads_sell_in_and_returns_and_pairs_with_finance():
+    assert cat.domains(SEASON) == {"sell_in", "returns"} and not cat.metrics[SEASON].amounts
+    assert cat.metrics[SEASON].pair_with == "return_rate_period" and cat.metrics["return_rate_period"].pair_with == SEASON
+
+
+def test_a_period_that_cuts_a_season_rates_only_the_part_inside_it(con):
+    whole = {r["season"]: r for r in run(con, SEASON, date(2025, 7, 1), date(2025, 10, 31), group_by=["season"], filters={"region": ["BR"]})}["BR Jul-Oct 2025"]
+    cut = {r["season"]: r for r in run(con, SEASON, *FY26, group_by=["season"], filters={"region": ["BR"]})}["BR Jul-Oct 2025"]
+    assert cut["ordered_packs"] < whole["ordered_packs"] and cut["return_rate_pct"] != whole["return_rate_pct"]
+    assert any("cuts a season" in c for c in cat.metrics[SEASON].caveats)

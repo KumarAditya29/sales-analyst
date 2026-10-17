@@ -177,10 +177,22 @@ def test_receivables_are_refused_to_roles_without_that_domain(shared, tmp_path):
         assert a.status == "denied" and "no access to receivables" in a.sentence and a.sql == [], role
 
 
-def test_a_bare_return_rate_is_answered_with_finances_definition_and_says_the_seasonal_one_is_missing(shared, tmp_path):
+def test_a_bare_return_rate_shows_both_definitions_the_season_one_and_the_finance_one(shared, tmp_path):
     q = "what is the return rate in FY26"
-    svc = make(shared, tmp_path, {q: metric(["return_rate_period"], FY26, bare_concept=True)})
+    svc = make(shared, tmp_path, {q: metric(["return_rate_season"], FY26, bare_concept=False)})  # the text backstop forces both
     a = svc.ask(uid(svc, "Global Sales Head"), q)
-    assert a.status == "answered" and [d.owner for d in a.definitions] == ["Finance"]
-    assert a.sentence.startswith("Return rate (Finance) for FY2026: 2.98% (returns USD 16.7M credited against Sales USD 560.3M).")
-    assert any("Sales Ops defines a different, seasonal return rate" in c and "not available yet" in c for c in a.caveats)
+    assert a.status == "answered" and [d.id for d in a.definitions] == ["return_rate_season", "return_rate_period"]
+    assert {d.owner for d in a.definitions} == {"Sales Operations", "Finance"}
+    assert "Return rate (Sales Ops, by season) for FY2026:" in a.sentence
+    assert "Return rate (Finance) for FY2026: 2.98% (returns USD 16.7M credited against Sales USD 560.3M)." in a.sentence
+    assert "The two answer different questions" in a.sentence
+    assert "fall outside every season" in a.sentence and "are not counted" in a.sentence  # every answer says what is left out
+    assert any("Orders placed outside every season window belong to no season" in c for c in a.caveats)
+    assert any("for Brazil in FY2026 it would be 7.4% instead of 7.6%" in c for c in a.caveats)  # decision G2
+    assert [f.table for f in a.freshness].count("returns") >= 1
+
+
+def test_a_qualified_return_rate_shows_one(shared, tmp_path):
+    for q, mid, flag in (("finance return rate FY26", "return_rate_period", True), ("seasonal return rate FY26", "return_rate_season", True)):
+        svc = make(shared, tmp_path, {q: metric([mid], FY26, bare_concept=flag)})
+        assert [r.metric_id for r in svc.ask(uid(svc, "Global Sales Head"), q).results] == [mid]

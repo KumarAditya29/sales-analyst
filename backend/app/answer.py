@@ -105,7 +105,7 @@ def _split(rows: list[dict], dims: list[str]):
 
 def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str], period_label: str) -> str:
     data, single = _split(rows, dims)
-    if not data and metric_id not in ("overdue", "receivables_outstanding", "disputed"):
+    if not data and metric_id not in ("overdue", "receivables_outstanding", "disputed", "return_rate_season"):
         return f"{name} for {period_label}: no data in your scope for this period."
     if metric_id == "sell_through_ratio":
         if not single:
@@ -126,6 +126,19 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
                   f"{r['sub_regions_ranked']:.0f} on combined gap (1 = furthest behind)")
             s += f", {r['lead_over_next_pts']:.0f} points worse than the next." if r["lead_over_next_pts"] is not None else "."
         return s
+    if metric_id == "return_rate_season":
+        outside = sum(r["outside_season_packs"] or 0 for r in data)
+        tail = (f" {outside:,.0f} packs ordered in this period fall outside every season (the region's main sell-in windows) and are not counted."
+                if outside else "")
+        in_season = [r for r in data if r.get("ordered_packs")]
+        if not in_season:
+            return f"Return rate (Sales Ops, by season) for {period_label}: no orders in this period fall inside a season.{tail}"
+        if not single:
+            shown = [d for d in dims if d != "currency"]
+            return f"Return rate (Sales Ops, by season) for {period_label}, split by {', '.join(shown)}: {len(in_season)} rows (see the table).{tail}"
+        o, rt = sum(r["ordered_packs"] for r in in_season), sum(r["returned_packs"] for r in in_season)
+        return (f"Return rate (Sales Ops, by season) for {period_label}: {100 * rt / o:.2f}% "
+                f"({rt:,.0f} packs returned of {o:,.0f} ordered in a season).{tail}")
     if not single:
         shown = [d for d in dims if d != "currency"]
         return f"{name} for {period_label}, split by {', '.join(shown)}: {len(data)} rows (see the table)."
