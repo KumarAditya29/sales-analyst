@@ -175,19 +175,61 @@ def test_quantity_only_roles_can_ask_for_sell_through():
     assert policy.authorize(user_of("Key Account Manager"), MetricQuery(metric_id=M, start=SEP25[0], end=SEP25[1]), cat).denial.code == "no_access"
 
 
-def test_service_sentence_for_the_flagged_case(tmp_path):
-    q = "sell-through for Brazil South in September 2025"
-    out = MapperOutput(kind="metric", metric_ids=[M], period=PeriodSpec(type="month", year=2025, month=9),
-                       filters=[Filter(dim="sub_region", values=["BR-South"])])
+def ask_sentence(tmp_path, user, filters=()):
+    q = "sell-through in September 2025"
+    out = MapperOutput(kind="metric", metric_ids=[M], period=PeriodSpec(type="month", year=2025, month=9), filters=list(filters))
     svc = AnalystService(FakeMapper({q: out}), catalog=cat, policy=policy, requests_path=tmp_path / "r.jsonl", audit_path=tmp_path / "a.jsonl")
-    a = svc.ask(user_of("Regional Sales Manager", sub_region="BR-South").user_id, q)
+    return svc.ask(user.user_id, q)
+
+
+def test_a_global_role_sees_the_full_rank_in_the_sentence(tmp_path):
+    a = ask_sentence(tmp_path, user_of("Global Sales Head"), [Filter(dim="sub_region", values=["BR-South"])])
     assert a.status == "answered"
     assert a.sentence == ("Sell-through for Sep 2025: 0.22 scans per pack sold in (62,402 scans on 288,970 packs). "
                           "Same dates a year earlier: 0.61 (-64%). Peer territories (4): 0.54, was 0.56 (-4%). "
-                          "Among the 4 sub-regions that have peers it ranks 1 of 4 on combined gap (1 = furthest behind), 59 points worse than the next.")
+                          "Among the 4 sub-regions in your scope that have peers it ranks 1 of 4 on combined gap (1 = furthest behind), 59 points worse than the next.")
     assert any("indicative, not an alert" in c for c in a.caveats)
-    assert any("Only enrolled dealers scan" in c for c in a.caveats)
     assert {f.table for f in a.freshness} >= {"sell_in_orders", "dealer_scans"}
+
+
+def test_a_one_sub_region_manager_gets_the_ratios_and_peer_comparison_but_no_rank(tmp_path):  # decision F9, the stricter option
+    a = ask_sentence(tmp_path, user_of("Regional Sales Manager", sub_region="BR-South"))
+    assert a.status == "answered" and "ranks" not in a.sentence
+    assert a.sentence == ("Sell-through for Sep 2025: 0.22 scans per pack sold in (62,402 scans on 288,970 packs). "
+                          "Same dates a year earlier: 0.61 (-64%). Peer territories (4): 0.54, was 0.56 (-4%).")
+
+
+def scoped_rows(user, period=SEP25, group_by=("sub_region",)):
+    q = MetricQuery(metric_id=M, start=period[0], end=period[1], group_by=list(group_by))
+    auth = policy.authorize(user, q, cat)
+    assert auth.allowed
+    cols, rows = db.run(db.connect(), compile_query(q, cat, auth.scope).sql)
+    return {r[cols.index("sub_region")]: dict(zip(cols, r)) for r in rows}
+
+
+def test_a_region_scoped_role_ranks_only_the_sub_regions_it_can_see(con):
+    rows = scoped_rows(user_of("Sales Operations Analyst", region="BR"))
+    assert set(rows) == {"BR-South", "BR-Center"}
+    s, c = rows["BR-South"], rows["BR-Center"]
+    assert (s["sub_region_rank"], s["sub_regions_ranked"]) == (1, 2) and (c["sub_region_rank"], c["sub_regions_ranked"]) == (2, 2)
+    # combined gap = milder of (own fall, fall against peers); lead = the next one's score minus this one's
+    w = {k: max(r["change_vs_prior_year_pct"], r["change_vs_prior_year_pct"] - r["peer_change_pct"]) for k, r in rows.items()}
+    assert s["lead_over_next_pts"] == pytest.approx(w["BR-Center"] - w["BR-South"], abs=1e-6) and c["lead_over_next_pts"] is None
+    assert s["peer_ratio"] is not None  # the peer ratio comparison (decision A1) is unchanged
+    india = scoped_rows(user_of("Sales Operations Analyst", region="IN"))
+    assert set(india) == {"IN-North-Central", "IN-West-South"} and {r["sub_regions_ranked"] for r in india.values()} == {2}
+
+
+def test_the_rank_never_includes_a_sub_region_outside_the_scope(con):
+    for role, attrs, n_expected in (("Global Sales Head", {}, 4), ("Chief Digital Officer", {}, 4), ("Regional Finance Controller", {"region": "IN"}, 2),
+                                    ("Loyalty Program Manager", {"region": "BR"}, 2)):
+        rows = scoped_rows(user_of(role, **attrs))
+        ranked = {k: r for k, r in rows.items() if r["sub_region_rank"] is not None}
+        assert {r["sub_regions_ranked"] for r in ranked.values()} == {n_expected}, role
+        assert sorted(r["sub_region_rank"] for r in ranked.values()) == list(range(1, n_expected + 1)), role
+    for sub in ("BR-South", "IN-West-South", "NA"):  # one sub-region in scope: no rank at all
+        rm = user_of("Regional Sales Manager", sub_region=sub)
+        assert all(r["sub_region_rank"] is None and r["lead_over_next_pts"] is None for r in scoped_rows(rm).values())
 
 
 def test_a_tm_and_a_na_manager_see_comparisons_but_no_rank(tmp_path):

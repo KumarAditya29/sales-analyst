@@ -193,7 +193,7 @@ metrics:
     owner: Loyalty Program (M07 ratio); comparison and rank added
     source_id: M07
     official: false
-    definition: "Packs scanned by enrolled dealers divided by packs sold in to their distributors (M07), over the asked dates, shown next to the same dates a year earlier and next to peer territories. Peers are the territories of the other sub-region(s) of the region, or the other territories of the region where there is only one sub-region. For a whole sub-region that has peers, it also shows the sub-region's rank among all such sub-regions on combined gap (1 = furthest behind) and how many points it is worse than the next one. Combined gap is the milder of two numbers: the % fall of the ratio against a year earlier, and the points by which it fell more than the peers' ratio, so a sub-region ranks badly only if both are bad. There is no alert and no threshold: the rank is indicative."
+    definition: "Packs scanned by enrolled dealers divided by packs sold in to their distributors (M07), over the asked dates, shown next to the same dates a year earlier and next to peer territories. Peers are the territories of the other sub-region(s) of the region, or the other territories of the region where there is only one sub-region. For a whole sub-region that has peers, it also shows the sub-region's rank among the sub-regions that have peers inside your own scope, on combined gap (1 = furthest behind), and how many points it is worse than the next one. A rank needs at least two such sub-regions, so a manager who sees only one gets none. Combined gap is the milder of two numbers: the % fall of the ratio against a year earlier, and the points by which it fell more than the peers' ratio, so a sub-region ranks badly only if both are bad. There is no alert and no threshold: the rank is indicative."
     formula: "SUM(dealer_scans.packs_scanned) / SUM(sell-in quantity WHERE quantity > 0)"
     date_basis: "scan week_start vs sell-in order_date, both inside the asked dates"
     currency_rule: "Quantity based. No currency."
@@ -222,8 +222,8 @@ metrics:
           from si_c where quantity > 0 and order_date between date '{py_start}' and date '{end}' group by terr, region, sub_region
         ) group by terr
       ),
-      -- Peer and rank aggregation read ALL territories, because a manager cannot see the peers. Only ratios, a rank and a
-      -- points gap leave this query: never peer scans, packs, names or territory codes.
+      -- Peer aggregation reads ALL territories, because a manager cannot see the peers. Only their ratio leaves this query:
+      -- never peer scans, packs, names or territory codes. The RANK uses only sub-regions inside the user's own scope.
       st_all as (
         select terr, any_value(region) region, any_value(sub_region) sub_region,
                sum(scans) scans, sum(sellin) sellin, sum(scans_py) scans_py, sum(sellin_py) sellin_py
@@ -246,14 +246,20 @@ metrics:
         from peers p join st_all a on a.terr = p.peer group by p.terr
       ),
       st_nt as (select sub_region, any_value(region) region, count(distinct terr) n_terr from peers group by sub_region),
+      -- own sums per sub-region come from the user's SCOPED data, and only sub-regions wholly inside the scope are ranked
       st_sr as (
+        select n.sub_region, n.region, sum(o.scans) scans, sum(o.sellin) sellin, sum(o.scans_py) scans_py, sum(o.sellin_py) sellin_py
+        from st_nt n join st_own o on o.sub_region = n.sub_region
+        group by n.sub_region, n.region, n.n_terr having count(distinct o.terr) = n.n_terr
+      ),
+      st_sr_all as (
         select n.sub_region, n.region, n.n_terr, sum(a.scans) scans, sum(a.sellin) sellin, sum(a.scans_py) scans_py, sum(a.sellin_py) sellin_py
         from st_nt n join st_all a on a.sub_region = n.sub_region group by n.sub_region, n.region, n.n_terr
       ),
       -- a sub-region's peers are the other sub-regions of its region, so only regions with two or more have a rank
       st_sr_peer as (
         select a.sub_region, sum(b.scans) ps, sum(b.sellin) pd, sum(b.scans_py) ps_py, sum(b.sellin_py) pd_py
-        from st_sr a join st_sr b on b.region = a.region and b.sub_region <> a.sub_region
+        from st_sr_all a join st_sr_all b on b.region = a.region and b.sub_region <> a.sub_region
         group by a.sub_region having sum(b.n_terr) >= 3
       ),
       st_score as (
@@ -284,14 +290,14 @@ metrics:
       - {name: peer_ratio_prior_year, expr: "case when count(distinct peer_list) = 1 and len(list_intersect(list(distinct terr), any_value(peer_list))) = 0 and any_value(n_peers) >= 3 then any_value(ps_py) / nullif(any_value(pd_py), 0) end", unit: ratio}
       - {name: peer_change_pct, expr: "case when count(distinct peer_list) = 1 and len(list_intersect(list(distinct terr), any_value(peer_list))) = 0 and any_value(n_peers) >= 3 then 100.0 * ((any_value(ps) / nullif(any_value(pd), 0)) / nullif(any_value(ps_py) / nullif(any_value(pd_py), 0), 0) - 1) end", unit: pct}
       - {name: peer_territories, expr: "case when count(distinct peer_list) = 1 and len(list_intersect(list(distinct terr), any_value(peer_list))) = 0 and any_value(n_peers) >= 3 then any_value(n_peers) end", unit: count}
-      - {name: sub_region_rank, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) then any_value(rk) end", unit: rank}
-      - {name: sub_regions_ranked, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) then any_value(n_ranked) end", unit: count}
-      - {name: lead_over_next_pts, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) then any_value(lead_pts) end", unit: pts}
+      - {name: sub_region_rank, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) and any_value(n_ranked) >= 2 then any_value(rk) end", unit: rank}
+      - {name: sub_regions_ranked, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) and any_value(n_ranked) >= 2 then any_value(n_ranked) end", unit: count}
+      - {name: lead_over_next_pts, expr: "case when count(distinct sub_region) = 1 and count(distinct terr) = any_value(n_terr_sub) and any_value(n_ranked) >= 2 then any_value(lead_pts) end", unit: pts}
     caveats:
       - "Only enrolled dealers scan, and not every enrolled dealer scans every sale, so this is a coverage-limited signal, not total sell-out. Coverage varies by region."
       - "A peer ratio is shown only when the comparison group has at least 3 peer territories outside the territories asked about. Peer packs and scans are never shown, only their ratio."
       - "The rank is indicative, not an alert: it orders the sub-regions that have peers and always names one as furthest behind. Backtested over 4 sub-regions and 14 months (notes/research.md); no threshold was set. It is shown for a whole sub-region only, never for a territory, a region, or NA and EU, which have no peer sub-region."
-      - "The rank compares against all sub-regions that have peers, including ones outside your scope. Only the position and a points gap are shown, never their names or volumes."
+      - "The rank is among the sub-regions with peers inside your own scope only: global roles rank all four, a manager of one sub-region gets no rank. It is shown for a whole sub-region only."
       - "Compared with the same dates one calendar year earlier. Sep 2024 was a seasonal high in Brazil, which is why the peers matter."
 
   - id: overdue

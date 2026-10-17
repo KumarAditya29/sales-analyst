@@ -122,7 +122,7 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
         else:
             s += " No peer comparison for this selection."
         if r["sub_region_rank"] is not None:
-            s += (f" Among the {r['sub_regions_ranked']:.0f} sub-regions that have peers it ranks {r['sub_region_rank']:.0f} of "
+            s += (f" Among the {r['sub_regions_ranked']:.0f} sub-regions in your scope that have peers it ranks {r['sub_region_rank']:.0f} of "
                   f"{r['sub_regions_ranked']:.0f} on combined gap (1 = furthest behind)")
             s += f", {r['lead_over_next_pts']:.0f} points worse than the next." if r["lead_over_next_pts"] is not None else "."
         return s

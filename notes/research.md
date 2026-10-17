@@ -89,3 +89,7 @@ Option A was chosen: for a whole sub-region that has peers, show its rank among 
 
 **What the rank does not do.** It always names a sub-region furthest behind, even when nothing is wrong, so it is a watch list and not an alert. BR-South also ranks first in Jan, May and Jul 2026; the pack gives no ground truth to say whether those were real. Four sub-regions in two mirrored pairs and 14 months is a small test.
 
+### Follow-up decision (Kumar, 17 Oct 2026): the rank stays inside the user's scope
+
+The first build ranked all four sub-regions for everyone. Kumar chose the stricter option: a user sees a rank only among the sub-regions that have peers inside their own scope. In practice: global roles see "1 of 4"; a region-scoped role (Sales Ops, Regional Finance, Loyalty) sees "1 of 2"; an RM who sees one sub-region gets no rank, only the ratios and the peer comparison. The BR-South Aug to Oct 2025 result above is therefore visible as "1 of 4" to global roles and as "1 of 2" to a Brazil-region role, not to the BR-South RM.
+
