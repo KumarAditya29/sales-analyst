@@ -62,7 +62,8 @@ def test_every_user_role_is_in_the_matrix_and_has_what_its_scope_needs():
 
 # ---- all 100 users x all metrics: scope is in the SQL and in the rows -----------------------------------
 
-@pytest.mark.parametrize("metric,dim", [("sales_gross", "territory"), ("net_sales", "territory"), ("target_achievement", "territory")])
+@pytest.mark.parametrize("metric,dim", [("sales_gross", "territory"), ("net_sales", "territory"), ("target_achievement", "territory"),
+                                         ("sales_packs", "territory")])
 def test_every_user_only_gets_rows_inside_their_scope(metric, dim):
     con = db.connect()
     allowed_n = denied_n = 0
@@ -133,9 +134,18 @@ def test_field_agronomist_gets_quantities_not_amounts():
     fa = user_of("Field Agronomist")
     d = policy.authorize(fa, q("sales_gross"), cat)
     assert not d.allowed and d.denial.code == "amounts_not_allowed"
-    packs = cat.model_copy(deep=True)
-    packs.metrics["sales_gross"].amounts = False  # a quantity metric over the same domain
-    assert policy.authorize(fa, q("sales_gross"), packs).allowed
+    assert d.denial.message.endswith("You can ask about Sales (packs) instead.")
+    ok = policy.authorize(fa, q("sales_packs"), cat)
+    assert ok.allowed and ok.scope["sell_in"] == f"terr = '{fa.territory}'"
+
+
+def test_quantity_only_roles_can_ask_for_packs_but_not_for_value():
+    for role in ("Field Agronomist", "Loyalty Program Manager"):
+        u = user_of(role)
+        assert policy.authorize(u, q("sales_packs"), cat).allowed, role
+        assert policy.authorize(u, q("sales_gross"), cat).denial.code == "amounts_not_allowed", role
+        assert policy.authorize(u, q("net_sales"), cat).denial.code in {"no_access", "amounts_not_allowed"}, role
+    assert not policy.authorize(user_of("BI Analyst"), q("sales_packs"), cat).allowed
 
 
 def test_cdo_sees_aggregates_but_not_distributors_or_receivables():

@@ -98,6 +98,30 @@ metrics:
       - "Counts gross Sales at order date. Returns that arrive in later quarters are not deducted."
       - "Targets exist per whole quarter, so the period must be whole fiscal quarters."
 
+  - id: sales_packs
+    name: Sales (packs)
+    owner: Proposed (derived from M01)
+    source_id: null
+    official: false
+    definition: "Packs invoiced to distributors: the quantity on the same sell-in lines that make up Sales (M01). Returns and credit notes are not deducted."
+    formula: "SUM(quantity) WHERE quantity > 0"
+    date_basis: order_date
+    currency_rule: "Quantity based. No currency."
+    pair_with: null
+    synonyms: [packs, packs sold, volume, units, quantity, sell-in volume, sell-in packs]
+    ctes: [si_c]
+    amounts: false
+    dims: [region, sub_region, territory, distributor, month, quarter]
+    always_group_by: []
+    fact_sql: |
+      select order_date d, region, sub_region, terr, distributor_id, quantity packs
+      from si_c
+      where quantity > 0 and order_date between date '{start}' and date '{end}'
+    measures:
+      - {name: packs, expr: "sum(packs)", unit: packs}
+    caveats:
+      - "Not an official Sales Ops metric: M01 is a value. This is its quantity, with the same cleaning (duplicate ERP rows removed, every line on the distributor's home territory) and the same access rules. Roles that may not see amounts can ask for it."
+
   # Retired. Listed so that a question about it gets an explanation, never a number. No SQL is ever compiled for it.
   - id: old_bot_sales_sum
     name: Sales (old bot)

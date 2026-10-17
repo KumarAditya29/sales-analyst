@@ -110,3 +110,23 @@ def test_rejects_bad_dims_and_filter_values():
     with pytest.raises(CompileError) as e:
         compile_query(MetricQuery(metric_id="sales_gross", start=FY26[0], end=FY26[1], filters={"region": ["BR') or ('1'='1"]}), cat, ALL)
     assert e.value.code == "bad_filter_value"
+
+
+def test_sales_packs_brs_aug_sep(con):  # findings H3: packs ordered, BR-South
+    by_month = {r["month"]: r["packs"] for r in run(con, "sales_packs", date(2024, 8, 1), date(2025, 9, 30), group_by=["month"],
+                                                      filters={"sub_region": ["BR-South"]})}
+    assert by_month[date(2025, 8, 1)] == 284_349 and by_month[date(2025, 9, 1)] == 288_970
+    assert by_month[date(2024, 8, 1)] == 188_209 and by_month[date(2024, 9, 1)] == 186_469
+
+
+def test_sales_packs_matches_the_lines_behind_sales_gross(con):
+    packs = run(con, "sales_packs", *FY26)[0]["packs"]
+    raw = con.execute("select sum(quantity) from (select distinct * from sell_in_orders) where quantity > 0 "
+                      "and order_date between date '2025-10-01' and date '2026-09-30'").fetchone()[0]
+    assert packs == raw
+
+
+def test_sales_packs_needs_no_fx_and_reads_only_sell_in():
+    assert cat.domains("sales_packs") == {"sell_in"}
+    sql = compile_query(MetricQuery(metric_id="sales_packs", start=FY26[0], end=FY26[1]), cat, ALL).sql
+    assert "fxm" not in sql

@@ -116,6 +116,8 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
             total = sum(r["sales_usd"] for r in data)
             s += f" About {money(total, 'USD')} in total if converted to USD, for comparison only (not the official definition)."
         return s
+    if metric_id == "sales_packs":
+        return f"Sales (packs) for {period_label}: {sum(r['packs'] for r in data):,.0f} packs."
     if metric_id == "net_sales":
         return f"Net sales (Finance) for {period_label}: {money(sum(r['net_sales_usd'] for r in data), 'USD')}."
     if metric_id == "target_achievement":
