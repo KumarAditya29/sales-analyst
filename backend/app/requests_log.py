@@ -1,4 +1,5 @@
-"""Append-only data-team request log (JSONL). The warehouse is read-only, so this lives beside the app."""
+"""Data-team request log (JSONL): rows are appended, and the only change to a row is an escalation by the user who asked.
+The warehouse is read-only, so this lives beside the app."""
 import json
 import threading
 from datetime import datetime, timezone
@@ -9,6 +10,14 @@ from app.config import ROOT
 LOG_PATH = ROOT / "backend" / "var" / "requests.jsonl"
 REASONS = {"undefined_metric", "ambiguous", "denied", "period_unavailable", "mapper_error"}
 _lock = threading.Lock()
+
+
+class RequestNotFound(Exception):
+    pass
+
+
+class NotYourRequest(Exception):
+    pass
 
 
 def _read(path: Path) -> list[dict]:
@@ -27,7 +36,7 @@ def log_request(user_id: str, role: str, question: str, reason: str, detail: dic
         row = {
             "id": rid, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "user_id": user_id, "role": role, "question": question, "reason": reason,
-            "detail": detail, "status": "open",
+            "detail": detail, "status": "open", "escalated": False,
         }
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a") as f:
@@ -35,9 +44,31 @@ def log_request(user_id: str, role: str, question: str, reason: str, detail: dic
     return rid
 
 
-def list_requests(path: Path | None = None, reason: str | None = None, status: str | None = None) -> list[dict]:
+def list_requests(path: Path | None = None, reason: str | None = None, status: str | None = None,
+                  escalated: bool | None = None) -> list[dict]:
     rows = _read(path or LOG_PATH)
-    return [r for r in rows if (reason is None or r["reason"] == reason) and (status is None or r["status"] == status)]
+    return [r for r in rows if (reason is None or r["reason"] == reason) and (status is None or r["status"] == status)
+            and (escalated is None or r.get("escalated", False) == escalated)]
+
+
+def escalate(request_id: str, user_id: str, path: Path | None = None) -> dict:
+    """The user who asked says this matters: sets escalated and escalated_at on the existing record, nothing else.
+    Doing it twice changes nothing (the first escalated_at is kept)."""
+    path = path or LOG_PATH
+    with _lock:
+        rows = _read(path)
+        row = next((r for r in rows if r["id"] == request_id), None)
+        if row is None:
+            raise RequestNotFound(request_id)
+        if row["user_id"] != user_id:
+            raise NotYourRequest(request_id)
+        if not row.get("escalated"):
+            row["escalated"] = True
+            row["escalated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+            tmp.replace(path)
+    return row
 
 
 AUDIT_PATH = ROOT / "backend" / "var" / "asks.jsonl"

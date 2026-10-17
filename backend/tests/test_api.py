@@ -50,3 +50,41 @@ def test_requests_can_be_filtered_by_reason(client):
     assert denied and {r["reason"] for r in denied} == {"denied"}
     assert len(undefined) + len(denied) <= len(every)
     assert client.get("/requests", params={"reason": "nonsense"}).status_code == 422
+
+
+def _logged_request(client, user_id, question="what was our gross margin"):
+    return client.post("/ask", json={"user_id": user_id, "question": question}).json()["request_id"]
+
+
+def test_escalating_flags_the_existing_record_and_nothing_else(client):
+    users = {u["role"]: u["user_id"] for u in client.get("/users").json()}
+    gsh = users["Global Sales Head"]
+    rid = _logged_request(client, gsh)
+    before = next(r for r in client.get("/requests").json() if r["id"] == rid)
+    assert before["escalated"] is False
+    n = len(client.get("/requests").json())
+
+    r = client.post(f"/requests/{rid}/escalate", json={"user_id": gsh})
+    assert r.status_code == 200 and r.json()["escalated"] is True and r.json()["escalated_at"]
+    after = next(x for x in client.get("/requests").json() if x["id"] == rid)
+    assert {k: v for k, v in after.items() if k not in ("escalated", "escalated_at")} == {k: v for k, v in before.items() if k != "escalated"}
+    assert len(client.get("/requests").json()) == n  # no new record
+    assert [x["id"] for x in client.get("/requests", params={"escalated": True}).json()] == [rid]
+    assert rid not in [x["id"] for x in client.get("/requests", params={"escalated": False}).json()]
+
+
+def test_escalating_twice_keeps_the_first_time(client):
+    gsh = next(u["user_id"] for u in client.get("/users").json() if u["role"] == "Global Sales Head")
+    rid = _logged_request(client, gsh, "what is our churn")
+    first = client.post(f"/requests/{rid}/escalate", json={"user_id": gsh}).json()
+    again = client.post(f"/requests/{rid}/escalate", json={"user_id": gsh})
+    assert again.status_code == 200 and again.json() == first
+
+
+def test_only_the_person_who_asked_can_escalate_and_unknowns_are_404(client):
+    users = {u["role"]: u["user_id"] for u in client.get("/users").json()}
+    rid = _logged_request(client, users["Global Sales Head"], "what is our NPS")
+    assert client.post(f"/requests/{rid}/escalate", json={"user_id": users["BI Analyst"]}).status_code == 403
+    assert next(r for r in client.get("/requests").json() if r["id"] == rid)["escalated"] is False
+    assert client.post("/requests/R-9999/escalate", json={"user_id": users["BI Analyst"]}).status_code == 404
+    assert client.post(f"/requests/{rid}/escalate", json={"user_id": "U999"}).status_code == 404

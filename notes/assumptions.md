@@ -62,6 +62,7 @@ Every item says where it is enforced, so a change is a small edit.
 | E5 | **A quota error from the language model is not a data-team request.** It returns an error and is not logged there; other mapper failures are logged as `mapper_error`. | Quota is an operations matter. | To confirm |
 | E6 | **Targets are not load-tracked** (no row in table_load_log), so an achievement answer reports the freshness of sales only. | The log covers 7 tables and targets is not one. | Info |
 | E7 | Answer numbers are formatted in code (M, B, one decimal); the table rows keep full precision. | Display only. | Info |
+| E8 | **Logging stays automatic; "Tell the data team this matters" escalates.** Undefined-metric, period-unavailable, denied and mapper-error answers are logged when they happen (the log is rule 2 in notes/options.md: unmet demand is a signal). The button calls `POST /requests/{id}/escalate`, which sets `escalated` and `escalated_at` on that record and creates no new one. Only the user who asked can escalate (403 otherwise); doing it twice keeps the first time; `GET /requests?escalated=true` lists them. | The background log mixes questions people tried once with ones they need answered. The flag separates the two without making logging depend on a click. An owner-only rule stops one user raising another's request. | `requests_log.escalate`, `main.escalate_request`, `tests/test_api.py` | **Decided** (Kumar, 17 Oct 2026) |
 
 ## F. Sell-through (step 9d)
 

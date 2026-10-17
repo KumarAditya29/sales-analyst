@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from app import requests_log
 from app.answer import Answer, DistributorView
 from app.config import GEMINI_API_KEY, GEMINI_MODEL
+from app.requests_log import NotYourRequest, RequestNotFound
 from app.service import AnalystService, UnknownDistributor, UnknownUser, ViewDenied
 
 app = FastAPI(title="Sales analyst")
@@ -16,6 +17,10 @@ _service: AnalystService | None = None
 class AskRequest(BaseModel):
     user_id: str
     question: str
+
+
+class EscalateRequest(BaseModel):
+    user_id: str
 
 
 def get_service() -> AnalystService:
@@ -81,7 +86,21 @@ def metrics(service: AnalystService = Depends(get_service)):
 def requests(
     reason: Literal["undefined_metric", "ambiguous", "denied", "period_unavailable", "mapper_error"] | None = None,
     status: Literal["open"] | None = None,
+    escalated: bool | None = None,
     service: AnalystService = Depends(get_service),
 ):
-    """The data-team request log, newest last. Filter with ?reason=undefined_metric (or denied, period_unavailable, ...)."""
-    return requests_log.list_requests(service.requests_path, reason=reason, status=status)
+    """The data-team request log, newest last. Filter with ?reason=undefined_metric (or denied, period_unavailable, ...) or ?escalated=true."""
+    return requests_log.list_requests(service.requests_path, reason=reason, status=status, escalated=escalated)
+
+
+@app.post("/requests/{request_id}/escalate")
+def escalate_request(request_id: str, req: EscalateRequest, service: AnalystService = Depends(get_service)):
+    """"Tell the data team this matters": flags the request already logged for this user's question. Only its owner can."""
+    if service.policy.user(req.user_id) is None:
+        raise HTTPException(status_code=404, detail=f"Unknown user {req.user_id}")
+    try:
+        return requests_log.escalate(request_id, req.user_id, service.requests_path)
+    except RequestNotFound:
+        raise HTTPException(status_code=404, detail=f"Unknown request {request_id}") from None
+    except NotYourRequest:
+        raise HTTPException(status_code=403, detail="Only the person who asked can escalate a request.") from None
