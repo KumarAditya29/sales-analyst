@@ -136,6 +136,13 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
             total = sum(r["sales_usd"] for r in data)
             s += f" About {money(total, 'USD')} in total if converted to USD, for comparison only (not the official definition)."
         return s
+    if metric_id == "credit_issue_days":
+        r = data[0]
+        if not r["credits_issued"]:
+            return f"Credit note issue time for {period_label}: no credit notes were issued for accruals in this period."
+        return (f"Credit notes accrued in {period_label} and since issued: {r['credits_issued']:,.0f}. Median {r['median_days']:.0f} days from accrual to issue "
+                f"(90% within {r['p90_days']:.0f}); {r['pct_within_30_days']:.1f}% within the 30-day policy; "
+                f"{r['pct_over_120_days']:.1f}% took more than 120 days; the longest {r['longest_days']:.0f}.")
     if metric_id == "credits_pending":
         n = sum(r["pending_credits"] for r in data)
         if not n:

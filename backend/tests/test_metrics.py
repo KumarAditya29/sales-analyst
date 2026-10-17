@@ -295,3 +295,32 @@ def test_finance_return_rate_spikes_in_the_quarters_the_stock_came_back(con):  #
     by_q = {r["quarter"]: r["return_rate_pct"] for r in run(con, "return_rate_period", date(2025, 7, 1), date(2026, 6, 30), group_by=["quarter"],
                                                           filters={"sub_region": ["BR-South"]})}
     assert by_q[date(2026, 1, 1)] > 4 * by_q[date(2025, 7, 1)] and by_q[date(2026, 4, 1)] > by_q[date(2025, 10, 1)]
+
+
+def test_credit_issue_time_by_region(con):  # findings H5 table (issued credits, all accrual dates)
+    h5 = {  # region: (issued, median, p90, % within 30, % over 120)
+        "NA": (340, 33, 43, 40.6, 0.0), "EU": (516, 33, 43, 43.4, 0.0), "BR": (700, 34, 45, 37.0, 6.3), "IN": (1083, 77, 142, 0.0, 12.4),
+    }
+    got = {r["region"]: r for r in run(con, "credit_issue_days", *LATEST, group_by=["region"])}
+    for region, (n, med, p90, within, over) in h5.items():
+        r = got[region]
+        assert (r["credits_issued"], round(r["median_days"]), round(r["p90_days"])) == (n, med, p90), region
+        assert round(r["pct_within_30_days"], 1) == within and round(r["pct_over_120_days"], 1) == over, region
+    assert got["IN"]["longest_days"] == 238 and got["BR"]["longest_days"] == 238
+
+
+def test_credit_issue_time_overall(con):  # findings H5: 2,639 issued, 23.5% within 30 days, median 41, 6.7% over 120, max 238
+    a = run(con, "credit_issue_days", *LATEST)[0]
+    assert a["credits_issued"] == 2639 and round(a["median_days"]) == 41
+    assert round(a["pct_within_30_days"], 1) == 23.5 and round(a["pct_over_120_days"], 1) == 6.7 and a["longest_days"] == 238
+
+
+def test_credit_issue_time_in_the_distributors_own_territory(con):  # findings H5: BR-S01 maximum 45 days over 84 credits
+    r = run(con, "credit_issue_days", *LATEST, filters={"territory": ["BR-S01"]})[0]
+    assert r["credits_issued"] == 84 and r["longest_days"] == 45
+
+
+def test_credit_issue_time_only_counts_issued_credits(con):
+    n = con.execute("select count(*) from schemes_and_credits where status = 'Issued'").fetchone()[0]
+    assert run(con, "credit_issue_days", *LATEST)[0]["credits_issued"] == n
+    assert cat.domains("credit_issue_days") == {"schemes_credits"} and not cat.metrics["credit_issue_days"].amounts

@@ -445,6 +445,36 @@ metrics:
       - "Finance's definition (M06): returns credited in the period against Sales in the same period, in USD. A return is counted when it happens, so it can come from orders placed in an earlier period."
       - "Sales Ops defines a different, seasonal return rate (M05: packs returned from a season's orders over packs sold in that season). It is not available yet: the pack does not say which sell-in windows count as a season. The two can differ a lot."
 
+  - id: credit_issue_days
+    name: Credit note issue time
+    owner: Proposed (Finance policy, doc 04)
+    source_id: null
+    official: false
+    definition: "For scheme and rebate credit notes that have been issued, the days from accrual to issue (policy, doc 04: the credit note must be issued within 30 days of accrual), counted by accrual date: how many, the median, the 90th percentile, the share issued within 30 days, the share that took more than 120 days, and the longest."
+    formula: "issue_date - accrual_date over schemes_and_credits WHERE status = 'Issued': COUNT, MEDIAN, P90, share <= 30, share > 120, MAX"
+    date_basis: accrual_date
+    currency_rule: "Days. No currency."
+    pair_with: null
+    synonyms: [credit note issue time, how long credit notes take, days to issue credit notes, credit note delay, late credit notes, credit note timeliness, 30-day policy]
+    ctes: [sc_usd]
+    amounts: false
+    dims: [region, sub_region, territory, distributor, scheme_type, month, quarter]
+    always_group_by: []
+    fact_sql: |
+      select accrual_date d, region, sub_region, terr, distributor_id, scheme_type, lag_days
+      from sc_usd
+      where status = 'Issued' and accrual_date between date '{start}' and date '{end}'
+    measures:
+      - {name: credits_issued, expr: "count(*)", unit: count}
+      - {name: median_days, expr: "median(lag_days)", unit: days}
+      - {name: p90_days, expr: "quantile_cont(lag_days, 0.9)", unit: days}
+      - {name: pct_within_30_days, expr: "100.0 * sum((lag_days <= 30)::int) / count(*)", unit: pct}
+      - {name: pct_over_120_days, expr: "100.0 * sum((lag_days > 120)::int) / count(*)", unit: pct}
+      - {name: longest_days, expr: "max(lag_days)", unit: days}
+    caveats:
+      - "Only credit notes already issued are counted, so it leaves out the ones still waiting: see pending credit notes. A region with many late credits pending can look better here than it is."
+      - "The distributor's own clock may start at approval, not at accrual (findings H5), so a distributor can quote a longer wait than this shows."
+
   # Retired. Listed so that a question about it gets an explanation, never a number. No SQL is ever compiled for it.
   - id: old_bot_sales_sum
     name: Sales (old bot)
