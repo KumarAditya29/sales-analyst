@@ -1,0 +1,77 @@
+"""Turn the mapper's output into queries the compiler accepts, or into a clarification or a decline.
+Nothing the LLM says reaches SQL without passing through here."""
+from typing import Literal
+
+from pydantic import BaseModel
+
+from app.mapper.known_values import KnownValues
+from app.mapper.schema import MapperOutput
+from app.semantic.catalog import Catalog
+from app.semantic.compiler import MetricQuery
+from app.semantic.periods import PeriodError, ResolvedPeriod, resolve
+
+FILTER_DIMS = ("region", "sub_region", "territory", "currency")
+
+
+class Plan(BaseModel):
+    queries: list[MetricQuery]
+    period: ResolvedPeriod
+
+
+class Reject(BaseModel):
+    status: Literal["clarify", "declined"]
+    message: str
+    log_reason: str | None = None  # set when the data team should hear about it
+    concept: str | None = None
+
+
+def validate(out: MapperOutput, catalog: Catalog, known: KnownValues) -> Plan | Reject:
+    if out.kind == "clarify":
+        return Reject(status="clarify", message=out.clarify_question or "Could you say a bit more about what you want to know?")
+    if out.kind == "unsupported":
+        concept = out.requested_concept or "this measure"
+        return Reject(status="declined", log_reason="undefined_metric", concept=concept,
+                      message=f"I don't have a governed definition for {concept}, so I won't guess a number.")
+
+    ids = list(dict.fromkeys(out.metric_ids))
+    unknown = [i for i in ids if i not in catalog.metrics]
+    if not ids or unknown:
+        concept = out.requested_concept or ", ".join(unknown) or "this measure"
+        return Reject(status="declined", log_reason="undefined_metric", concept=concept,
+                      message=f"I don't have a governed definition for {concept}, so I won't guess a number.")
+
+    if out.period is None:
+        return Reject(status="clarify", message="Which period do you mean (for example FY2026 Q1, or last month)?")
+    try:
+        period = resolve(out.period)
+    except PeriodError as e:
+        if e.code == "period_unavailable":
+            return Reject(status="declined", log_reason="period_unavailable", concept=e.message, message=e.message)
+        return Reject(status="clarify", message=e.message)
+
+    filters: dict[str, list[str]] = {}
+    for f in out.filters:
+        if f.dim not in FILTER_DIMS:
+            return Reject(status="clarify", message=f"I can filter by {', '.join(FILTER_DIMS)}, not by {f.dim}.")
+        valid = {v.lower(): v for v in known.valid(f.dim)}
+        values = []
+        for raw in f.values:
+            hit = valid.get(raw.strip().lower())
+            if hit is None:
+                return Reject(status="clarify",
+                              message=f"I don't recognise {raw!r} as a {f.dim.replace('_', ' ')}. Options: {', '.join(sorted(valid.values()))}.")
+            values.append(hit)
+        filters.setdefault(f.dim, []).extend(values)
+
+    for mid in ids:
+        m = catalog.metrics[mid]
+        bad = [d for d in [*out.group_by, *filters] if d not in m.dims]
+        if bad:
+            concept = f"{m.name} by {', '.join(bad)}"
+            return Reject(status="declined", log_reason="undefined_metric", concept=concept,
+                          message=f"{m.name} is not defined by {', '.join(bad)}, so I can't answer that. I've noted it for the data team.")
+
+    return Plan(
+        queries=[MetricQuery(metric_id=i, start=period.start, end=period.end, group_by=out.group_by, filters=filters) for i in ids],
+        period=period,
+    )
