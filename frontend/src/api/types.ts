@@ -27,6 +27,7 @@ export interface Result {
   columns: Column[]
   rows: Row[]
   truncated: boolean
+  sentence: string
 }
 
 export interface Definition {
@@ -92,6 +93,7 @@ export interface Answer {
   caveats: string[]
   sql: SqlItem[]
   request_id: string | null
+  pair_note: string | null
   options: string[]
   can_ask: string[]
 }

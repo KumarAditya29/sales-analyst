@@ -9,7 +9,7 @@ import './AskPage.css'
 
 type Ask =
   | { userId: string; phase: 'loading' }
-  | { userId: string; phase: 'done'; answer: Answer }
+  | { userId: string; phase: 'done'; answer: Answer; id: number }
   | { userId: string; phase: 'failed'; error: string }
 
 export function AskPage() {
@@ -25,7 +25,7 @@ export function AskPage() {
     const userId = user.user_id
     setState({ userId, phase: 'loading' })
     ask(userId, q)
-      .then((answer) => mine === latest.current && setState({ userId, phase: 'done', answer }))
+      .then((answer) => mine === latest.current && setState({ userId, phase: 'done', answer, id: mine }))
       .catch((e: Error) => mine === latest.current && setState({ userId, phase: 'failed', error: e.message }))
   }
 
@@ -46,7 +46,7 @@ export function AskPage() {
       <div className="ask-result" aria-live="polite">
         {shown?.phase === 'loading' && <p className="muted ask-loading">Looking this up…</p>}
         {shown?.phase === 'failed' && <p className="ask-error">{shown.error}</p>}
-        {shown?.phase === 'done' && <AnswerView answer={shown.answer} />}
+        {shown?.phase === 'done' && <AnswerView key={shown.id} answer={shown.answer} />}
       </div>
     </div>
   )

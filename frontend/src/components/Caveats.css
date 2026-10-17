@@ -1,0 +1,20 @@
+.caveats {
+  margin-top: var(--s4);
+}
+
+.caveats h3 {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.caveats ul {
+  margin: var(--s1) 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.caveats li + li {
+  margin-top: var(--s1);
+}

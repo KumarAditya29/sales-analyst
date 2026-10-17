@@ -18,8 +18,11 @@ const num = (r: Row, k: string) => r[k] as number | null
  * - a result across currencies has one only when the backend supplies a converted total, and says so.
  */
 export function headlineFor(answer: Answer): Headline | null {
-  if (answer.results.length !== 1) return null
-  const result = answer.results[0]
+  return answer.results.length === 1 ? headlineForResult(answer.results[0]) : null
+}
+
+/** The same choice for one result, so each column of a paired answer can show its own figure. */
+export function headlineForResult(result: Result): Headline | null {
   if (result.columns.some((c) => c.kind === 'dim' && c.name !== 'currency')) return null
   const data = result.rows.filter((r) => r.row_type !== 'total')
   const total = result.rows.find((r) => r.row_type === 'total')
