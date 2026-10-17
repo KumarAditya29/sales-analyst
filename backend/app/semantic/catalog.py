@@ -56,6 +56,8 @@ class Metric(BaseModel):
     ctes: list[str] = []
     amounts: bool = True
     requires_quarter_aligned: bool = False
+    max_period_days: int | None = None
+    unscoped_peer_aggregates: bool = False  # fact SQL may read the unscoped `*_all` CTEs, to aggregate peers (ratios only)
     dims: list[str] = []
     always_group_by: list[str] = []
     fact_sql: str = ""

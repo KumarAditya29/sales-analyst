@@ -102,3 +102,13 @@ ctes:
       join distributors d using (distributor_id)
       join territories t on t.territory_code = d.territory_code
       left join fxm f on f.m = date_trunc('month', a.snapshot_date) and f.currency = a.currency
+
+  - name: peers
+    rule: "Peer territories for sell-through comparisons. If the territory's region has another sub-region, its peers are all territories of the other sub-regions (BR-S01 is compared with BR-C01 to BR-C04). Otherwise (NA and EU have one sub-region) its peers are the other territories of the region. Reference data, not scoped."
+    tables: [territories]
+    sql: |
+      select a.territory_code terr, b.territory_code peer
+      from territories a
+      join (select region_code, count(distinct sub_region) n from territories group by 1) c on c.region_code = a.region_code
+      join territories b on b.region_code = a.region_code and b.territory_code <> a.territory_code
+        and (c.n = 1 or b.sub_region <> a.sub_region)

@@ -106,6 +106,24 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
     data, single = _split(rows, dims)
     if not data:
         return f"{name} for {period_label}: no data in your scope for this period."
+    if metric_id == "sell_through_ratio":
+        if not single:
+            shown = [d for d in dims if d != "currency"]
+            flagged = sum(1 for r in data if r.get("early_warning"))
+            return f"Sell-through for {period_label}, split by {', '.join(shown)}: {len(data)} rows, {flagged} with an early warning (see the table)."
+        r = data[0]
+        if r["ratio"] is None:
+            return f"Sell-through for {period_label}: no sell-in in this period, so there is no ratio."
+        s = f"Sell-through for {period_label}: {r['ratio']:.2f} scans per pack sold in ({r['scans']:,.0f} scans on {r['sellin_packs']:,.0f} packs)."
+        if r["ratio_prior_year"] is not None:
+            s += f" Same dates a year earlier: {r['ratio_prior_year']:.2f} ({r['change_vs_prior_year_pct']:+.0f}%)."
+        if r["peer_ratio"] is not None:
+            s += f" Peer territories ({r['peer_territories']:.0f}): {r['peer_ratio']:.2f}, was {r['peer_ratio_prior_year']:.2f} ({r['peer_change_pct']:+.0f}%)."
+        else:
+            s += " No peer comparison for this selection."
+        if r["early_warning"]:
+            s += f" Early warning: scans per pack fell {abs(r['change_vs_prior_year_pct']):.0f}% while the peers moved {r['peer_change_pct']:+.0f}%."
+        return s
     if not single:
         shown = [d for d in dims if d != "currency"]
         return f"{name} for {period_label}, split by {', '.join(shown)}: {len(data)} rows (see the table)."

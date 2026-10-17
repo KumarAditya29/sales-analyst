@@ -116,6 +116,8 @@ class AnalystService:
             except CompileError as e:
                 if e.code == "period_not_quarter_aligned":
                     return self._bare(user, question, "clarify", f"{e.message} Which fiscal quarter (for example FY2026 Q3) do you want?")
+                if e.code == "period_too_long":
+                    return self._bare(user, question, "clarify", f"{e.message} Which shorter period do you want?")
                 return self._bare(user, question, "error", e.message)
             except (GuardError, db.QueryTimeout) as e:
                 return self._bare(user, question, "error", f"I could not run that safely: {getattr(e, 'message', str(e))}")

@@ -41,6 +41,16 @@ def quarter_aligned(start: date, end: date) -> bool:
     return end >= start and _is_quarter_start(start) and _is_quarter_start(end + timedelta(days=1))
 
 
+def minus_one_year(d: date) -> date:
+    try:
+        return d.replace(year=d.year - 1)
+    except ValueError:  # 29 Feb
+        return d.replace(year=d.year - 1, day=28)
+
+
+UNSCOPED_REF = re.compile(r"\b\w+_all\b")
+
+
 def sql_literal(value: str) -> str:
     if not SAFE_VALUE.match(value):
         raise CompileError("bad_filter_value", f"Filter value {value!r} is not allowed.")
@@ -63,6 +73,12 @@ def compile_query(q: MetricQuery, catalog: Catalog, scope: dict[str, str]) -> Co
             f"{metric.name} compares against quarterly targets, so the period must be whole fiscal quarters.",
         )
 
+    if metric.max_period_days and (q.end - q.start).days + 1 > metric.max_period_days:
+        raise CompileError("period_too_long", f"{metric.name} compares with the same dates a year earlier, so the period can be at most "
+                           f"{metric.max_period_days} days.")
+    if UNSCOPED_REF.search(metric.fact_sql) and not metric.unscoped_peer_aggregates:
+        raise CompileError("unscoped_read", f"{metric.name} reads unscoped data without being marked as a peer aggregate.")
+
     dims = list(dict.fromkeys([*metric.always_group_by, *q.group_by]))
     for d in [*dims, *q.filters]:
         if d not in metric.dims:
@@ -73,7 +89,8 @@ def compile_query(q: MetricQuery, catalog: Catalog, scope: dict[str, str]) -> Co
     if missing:
         raise CompileError("no_scope", f"No access scope supplied for {', '.join(missing)}.")
 
-    fact = metric.fact_sql.strip().replace("{start}", q.start.isoformat()).replace("{end}", q.end.isoformat())
+    fact = (metric.fact_sql.strip().replace("{start}", q.start.isoformat()).replace("{end}", q.end.isoformat())
+            .replace("{py_start}", minus_one_year(q.start).isoformat()).replace("{py_end}", minus_one_year(q.end).isoformat()))
     where = [
         f"{DIM_EXPRS[d]} in ({', '.join(sql_literal(v) for v in values)})"
         for d, values in q.filters.items()

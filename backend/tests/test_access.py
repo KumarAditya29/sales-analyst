@@ -64,7 +64,7 @@ def test_every_user_role_is_in_the_matrix_and_has_what_its_scope_needs():
 
 @pytest.mark.parametrize("metric,dim", [("sales_gross", "territory"), ("net_sales", "territory"), ("target_achievement", "territory"),
                                          ("sales_packs", "territory"), ("returns", "territory"),
-                                         ("achievement_net_of_later_returns", "territory")])
+                                         ("achievement_net_of_later_returns", "territory"), ("sell_through_ratio", "territory")])
 def test_every_user_only_gets_rows_inside_their_scope(metric, dim):
     con = db.connect()
     allowed_n = denied_n = 0
@@ -135,7 +135,7 @@ def test_field_agronomist_gets_quantities_not_amounts():
     fa = user_of("Field Agronomist")
     d = policy.authorize(fa, q("sales_gross"), cat)
     assert not d.allowed and d.denial.code == "amounts_not_allowed"
-    assert d.denial.message.endswith("You can ask about Sales (packs) instead.")
+    assert d.denial.message.endswith("instead.") and "Sales (packs)" in d.denial.message and "Sell-through" in d.denial.message
     ok = policy.authorize(fa, q("sales_packs"), cat)
     assert ok.allowed and ok.scope["sell_in"] == f"terr = '{fa.territory}'"
 

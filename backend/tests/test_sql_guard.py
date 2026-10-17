@@ -101,7 +101,9 @@ def test_raw_tables_only_inside_the_cleaning_layer():
     validate("with si as (select distinct * from sell_in_orders) select * from si", ALLOWED, base_ctes=BASE)
 
 
-@pytest.mark.parametrize("metric,dims", [("sales_gross", ["territory"]), ("net_sales", ["component"]), ("target_achievement", ["quarter"])])
+@pytest.mark.parametrize("metric,dims", [("sales_gross", ["territory"]), ("net_sales", ["component"]), ("target_achievement", ["quarter"]),
+                                         ("sales_packs", ["month"]), ("returns", ["reason"]),
+                                         ("achievement_net_of_later_returns", ["territory"]), ("sell_through_ratio", ["territory"])])
 def test_every_compiled_metric_passes_the_guard_and_returns_the_same_rows(metric, dims):
     from datetime import date
     q = MetricQuery(metric_id=metric, start=date(2025, 7, 1), end=date(2025, 9, 30), group_by=dims)

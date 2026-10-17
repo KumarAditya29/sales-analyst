@@ -62,3 +62,15 @@ Every item says where it is enforced, so a change is a small edit.
 | E5 | **A quota error from the language model is not a data-team request.** It returns an error and is not logged there; other mapper failures are logged as `mapper_error`. | Quota is an operations matter. | To confirm |
 | E6 | **Targets are not load-tracked** (no row in table_load_log), so an achievement answer reports the freshness of sales only. | The log covers 7 tables and targets is not one. | Info |
 | E7 | Answer numbers are formatted in code (M, B, one decimal); the table rows keep full precision. | Display only. | Info |
+
+## F. Sell-through (step 9d)
+
+| # | Assumption | Why | Status |
+|---|---|---|---|
+| F1 | **Peers**: if the region has another sub-region, a territory's peers are all territories of the other sub-regions (BR-S01 against BR-C01 to BR-C04); NA and EU have one sub-region, so peers are the other territories of the region. A group of territories gets a peer ratio only if none of its peers is itself in the group (so none for a whole region, or for "everything"). | F2 used BR-C as the control for BR-S. A peer inside the group would compare it with itself. | To confirm |
+| F2 | **Early-warning thresholds: ratio fell at least 20% against a year earlier AND at least 20 points more than the peers.** | No thresholds in the pack. 20/20 is a placeholder. **The backtest (notes/research.md) shows it is noisy: 27% of territory-months flagged, every territory 2 to 6 times.** | **To decide (Kumar):** the grain at which a warning is shown (sub-region only, or territory too) and the thresholds. I have not tuned them to the one case I am validating on. |
+| F3 | **Prior year = the same dates one calendar year earlier** (29 Feb becomes 28 Feb). Periods over 366 days are refused. | F2 compared Sep 2025 with Sep 2024. | To confirm |
+| F4 | **Scans are matched to sell-in by window, not by order**: scans with `week_start` inside the dates over packs with `order_date` inside the dates. A week that straddles a month end counts in the month it starts. | Same basis as F2 and M07 ("scan week vs order date"). It makes single months noisy. | To confirm |
+| F5 | **Splits are by region, sub-region or territory only**, no month or quarter split. | Peers and the year-earlier window are computed per asked window; a time series would need one window per bucket. Ask once per period for a trend. | To confirm |
+| F6 | **The peer aggregation may read data the user cannot see, because only the ratio leaves it** (decision A1). The compiler refuses any metric that touches unscoped data unless it is flagged for it. | A TM cannot see BR-C, and the comparison needs BR-C. | Decided (A1) |
+| F7 | **The denominator is all sell-in of the territory** (positive lines), not only sell-in to distributors whose dealers are enrolled. | F2 did it this way. Scans cover enrolled dealers only (91 of 143 in BR-S), so the ratio understates true sell-out. | To confirm |
