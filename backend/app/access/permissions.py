@@ -136,6 +136,23 @@ class AccessPolicy:
         return DomainAccess(domain=domain, level=level, predicate=pred, label=label, amounts_allowed=fl["amounts_allowed"],
                             aggregates_only=fl["aggregates_only"], territories=terrs, note=row["notes"])
 
+    def _can_ask(self, user: User, a: DomainAccess) -> str:
+        """What this user can ask about, in their own terms, for an out-of-scope refusal."""
+        if a.level == "territory":
+            return f"You can ask about {user.territory}."
+        if a.level == "sub_region":
+            return f"You can ask about sub-region {user.sub_region} ({', '.join(sorted(a.territories or []))})."
+        if a.level == "region":
+            return f"You can ask about region {user.region}."
+        return ""
+
+    def _alternatives(self, user: User, catalog: Catalog) -> str:
+        """Metrics the user's role can see even though it cannot see amounts (e.g. packs instead of sales value)."""
+        names = [m.name for m in catalog.metrics.values()
+                 if not m.deprecated and not m.amounts
+                 and all(self.domain_access(user, d).level != "none" for d in catalog.domains(m.id))]
+        return f" You can ask about {', '.join(names)} instead." if names else ""
+
     def _implied_territories(self, filters: dict[str, list[str]]) -> set[str] | None:
         """Territories a query's region / sub_region / territory filters can reach (they are ANDed). None if unfiltered."""
         sets = []
@@ -178,7 +195,7 @@ class AccessPolicy:
         for d, a in accesses.items():
             if metric.amounts and not a.amounts_allowed:
                 return self._deny("amounts_not_allowed",
-                                  f"Your role ({who}) can see {DOMAIN_TEXT[d]} quantities only, not amounts, and {metric.name} is an amount.", user, domains)
+                                  f"Your role ({who}) can see {DOMAIN_TEXT[d]} quantities only, not amounts, and {metric.name} is an amount.{self._alternatives(user, catalog)}", user, domains)
             if a.aggregates_only and ("distributor" in query.group_by or "distributor" in query.filters):
                 return self._deny("aggregates_only", f"Your role ({who}) sees aggregates only, not distributor-level figures.", user, domains)
         implied = self._implied_territories(query.filters)
@@ -189,7 +206,7 @@ class AccessPolicy:
                                       if dim in ("region", "sub_region", "territory"))
                     return self._deny("out_of_scope",
                                       f"Your role ({who}) can see {DOMAIN_TEXT[d]} for {a.label} only. "
-                                      f"That question is about {asked}, which is outside it.", user, domains)
+                                      f"That question is about {asked}, which is outside it. {self._can_ask(user, a)}".rstrip(), user, domains)
         return Authorization(allowed=True, scope={d: a.predicate for d, a in accesses.items()},
                              labels=sorted({a.label for a in accesses.values()}))
 

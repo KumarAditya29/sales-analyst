@@ -35,8 +35,9 @@ def log_request(user_id: str, role: str, question: str, reason: str, detail: dic
     return rid
 
 
-def list_requests(path: Path | None = None) -> list[dict]:
-    return _read(path or LOG_PATH)
+def list_requests(path: Path | None = None, reason: str | None = None, status: str | None = None) -> list[dict]:
+    rows = _read(path or LOG_PATH)
+    return [r for r in rows if (reason is None or r["reason"] == reason) and (status is None or r["status"] == status)]
 
 
 AUDIT_PATH = ROOT / "backend" / "var" / "asks.jsonl"

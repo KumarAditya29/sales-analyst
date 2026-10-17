@@ -1,4 +1,5 @@
 import os
+from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel
@@ -64,5 +65,10 @@ def metrics(service: AnalystService = Depends(get_service)):
 
 
 @app.get("/requests")
-def requests():
-    return requests_log.list_requests()
+def requests(
+    reason: Literal["undefined_metric", "ambiguous", "denied", "period_unavailable", "mapper_error"] | None = None,
+    status: Literal["open"] | None = None,
+    service: AnalystService = Depends(get_service),
+):
+    """The data-team request log, newest last. Filter with ?reason=undefined_metric (or denied, period_unavailable, ...)."""
+    return requests_log.list_requests(service.requests_path, reason=reason, status=status)

@@ -42,6 +42,8 @@ class Metric(BaseModel):
     owner: str
     source_id: str | None = None
     official: bool = True
+    deprecated: bool = False
+    deprecated_note: str | None = None
     definition: str
     formula: str
     date_basis: str

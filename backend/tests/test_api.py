@@ -33,3 +33,17 @@ def test_unknown_user_is_404(client):
 def test_users_and_metrics_endpoints(client):
     assert len(client.get("/users").json()) == 100
     assert {m["id"] for m in client.get("/metrics").json()} == {"sales_gross", "net_sales", "target_achievement"}
+
+
+def test_requests_can_be_filtered_by_reason(client):
+    users = {u["role"]: u["user_id"] for u in client.get("/users").json()}
+    client.post("/ask", json={"user_id": users["Global Sales Head"], "question": "what was our gross margin"})  # undefined
+    client.post("/ask", json={"user_id": users["BI Analyst"], "question": "net sales"})  # denied
+    every = client.get("/requests").json()
+    undefined = client.get("/requests", params={"reason": "undefined_metric"}).json()
+    denied = client.get("/requests", params={"reason": "denied"}).json()
+    assert {r["reason"] for r in every} >= {"undefined_metric", "denied"}
+    assert undefined and {r["reason"] for r in undefined} == {"undefined_metric"}
+    assert denied and {r["reason"] for r in denied} == {"denied"}
+    assert len(undefined) + len(denied) <= len(every)
+    assert client.get("/requests", params={"reason": "nonsense"}).status_code == 422

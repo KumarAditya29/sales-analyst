@@ -103,6 +103,18 @@ def test_tm_cannot_ask_about_another_territory_and_gets_a_clear_reason():
         assert not d.allowed and d.denial.code == "out_of_scope" and "your territory (BR-S01)" in d.denial.message
 
 
+def test_refusals_say_what_the_user_can_ask_about():
+    tm = user_of("Territory Manager", territory="BR-S01")
+    msg = policy.authorize(tm, q("sales_gross", filters={"territory": ["BR-S02"]}), cat).denial.message
+    assert msg.endswith("which is outside it. You can ask about BR-S01.")
+    rm = user_of("Regional Sales Manager", sub_region="IN-West-South")
+    msg = policy.authorize(rm, q("sales_gross", filters={"region": ["BR"]}), cat).denial.message
+    assert msg.endswith("You can ask about sub-region IN-West-South (IN-S01, IN-S02, IN-S03, IN-W01, IN-W02, IN-W03).")
+    soa = user_of("Sales Operations Analyst", region="BR")
+    msg = policy.authorize(soa, q("sales_gross", filters={"region": ["IN"]}), cat).denial.message
+    assert msg.endswith("You can ask about region BR.")
+
+
 def test_tm_cannot_see_other_territories_targets_or_achievement():
     tm = user_of("Territory Manager", territory="BR-S01")
     assert not policy.authorize(tm, q("target_achievement", filters={"territory": ["BR-S02"]}), cat).allowed
