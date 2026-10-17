@@ -131,3 +131,9 @@ def test_unverified_rows_are_warned_about_but_the_period_is_not_cut_to_a_date(co
     entries = freshness_for(con, ["receivables_aging"], {"BR"}, date(2026, 9, 30))
     assert entries[0].status == "unverified" and entries[0].affects_answer
     assert cut_to(entries) == {}
+
+
+def test_a_single_stale_table_reads_naturally(con):
+    from app.freshness import summarize
+    e = [x for x in freshness_for(con, ["schemes_and_credits"], {"BR"}, SEP30)]
+    assert summarize(e)[0].startswith("Brazil scheme credits are loaded through 21 Sep 2026, 9 days behind")

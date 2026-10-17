@@ -70,8 +70,10 @@ def _flags(note: str) -> dict:
 
 class AccessPolicy:
     def __init__(self, matrix: list[dict], users: dict[str, User], kam: dict[str, list[str]],
-                 territories: dict[str, tuple[str, str]], dist_region: dict[str, str] | None = None):
+                 territories: dict[str, tuple[str, str]], dist_region: dict[str, str] | None = None,
+                 dist_info: dict[str, dict] | None = None):
         self.dist_region = dist_region or {}  # distributor_id -> region
+        self.dist_info = dist_info or {}  # distributor_id -> name, tier, territory, region, sub_region, currency
         self.matrix = matrix
         self.users = users
         self.kam = kam  # user_id -> assigned distributor ids
@@ -91,7 +93,12 @@ class AccessPolicy:
             kam.setdefault(uid, []).append(did)
         terr = {r[0]: (r[1], r[2]) for r in con.execute("select territory_code, region_code, sub_region from territories").fetchall()}
         dist_region = dict(con.execute("select distributor_id, region_code from distributors").fetchall())
-        return cls(matrix, users, kam, terr, dist_region)
+        dist_info = {
+            r[0]: {"id": r[0], "name": r[1], "tier": r[2], "territory": r[3], "region": r[4], "sub_region": r[5], "currency": r[6]}
+            for r in con.execute("""select d.distributor_id, d.distributor_name, d.tier, d.territory_code, d.region_code, t.sub_region, d.currency
+                                    from distributors d join territories t on t.territory_code = d.territory_code""").fetchall()
+        }
+        return cls(matrix, users, kam, terr, dist_region, dist_info)
 
     def user(self, user_id: str) -> User | None:
         return self.users.get(user_id)
@@ -135,6 +142,15 @@ class AccessPolicy:
             label += ", loyalty schemes only"
         return DomainAccess(domain=domain, level=level, predicate=pred, label=label, amounts_allowed=fl["amounts_allowed"],
                             aggregates_only=fl["aggregates_only"], territories=terrs, note=row["notes"])
+
+    def distributor_in_scope(self, user: User, domain: str, distributor_id: str) -> bool:
+        """Is this distributor inside the user's scope for this domain? (Row filters do the same job inside SQL.)"""
+        a, d = self.domain_access(user, domain), self.dist_info.get(distributor_id)
+        if d is None or a.level == "none":
+            return False
+        return {"global": True, "region": d["region"] == user.region, "sub_region": d["sub_region"] == user.sub_region,
+                "territory": d["territory"] == user.territory,
+                "distributors": distributor_id in self.kam.get(user.user_id, [])}[a.level]
 
     def _can_ask(self, user: User, a: DomainAccess) -> str:
         """What this user can ask about, in their own terms, for an out-of-scope refusal."""

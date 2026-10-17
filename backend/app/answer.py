@@ -198,3 +198,27 @@ def gap_sentence(sales_rows: list[dict], net_rows: list[dict]) -> str | None:
     word = "below" if diff >= 0 else "above"
     return (f"Net sales is {money(abs(diff), 'USD')} {word} Sales ({abs(diff) / sales_usd * 100:.1f}%), comparing Sales converted to USD "
             f"with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them.")
+
+
+class Section(BaseModel):
+    title: str
+    available: bool
+    reason: str | None = None  # why it is not shown to this user
+    results: list[Result] = []
+    definitions: list[Definition] = []
+    sql: list[SqlItem] = []
+
+
+class NotAvailable(BaseModel):
+    item: str
+    reason: str
+
+
+class DistributorView(BaseModel):
+    distributor: dict[str, Any]
+    sections: dict[str, Section]
+    not_available: list[NotAvailable]
+    scope: list[str] = []
+    freshness: list[Freshness] = []
+    warnings: list[str] = []
+    notes: list[str] = []

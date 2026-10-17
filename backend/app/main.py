@@ -5,9 +5,9 @@ from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel
 
 from app import requests_log
-from app.answer import Answer
+from app.answer import Answer, DistributorView
 from app.config import GEMINI_API_KEY, GEMINI_MODEL
-from app.service import AnalystService, UnknownUser
+from app.service import AnalystService, UnknownDistributor, UnknownUser, ViewDenied
 
 app = FastAPI(title="Sales analyst")
 _service: AnalystService | None = None
@@ -50,6 +50,19 @@ def ask(req: AskRequest, service: AnalystService = Depends(get_service)):
         return service.ask(req.user_id, req.question.strip())
     except UnknownUser:
         raise HTTPException(status_code=404, detail=f"Unknown user {req.user_id}") from None
+
+
+@app.get("/distributors/{distributor_id}", response_model=DistributorView)
+def distributor(distributor_id: str, user_id: str, service: AnalystService = Depends(get_service)):
+    """One page per distributor: pending credit notes and amounts owed, each section shown only if the role allows it."""
+    try:
+        return service.distributor_view(user_id, distributor_id)
+    except UnknownUser:
+        raise HTTPException(status_code=404, detail=f"Unknown user {user_id}") from None
+    except UnknownDistributor:
+        raise HTTPException(status_code=404, detail=f"Unknown distributor {distributor_id}") from None
+    except ViewDenied as e:
+        raise HTTPException(status_code=403, detail=str(e)) from None
 
 
 @app.get("/users")

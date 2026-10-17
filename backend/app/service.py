@@ -19,11 +19,20 @@ from app.mapper.known_values import KnownValues, load_known_values
 from app.mapper.validate import Plan, Reject, unsupported_dims, validate
 from app.semantic.catalog import Catalog, load_catalog
 from app.semantic.compiler import CompileError, MetricQuery, compile_query
+from app.semantic.periods import AS_OF, DATA_START, ResolvedPeriod
 
 TOTAL_LABEL = "TOTAL (USD, converted)"
 
 
 class UnknownUser(Exception):
+    pass
+
+
+class UnknownDistributor(Exception):
+    pass
+
+
+class ViewDenied(Exception):
     pass
 
 
@@ -110,9 +119,7 @@ class AnalystService:
         scope_labels: list[str] = []
         for q, scope, labels in runnable:
             try:
-                compiled = compile_query(q, self.catalog, scope)
-                sql = guard_validate(compiled.sql, self.allowed_tables, base_ctes=self.base_ctes)
-                cols, rows = db.run(con, sql)
+                result, sql_item, definition = self._execute(con, q, scope)
             except CompileError as e:
                 if e.code == "period_not_quarter_aligned":
                     return self._bare(user, question, "clarify", f"{e.message} Which fiscal quarter (for example FY2026 Q3) do you want?")
@@ -121,12 +128,10 @@ class AnalystService:
                 return self._bare(user, question, "error", e.message)
             except (GuardError, db.QueryTimeout) as e:
                 return self._bare(user, question, "error", f"I could not run that safely: {getattr(e, 'message', str(e))}")
-            results.append(self._result(q.metric_id, compiled, cols, rows))
-            sql_items.append(A.SqlItem(metric_id=q.metric_id, sql=sql))
-            m = self.catalog.metrics[q.metric_id]
-            definitions.append(A.Definition(id=m.id, name=m.name, owner=m.owner, source_id=m.source_id, official=m.official,
-                                            definition=m.definition, formula=m.formula, date_basis=m.date_basis, currency_rule=m.currency_rule))
-            caveats.extend(c for c in m.caveats if c not in caveats)
+            results.append(result)
+            sql_items.append(sql_item)
+            definitions.append(definition)
+            caveats.extend(c for c in self.catalog.metrics[q.metric_id].caveats if c not in caveats)
             scope_labels = sorted(set(scope_labels) | set(labels))
 
         # freshness: only the regions this question can reach
@@ -148,6 +153,74 @@ class AnalystService:
             filters=A.FiltersInfo(group_by=used[0].group_by, filters=used[0].filters, scope=scope_labels),
             freshness=fresh, warnings=warnings, notes=notes, caveats=caveats, sql=sql_items,
         )
+
+    def _execute(self, con, q: MetricQuery, scope: dict[str, str]):
+        """compile -> guard -> run, for /ask and for the distributor page alike."""
+        compiled = compile_query(q, self.catalog, scope)
+        sql = guard_validate(compiled.sql, self.allowed_tables, base_ctes=self.base_ctes)
+        cols, rows = db.run(con, sql)
+        m = self.catalog.metrics[q.metric_id]
+        return (self._result(q.metric_id, compiled, cols, rows), A.SqlItem(metric_id=q.metric_id, sql=sql),
+                A.Definition(id=m.id, name=m.name, owner=m.owner, source_id=m.source_id, official=m.official, definition=m.definition,
+                             formula=m.formula, date_basis=m.date_basis, currency_rule=m.currency_rule))
+
+    # ---- one page per distributor (option E) -------------------------------------------------------------------
+    NOT_AVAILABLE = [A.NotAvailable(item="Stock in channel", reason=(
+        "No governed definition. It would need an agreed view of sell-in less returns less sell-out, and dealer scans cover enrolled "
+        "dealers only. Ask the data team to define it."))]
+    VIEW_SECTIONS = {
+        "pending_credits": ("Pending credit notes", [("credits_pending", ["credit", "scheme"]), ("credits_pending", [])]),
+        "amounts_owed": ("Amounts owed", [("receivables_outstanding", []), ("overdue", []), ("disputed", [])]),
+    }
+
+    def distributor_view(self, user_id: str, distributor_id: str) -> A.DistributorView:
+        user = self.policy.user(user_id)
+        if user is None:
+            raise UnknownUser(user_id)
+        info = self.policy.dist_info.get(distributor_id)
+        if info is None:
+            raise UnknownDistributor(distributor_id)
+        period = ResolvedPeriod(start=DATA_START, end=AS_OF, label="latest available")
+        con = db.connect()
+        sections: dict[str, A.Section] = {}
+        used: list[MetricQuery] = []
+        labels: set[str] = set()
+        first_reason: str | None = None
+        for key, (title, parts) in self.VIEW_SECTIONS.items():
+            qs = [MetricQuery(metric_id=m, start=period.start, end=period.end, group_by=g, filters={"distributor": [distributor_id]}) for m, g in parts]
+            reason, runnable = None, []
+            for q in qs:
+                auth = self.policy.authorize(user, q, self.catalog)
+                if not auth.allowed:
+                    reason = auth.denial.message
+                    break
+                outside = [d for d in self.catalog.domains(q.metric_id) if not self.policy.distributor_in_scope(user, d, distributor_id)]
+                if outside:
+                    reason = (f"Your role ({user.role}) cannot see {distributor_id}: it is outside "
+                              f"{self.policy.domain_access(user, outside[0]).label}.")
+                    break
+                runnable.append((q, auth))
+            if reason:
+                sections[key] = A.Section(title=title, available=False, reason=reason)
+                first_reason = first_reason or reason
+                continue
+            results, sqls, defs = [], [], []
+            for q, auth in runnable:
+                r, sql_item, d = self._execute(con, q, auth.scope)
+                results.append(r)
+                sqls.append(sql_item)
+                if d.id not in {x.id for x in defs}:
+                    defs.append(d)
+                labels |= set(auth.labels)
+                used.append(q)
+            sections[key] = A.Section(title=title, available=True, results=results, definitions=defs, sql=sqls)
+        if not any(s.available for s in sections.values()):
+            raise ViewDenied(first_reason or "No access.")
+        fresh = freshness_for(con, tables_for(self.catalog, [q.metric_id for q in used]), {info["region"]}, period.end)
+        return A.DistributorView(
+            distributor=info, sections=sections, not_available=self.NOT_AVAILABLE, scope=sorted(labels), freshness=fresh,
+            warnings=summarize([f for f in fresh if f.affects_answer]),
+            notes=summarize([f for f in fresh if f.warning and not f.affects_answer]))
 
     # ---- result shaping -----------------------------------------------------------------------------------
     def _result(self, metric_id: str, compiled, cols: list[str], rows: list[tuple]) -> A.Result:

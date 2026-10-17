@@ -143,7 +143,7 @@ def summarize(entries: list[Freshness]) -> list[str]:
     for (region, through, n_bad, last_bad, reason), grp in groups.items():
         where = REGION_NAMES.get(region, region)
         what = _join([TABLE_TEXT[e.table] for e in grp])
-        text = f"{where} {what} {'are' if len(grp) > 1 else 'is'} loaded through {_fmt(through)}, {grp[0].days_behind} days behind the {_fmt(EXTRACT)} extract."
+        text = f"{where} {what} are loaded through {_fmt(through)}, {grp[0].days_behind} days behind the {_fmt(EXTRACT)} extract."
         if n_bad:
             text += f" {n_bad} loads failed or were skipped since 1 Jul 2026 (latest {_fmt(last_bad)}: {reason.split(': ', 1)[-1]})."
         out.append(text)
