@@ -1,7 +1,0 @@
-pyproject.toml
-app/__init__.py
-sales_analyst_backend.egg-info/PKG-INFO
-sales_analyst_backend.egg-info/SOURCES.txt
-sales_analyst_backend.egg-info/dependency_links.txt
-sales_analyst_backend.egg-info/requires.txt
-sales_analyst_backend.egg-info/top_level.txt
