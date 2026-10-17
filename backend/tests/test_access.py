@@ -63,7 +63,7 @@ def test_every_user_role_is_in_the_matrix_and_has_what_its_scope_needs():
 # ---- all 100 users x all metrics: scope is in the SQL and in the rows -----------------------------------
 
 @pytest.mark.parametrize("metric,dim", [("sales_gross", "territory"), ("net_sales", "territory"), ("target_achievement", "territory"),
-                                         ("sales_packs", "territory")])
+                                         ("sales_packs", "territory"), ("returns", "territory")])
 def test_every_user_only_gets_rows_inside_their_scope(metric, dim):
     con = db.connect()
     allowed_n = denied_n = 0

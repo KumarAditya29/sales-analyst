@@ -122,6 +122,33 @@ metrics:
     caveats:
       - "Not an official Sales Ops metric: M01 is a value. This is its quantity, with the same cleaning (duplicate ERP rows removed, every line on the distributor's home territory) and the same access rules. Roles that may not see amounts can ask for it."
 
+  - id: returns
+    name: Returns
+    owner: Proposed (the returns component of M02)
+    source_id: null
+    official: false
+    definition: "Goods returned by distributors and credited, counted by return date: packs, and credit value in USD at the monthly average rate of the return month (as Net sales M02 counts them)."
+    formula: "SUM(returns.quantity), SUM(returns.credit_amount_local converted to USD), COUNT(return lines)"
+    date_basis: return_date
+    currency_rule: "USD at the monthly average rate of the return month."
+    pair_with: null
+    synonyms: [returns, returned stock, returned packs, credit returns, stock returns, returns by reason]
+    ctes: [rt_usd]
+    amounts: true
+    dims: [region, sub_region, territory, distributor, month, quarter, reason]
+    always_group_by: []
+    fact_sql: |
+      select return_date d, region, sub_region, terr, distributor_id, reason, quantity packs, usd usd_amt
+      from rt_usd
+      where return_date between date '{start}' and date '{end}'
+    measures:
+      - {name: returned_packs, expr: "sum(packs)", unit: packs}
+      - {name: returned_usd, expr: "sum(usd_amt)", unit: usd}
+      - {name: return_lines, expr: "count(*)", unit: count}
+    caveats:
+      - "Returns are counted when they happen, not against the order they came from. For returns against the quarter the stock was sold in, ask for achievement net of later returns."
+      - "Duplicate ERP return rows are removed."
+
   # Retired. Listed so that a question about it gets an explanation, never a number. No SQL is ever compiled for it.
   - id: old_bot_sales_sum
     name: Sales (old bot)

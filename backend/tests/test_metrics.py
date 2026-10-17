@@ -130,3 +130,33 @@ def test_sales_packs_needs_no_fx_and_reads_only_sell_in():
     assert cat.domains("sales_packs") == {"sell_in"}
     sql = compile_query(MetricQuery(metric_id="sales_packs", start=FY26[0], end=FY26[1]), cat, ALL).sql
     assert "fxm" not in sql
+
+
+FEB_APR_26 = (date(2026, 2, 1), date(2026, 4, 30))
+
+
+def test_returns_brs_feb_to_apr_2026(con):  # findings H3: 181,626 packs, about USD 11.8M, 93.0% unsold or overstock
+    total = run(con, "returns", *FEB_APR_26, filters={"sub_region": ["BR-South"]})[0]
+    assert total["returned_packs"] == 181_626
+    assert total["returned_usd"] / 1e6 == pytest.approx(11.82, abs=0.02)
+    by_month = {r["month"]: r for r in run(con, "returns", *FEB_APR_26, group_by=["month"], filters={"sub_region": ["BR-South"]})}
+    assert [by_month[date(2026, m, 1)]["return_lines"] for m in (2, 3, 4)] == [69, 92, 86]
+    assert [round(by_month[date(2026, m, 1)]["returned_usd"] / 1e6, 2) for m in (2, 3, 4)] == [3.67, 4.31, 3.84]
+
+
+def test_returns_by_reason_brs(con):  # findings H3
+    by_reason = {r["reason"]: r["returned_packs"] for r in run(con, "returns", *FEB_APR_26, group_by=["reason"], filters={"sub_region": ["BR-South"]})}
+    assert by_reason == {"Unsold stock end of season": 104_933, "Overstock": 63_981, "Quality complaint": 10_685, "Near expiry": 2_027}
+    unsold_or_over = (by_reason["Unsold stock end of season"] + by_reason["Overstock"]) / sum(by_reason.values())
+    assert round(100 * unsold_or_over, 1) == 93.0
+
+
+def test_returns_drops_the_exact_duplicate_rows(con):
+    raw = con.execute("select count(*), sum(quantity) from returns where return_date between date '2025-10-01' and date '2026-09-30'").fetchone()
+    clean = run(con, "returns", *FY26)[0]
+    assert clean["return_lines"] <= raw[0] and clean["return_lines"] == con.execute(
+        "select count(*) from (select distinct * from returns) where return_date between date '2025-10-01' and date '2026-09-30'").fetchone()[0]
+
+
+def test_returns_reads_only_the_returns_domain():
+    assert cat.domains("returns") == {"returns"}

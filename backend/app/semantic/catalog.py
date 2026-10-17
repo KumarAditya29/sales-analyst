@@ -24,6 +24,7 @@ DIM_EXPRS = {
     "distributor": "distributor_id",
     "currency": "currency",
     "component": "component",
+    "reason": "reason",
     "month": "date_trunc('month', d)::date",
     "quarter": "date_trunc('quarter', d)::date",
 }
