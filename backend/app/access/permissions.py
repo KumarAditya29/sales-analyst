@@ -70,7 +70,8 @@ def _flags(note: str) -> dict:
 
 class AccessPolicy:
     def __init__(self, matrix: list[dict], users: dict[str, User], kam: dict[str, list[str]],
-                 territories: dict[str, tuple[str, str]]):
+                 territories: dict[str, tuple[str, str]], dist_region: dict[str, str] | None = None):
+        self.dist_region = dist_region or {}  # distributor_id -> region
         self.matrix = matrix
         self.users = users
         self.kam = kam  # user_id -> assigned distributor ids
@@ -89,7 +90,8 @@ class AccessPolicy:
         for did, uid in con.execute("select distributor_id, kam_user_id from distributors where kam_user_id is not null").fetchall():
             kam.setdefault(uid, []).append(did)
         terr = {r[0]: (r[1], r[2]) for r in con.execute("select territory_code, region_code, sub_region from territories").fetchall()}
-        return cls(matrix, users, kam, terr)
+        dist_region = dict(con.execute("select distributor_id, region_code from distributors").fetchall())
+        return cls(matrix, users, kam, terr, dist_region)
 
     def user(self, user_id: str) -> User | None:
         return self.users.get(user_id)
@@ -143,6 +145,24 @@ class AccessPolicy:
         if filters.get("territory"):
             sets.append({t for t in filters["territory"] if t in self.territories})
         return set.intersection(*sets) if sets else None
+
+    def regions(self, user: User, domains: list[str], filters: dict[str, list[str]]) -> set[str]:
+        """Regions a question can reach: the user's scope for these domains, narrowed by the region, sub-region and
+        territory filters. Used to decide which regions' freshness matters for the answer."""
+        implied = self._implied_territories(filters)
+        out: set[str] = set()
+        for d in domains:
+            a = self.domain_access(user, d)
+            if a.level == "none":
+                continue
+            if a.territories is None:  # KAM: regions of the assigned distributors
+                out |= {self.dist_region[i] for i in self.kam.get(user.user_id, []) if i in self.dist_region}
+                if filters.get("region"):
+                    out &= set(filters["region"])
+            else:
+                reach = a.territories if implied is None else a.territories & implied
+                out |= {self.territories[t][0] for t in reach}
+        return out
 
     def authorize(self, user: User, query: MetricQuery, catalog: Catalog) -> Authorization:
         metric = catalog.metrics[query.metric_id]
