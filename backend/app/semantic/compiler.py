@@ -41,7 +41,7 @@ def quarter_aligned(start: date, end: date) -> bool:
     return end >= start and _is_quarter_start(start) and _is_quarter_start(end + timedelta(days=1))
 
 
-def _literal(value: str) -> str:
+def sql_literal(value: str) -> str:
     if not SAFE_VALUE.match(value):
         raise CompileError("bad_filter_value", f"Filter value {value!r} is not allowed.")
     return "'" + value.replace("'", "''") + "'"
@@ -73,7 +73,7 @@ def compile_query(q: MetricQuery, catalog: Catalog, scope: dict[str, str]) -> Co
 
     fact = metric.fact_sql.strip().replace("{start}", q.start.isoformat()).replace("{end}", q.end.isoformat())
     where = [
-        f"{DIM_EXPRS[d]} in ({', '.join(_literal(v) for v in values)})"
+        f"{DIM_EXPRS[d]} in ({', '.join(sql_literal(v) for v in values)})"
         for d, values in q.filters.items()
         if values
     ]
