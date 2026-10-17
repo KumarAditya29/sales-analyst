@@ -28,3 +28,8 @@ Not done:
 - Warehouse is read-only: `duckdb.connect('pack/data/warehouse.duckdb', read_only=True)`. The system Python has no `duckdb`; use a venv.
 - Cleaning rules (dedup, home-territory mapping, monthly-average FX) are listed in `data-profile.md` section 11. The view definitions are in `findings.md` under Method.
 - Brazil is truncated at 20 to 21 Sep 2026; the September receivables snapshot does not exist.
+
+## Phase 2: Backend build (in progress)
+Plan: `~/.claude/plans/read-claude-md-notes-problem-md-notes-op-kind-frost.md` (approved 17 Oct 2026, order changed by Kumar).
+Venv: `.venv/` at repo root; run `cd backend && ../.venv/bin/pytest`.
+- [x] Step 1: skeleton (config, read-only db, /health, tests).

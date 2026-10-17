@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+duckdb
+pydantic>=2
+pyyaml
+sqlglot
+google-genai
+python-dotenv
+
+[dev]
+pytest
+httpx
