@@ -25,6 +25,8 @@ DIM_EXPRS = {
     "currency": "currency",
     "component": "component",
     "reason": "reason",
+    "credit": "credit_id",
+    "scheme": "scheme",
     "month": "date_trunc('month', d)::date",
     "quarter": "date_trunc('quarter', d)::date",
 }
@@ -56,6 +58,7 @@ class Metric(BaseModel):
     ctes: list[str] = []
     amounts: bool = True
     requires_quarter_aligned: bool = False
+    current_only: bool = False  # true only as at the extract date: history of the state is not in the data
     point_in_time: bool = False  # a balance at a date, not a flow: no period needed, balances from different dates are never added
     max_period_days: int | None = None
     unscoped_peer_aggregates: bool = False  # fact SQL may read the unscoped `*_all` CTEs, to aggregate peers (ratios only)

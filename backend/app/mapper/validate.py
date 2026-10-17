@@ -62,6 +62,11 @@ def validate(out: MapperOutput, catalog: Catalog, known: KnownValues) -> Plan | 
             return Reject(status="declined", log_reason="period_unavailable", concept=e.message, message=e.message)
         return Reject(status="clarify", message=e.message)
 
+    stuck = next((catalog.metrics[i] for i in ids if catalog.metrics[i].current_only and period.end < AS_OF), None)
+    if stuck:
+        return Reject(status="clarify", message=f"{stuck.name} is only known as at today's data ({AS_OF.day} {AS_OF.strftime('%b %Y')}): "
+                                                "what was pending in an earlier period is not in the data. Do you want the current position?")
+
     filters: dict[str, list[str]] = {}
     for f in out.filters:
         if f.dim not in FILTER_DIMS:

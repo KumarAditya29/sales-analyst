@@ -79,3 +79,12 @@ def test_a_balance_needs_no_period_and_uses_the_latest_snapshot():
     # a flow still needs one, and so does a mix of a balance and a flow
     assert validate(MapperOutput(kind="metric", metric_ids=["sales_gross"]), cat, known).status == "clarify"
     assert validate(MapperOutput(kind="metric", metric_ids=["overdue", "sales_gross"]), cat, known).status == "clarify"
+
+
+def test_pending_credits_are_only_known_as_at_the_extract_date():
+    ok = validate(MapperOutput(kind="metric", metric_ids=["credits_pending"]), cat, known)
+    assert isinstance(ok, Plan) and ok.period.end.isoformat() == "2026-09-30"
+    ok = validate(MapperOutput(kind="metric", metric_ids=["credits_pending"], period=PeriodSpec(type="fiscal_year", fiscal_year=2026)), cat, known)
+    assert isinstance(ok, Plan)
+    old = validate(MapperOutput(kind="metric", metric_ids=["credits_pending"], period=PeriodSpec(type="month", year=2026, month=3)), cat, known)
+    assert isinstance(old, Reject) and old.status == "clarify" and "only known as at today's data" in old.message and old.log_reason is None

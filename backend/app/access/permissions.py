@@ -196,7 +196,7 @@ class AccessPolicy:
             if metric.amounts and not a.amounts_allowed:
                 return self._deny("amounts_not_allowed",
                                   f"Your role ({who}) can see {DOMAIN_TEXT[d]} quantities only, not amounts, and {metric.name} is an amount.{self._alternatives(user, catalog)}", user, domains)
-            if a.aggregates_only and ("distributor" in query.group_by or "distributor" in query.filters):
+            if a.aggregates_only and any(d in query.group_by or d in query.filters for d in ("distributor", "credit")):
                 return self._deny("aggregates_only", f"Your role ({who}) sees aggregates only, not distributor-level figures.", user, domains)
         implied = self._implied_territories(query.filters)
         if implied is not None:

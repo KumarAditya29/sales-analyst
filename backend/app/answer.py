@@ -6,6 +6,7 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 from app.freshness import REGION_NAMES, Freshness
+from app.semantic.periods import AS_OF
 
 Status = Literal["answered", "clarify", "declined", "denied", "error"]
 
@@ -134,6 +135,16 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
             total = sum(r["sales_usd"] for r in data)
             s += f" About {money(total, 'USD')} in total if converted to USD, for comparison only (not the official definition)."
         return s
+    if metric_id == "credits_pending":
+        n = sum(r["pending_credits"] for r in data)
+        if not n:
+            return f"No credit notes are pending in your scope as at {fmt_date(AS_OF)}."
+        local = "; ".join(money(r["pending_local"], r["currency"]) for r in data)
+        s = f"Pending credit notes at {fmt_date(AS_OF)}: {n:,.0f} credit{'s' if n != 1 else ''} ({local})"
+        if len(data) > 1:
+            s += f", about {money(sum(r['pending_usd'] for r in data), 'USD')} converted for comparison"
+        past = sum(r["past_policy_credits"] for r in data)
+        return s + f". {past:,.0f} {'are' if past != 1 else 'is'} past the 30-day issue policy; the oldest has waited {max(r['oldest_age_days'] for r in data):,.0f} days."
     if metric_id in ("overdue", "receivables_outstanding", "disputed"):
         if not data or data[0]["as_at"] is None:
             return f"{name} for {period_label}: no month-end snapshot falls inside this period."

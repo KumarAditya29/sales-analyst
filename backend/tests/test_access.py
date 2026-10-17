@@ -65,7 +65,7 @@ def test_every_user_role_is_in_the_matrix_and_has_what_its_scope_needs():
 @pytest.mark.parametrize("metric,dim", [("sales_gross", "territory"), ("net_sales", "territory"), ("target_achievement", "territory"),
                                          ("sales_packs", "territory"), ("returns", "territory"),
                                          ("achievement_net_of_later_returns", "territory"), ("sell_through_ratio", "territory"),
-                                         ("overdue", "territory"), ("receivables_outstanding", "territory"), ("disputed", "territory")])
+                                         ("overdue", "territory"), ("receivables_outstanding", "territory"), ("disputed", "territory"), ("credits_pending", "territory")])
 def test_every_user_only_gets_rows_inside_their_scope(metric, dim):
     con = db.connect()
     allowed_n = denied_n = 0
@@ -199,3 +199,19 @@ def test_missing_scope_attribute_fails_closed():
     con = db.connect()
     cols, rows = db.run(con, compile_query(q("sales_gross"), cat, a.scope).sql)
     assert rows == []
+
+
+def test_credit_level_detail_is_distributor_level_so_the_cdo_gets_totals_only():
+    cdo = user_of("Chief Digital Officer")
+    assert policy.authorize(cdo, q("credits_pending", group_by=["region"]), cat).allowed
+    assert policy.authorize(cdo, q("credits_pending", group_by=["credit"]), cat).denial.code == "aggregates_only"
+    assert policy.authorize(cdo, q("credits_pending", group_by=["distributor"]), cat).denial.code == "aggregates_only"
+
+
+def test_pending_credits_follow_the_schemes_credits_scope():
+    tm = user_of("Territory Manager", territory="IN-W01")
+    a = policy.authorize(tm, q("credits_pending", group_by=["credit"]), cat)
+    assert a.allowed and a.scope["schemes_credits"] == "terr = 'IN-W01'"
+    lpm = user_of("Loyalty Program Manager")
+    assert policy.authorize(lpm, q("credits_pending"), cat).scope["schemes_credits"].endswith("and scheme_type = 'Loyalty'")
+    assert policy.authorize(user_of("Field Agronomist"), q("credits_pending"), cat).denial.code == "no_access"

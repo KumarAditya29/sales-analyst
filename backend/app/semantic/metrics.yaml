@@ -352,6 +352,38 @@ metrics:
       - "A balance at a month end, not a flow."
       - "Where a distributor is disputing, there is usually a credit note pending on our side: see pending credits."
 
+  - id: credits_pending
+    name: Pending credit notes
+    owner: Proposed (Finance policy, doc 04)
+    source_id: null
+    official: false
+    definition: "Scheme and rebate credit notes that have accrued but not yet been issued to the distributor (status Accrued) at the extract date, how long each has waited since accrual, and how many are past the 30-day issue policy (doc 04: the credit note must be issued within 30 days of accrual)."
+    formula: "COUNT, SUM(amount_local), MAX(extract date - accrual_date), COUNT WHERE age > 30 days; over schemes_and_credits WHERE status = 'Accrued'"
+    date_basis: "accrual_date; age counted to the end of the asked period (the extract date)"
+    currency_rule: "Local currency per distributor, with a USD figure at the monthly average rate of the accrual month for comparison."
+    pair_with: null
+    synonyms: [pending credits, pending credit notes, credit notes owed, unissued credits, late credit notes, credits not yet issued, accrued credits, outstanding credit notes]
+    ctes: [sc_usd]
+    amounts: true
+    current_only: true
+    point_in_time: true
+    dims: [region, sub_region, territory, distributor, currency, credit, scheme]
+    always_group_by: [currency]
+    fact_sql: |
+      select accrual_date d, region, sub_region, terr, distributor_id, currency, credit_id, scheme_name scheme,
+             amount_local, usd usd_amt, (date '{end}' - accrual_date) age_days
+      from sc_usd
+      where status = 'Accrued'
+    measures:
+      - {name: pending_credits, expr: "count(*)", unit: count}
+      - {name: pending_local, expr: "sum(amount_local)", unit: local}
+      - {name: pending_usd, expr: "sum(usd_amt)", unit: usd, converted_for_comparison: true}
+      - {name: past_policy_credits, expr: "sum((age_days > 30)::int)", unit: count}
+      - {name: oldest_age_days, expr: "max(age_days)", unit: days}
+    caveats:
+      - "A state at the extract date: what was pending in an earlier month is not in the data, so only the current position can be asked."
+      - "Credits already issued, and cancelled ones, are not counted. Status is as loaded."
+
   # Retired. Listed so that a question about it gets an explanation, never a number. No SQL is ever compiled for it.
   - id: old_bot_sales_sum
     name: Sales (old bot)

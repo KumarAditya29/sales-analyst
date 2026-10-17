@@ -246,3 +246,30 @@ def test_a_balance_uses_one_month_end_and_never_adds_snapshots(con):
 def test_receivables_metrics_read_only_the_receivables_domain():
     for m in ("overdue", "receivables_outstanding", "disputed"):
         assert cat.domains(m) == {"receivables"} and cat.metrics[m].point_in_time
+
+
+def test_pending_credits_at_the_extract_date(con):  # findings H5: 111 pending (IN 97, BR 14), all past 30 days, oldest 180 days, about USD 1.9M
+    by = {r["currency"]: r for r in run(con, "credits_pending", *LATEST)}
+    assert set(by) == {"BRL", "INR"}
+    assert (by["INR"]["pending_credits"], by["BRL"]["pending_credits"]) == (97, 14)
+    assert (by["INR"]["past_policy_credits"], by["BRL"]["past_policy_credits"]) == (97, 14)       # every one is past the 30-day policy
+    assert (by["INR"]["oldest_age_days"], by["BRL"]["oldest_age_days"]) == (180, 179)
+    assert by["INR"]["pending_local"] / 1e6 == pytest.approx(134.1, abs=0.1) and by["BRL"]["pending_local"] / 1e6 == pytest.approx(2.26, abs=0.01)
+    assert by["INR"]["pending_usd"] / 1e6 == pytest.approx(1.53, abs=0.01) and by["BRL"]["pending_usd"] / 1e6 == pytest.approx(0.39, abs=0.01)
+    assert sum(r["pending_usd"] for r in by.values()) / 1e6 == pytest.approx(1.91, abs=0.01)
+
+
+def test_every_distributor_withholding_payment_has_a_late_credit_pending(con):  # findings H5: all 12
+    disputing = {r["distributor"] for r in run(con, "disputed", *LATEST, group_by=["distributor"]) if r["disputed_usd"] > 0}
+    late = {r["distributor"] for r in run(con, "credits_pending", *LATEST, group_by=["distributor"]) if r["past_policy_credits"] > 0}
+    assert len(disputing) == 12 and disputing <= late
+
+
+def test_pending_credits_can_be_listed_credit_by_credit(con):
+    rows = run(con, "credits_pending", *LATEST, group_by=["credit", "scheme"], filters={"region": ["BR"]})
+    assert len(rows) == 14 and all(r["pending_credits"] == 1 for r in rows) and all(r["currency"] == "BRL" for r in rows)
+    assert {r["scheme"] for r in rows}
+
+
+def test_pending_credits_age_counts_to_the_end_of_the_period(con):
+    assert run(con, "credits_pending", *LATEST)[0]["oldest_age_days"] in (179, 180)
