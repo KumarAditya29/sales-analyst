@@ -33,3 +33,4 @@ Not done:
 Plan: `~/.claude/plans/read-claude-md-notes-problem-md-notes-op-kind-frost.md` (approved 17 Oct 2026, order changed by Kumar).
 Venv: `.venv/` at repo root; run `cd backend && ../.venv/bin/pytest`.
 - [x] Step 1: skeleton (config, read-only db, /health, tests).
+- [x] Step 1b: live Gemini call OK with GEMINI_MODEL=gemini-3.8-flash (reply "pong").
