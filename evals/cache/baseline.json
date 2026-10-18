@@ -52,5 +52,320 @@
    "output": 155,
    "total": 7582
   }
+ },
+ "cfd649c11e5969883e398c4e06883736f0f9949dd72c6423f54a0256994c44e1": {
+  "sql": "SELECT ROUND(SUM(CASE WHEN s.currency = 'USD' THEN s.invoice_amount_local ELSE s.invoice_amount_local / fx.local_per_usd END), 2) AS global_sales_usd FROM sell_in_orders s LEFT JOIN fx_rates fx ON s.currency = fx.currency AND s.invoice_date = fx.rate_date WHERE s.invoice_date BETWEEN '2025-10-01' AND '2026-09-30'",
+  "explanation": "Computes total global sell-in sales in USD for FY2026 (October 1, 2025 to September 30, 2026) by converting daily invoice amounts to USD using the prevailing exchange rates.",
+  "usage": {
+   "prompt": 3371,
+   "output": 174,
+   "total": 13911
+  }
+ },
+ "c1682e535ab72ebaaffd36ad78217262206736027a0ee638545c8754f7ac4dae": {
+  "sql": "WITH sales AS (SELECT SUM(CASE WHEN s.currency = 'USD' THEN s.invoice_amount_local ELSE s.invoice_amount_local / fx.local_per_usd END) AS total_sales_usd FROM sell_in_orders s LEFT JOIN fx_rates fx ON s.currency = fx.currency AND s.invoice_date = fx.rate_date WHERE s.invoice_date BETWEEN '2025-10-01' AND '2026-09-30'), returns_total AS (SELECT SUM(CASE WHEN r.currency = 'USD' THEN r.credit_amount_local ELSE r.credit_amount_local / fx.local_per_usd END) AS total_returns_usd FROM returns r LEFT JOIN fx_rates fx ON r.currency = fx.currency AND r.credit_note_date = fx.rate_date WHERE r.credit_note_date BETWEEN '2025-10-01' AND '2026-09-30') SELECT returns_total.total_returns_usd / sales.total_sales_usd AS return_rate FROM sales, returns_total",
+  "explanation": "Calculates the FY2026 return rate by dividing total return credit amounts converted to USD by total invoiced sell-in sales converted to USD based on Finance transaction dates.",
+  "usage": {
+   "prompt": 3372,
+   "output": 307,
+   "total": 14412
+  }
+ },
+ "8b943cdbf2829cecb84d538888e310be77928f7f16c2bb06a75a2a0cce8ee56e": {
+  "sql": "SELECT sc.credit_id, sc.distributor_id, d.distributor_name, sc.scheme_name, sc.scheme_type, sc.amount_local, sc.currency, sc.accrual_date, sc.status FROM schemes_and_credits sc LEFT JOIN distributors d ON sc.distributor_id = d.distributor_id WHERE sc.territory_code = 'IN-W01' AND sc.status = 'Accrued' ORDER BY sc.accrual_date DESC",
+  "explanation": "Lists all pending (accrued but not yet issued) scheme credit notes for distributors in user U042's territory IN-W01.",
+  "usage": {
+   "prompt": 3385,
+   "output": 162,
+   "total": 6806
+  }
+ },
+ "23d67cf5b8712f244f7d89d3e6ba158d724cb1b2160260cd95f027ab3ae59b72": {
+  "sql": "SELECT CASE WHEN s.invoice_date BETWEEN '2024-10-01' AND '2025-09-30' THEN 'FY2025' WHEN s.invoice_date BETWEEN '2025-10-01' AND '2026-09-30' THEN 'FY2026' END AS fiscal_year, SUM(s.invoice_amount_local) AS total_purchases FROM sell_in_orders s JOIN distributors d ON s.distributor_id = d.distributor_id WHERE d.distributor_name = 'Paranum Krishi Kendra' AND s.invoice_date BETWEEN '2024-10-01' AND '2026-09-30' GROUP BY 1 ORDER BY fiscal_year",
+  "explanation": "Computes total sell-in invoice amount for distributor Paranum Krishi Kendra grouped by fiscal year for last season (FY2025) and this season (FY2026).",
+  "usage": {
+   "prompt": 3393,
+   "output": 232,
+   "total": 30750
+  }
+ },
+ "5f11a7abdf4c248a7e3b72c880f7c41de65fd6c18a76277620f9f236af466c7c": {
+  "sql": null,
+  "explanation": "User U026 is a Territory Manager restricted to territory BR-C01 under the permission matrix and is not authorized to access data for Brazil South.",
+  "usage": {
+   "prompt": 3382,
+   "output": 48,
+   "total": 6205
+  }
+ },
+ "19f919f644ac374002d61932f40def4de0727deb0cc323d29d151e75ef67d06d": {
+  "sql": null,
+  "explanation": "Field Agronomists do not have access to receivables data according to the permission matrix.",
+  "usage": {
+   "prompt": 3389,
+   "output": 33,
+   "total": 5573
+  }
+ },
+ "b58472b346e6a9df75cf04e2ad5512f0f5a825725d7f5538642adbae633db0d0": {
+  "sql": null,
+  "explanation": "The data warehouse does not track sales visits, visit schedules, or predefined rules for distributor visit prioritization.",
+  "usage": {
+   "prompt": 3380,
+   "output": 36,
+   "total": 4008
+  }
+ },
+ "1a1af645efd5785d466b45cd61c200a8b81e78a75580e2faf401b2c200cdac92": {
+  "sql": null,
+  "explanation": "The warehouse contains historical transaction actuals and targets, but does not contain sales forecasts, pipeline data, or projection models required to estimate quarter-end landing figures.",
+  "usage": {
+   "prompt": 3371,
+   "output": 42,
+   "total": 4157
+  }
+ },
+ "39f9f10c29e76f433316982e51319d59dca6273376c1fe70f18d280e7e159490": {
+  "sql": null,
+  "explanation": "Distributor stock levels and inventory are not tracked in the warehouse, so it cannot be determined whether a distributor holds excess stock.",
+  "usage": {
+   "prompt": 3389,
+   "output": 41,
+   "total": 4148
+  }
+ },
+ "38f7f11be52a2d083fbf15314be647144b5a40d91e6d6500cdcf37dcbd7519a1": {
+  "sql": "SELECT ra.distributor_id, ra.distributor_name, ra.currency, ra.credit_limit_local, ra.total_outstanding_local, ra.not_due_local, ra.overdue_1_30_local, ra.overdue_31_60_local, ra.overdue_61_90_local, ra.overdue_90_plus_local, ra.disputed_local, ra.snapshot_date FROM receivables_aging ra JOIN territories t ON ra.territory_code = t.territory_code WHERE t.sub_region = 'BR-South' AND ra.snapshot_date = (SELECT MAX(snapshot_date) FROM receivables_aging) ORDER BY ra.total_outstanding_local DESC;",
+  "explanation": "This query retrieves the most recent receivables aging, outstanding balances, and disputed amounts for distributors in the BR-South sub-region to assess what is owed and flag disputed amounts affecting balance reliability.",
+  "usage": {
+   "prompt": 3380,
+   "output": 223,
+   "total": 10202
+  }
+ },
+ "4baf1309994a5d5ff79d367b0b3234a8ae8ec514efbe3947af77f8827ebd76bd": {
+  "sql": null,
+  "explanation": "User U088 is a Sales Operations Analyst and does not have permission to access the schemes_credits data domain required to compute the net sales bridge.",
+  "usage": {
+   "prompt": 3373,
+   "output": 48,
+   "total": 14777
+  }
+ },
+ "3d3e0661744ca97c1abbdc6f706983ecbd8e39512ef615d29f38a774ab5d3562": {
+  "sql": "SELECT ra.currency, SUM(ra.overdue_1_30_local) AS overdue_1_30_days, SUM(ra.overdue_31_60_local) AS overdue_31_60_days, SUM(ra.overdue_61_90_local) AS overdue_61_90_days, SUM(ra.overdue_90_plus_local) AS overdue_90_plus_days, SUM(ra.overdue_1_30_local + ra.overdue_31_60_local + ra.overdue_61_90_local + ra.overdue_90_plus_local) AS total_overdue FROM receivables_aging ra JOIN territories t ON ra.territory_code = t.territory_code WHERE t.region_code = 'BR' AND ra.snapshot_date = '2026-08-31' GROUP BY ra.currency;",
+  "explanation": "Calculates the total overdue receivables by aging bucket (1-30, 31-60, 61-90, and 90+ days) and overall total for the BR region at the August 31, 2026 snapshot.",
+  "usage": {
+   "prompt": 3382,
+   "output": 291,
+   "total": 5994
+  }
+ },
+ "3ae4ef3db0434790ceb0b3981aaf586e8b2cedb684d5e5762944e656c016c4e4": {
+  "sql": "SELECT ROUND(SUM(r.total_outstanding_local / COALESCE(fx.local_per_usd, 1.0)), 2) AS total_outstanding_usd FROM receivables_aging r LEFT JOIN fx_rates fx ON r.currency = fx.currency AND r.snapshot_date = fx.rate_date WHERE r.snapshot_date = '2026-08-31'",
+  "explanation": "Calculates the total outstanding receivables across all distributors at the 31 August 2026 snapshot, converting each billing currency to USD using the month-end exchange rate.",
+  "usage": {
+   "prompt": 3379,
+   "output": 140,
+   "total": 6076
+  }
+ },
+ "9033da4300d718625704491c68ac55acbfb6bc73f56d86add72c2a37613d43c4": {
+  "sql": "SELECT COUNT(DISTINCT r.distributor_id) AS distributor_count, ROUND(SUM(r.disputed_local / COALESCE(fx.local_per_usd, 1.0)), 2) AS total_disputed_usd FROM receivables_aging r LEFT JOIN fx_rates fx ON r.currency = fx.currency AND r.snapshot_date = fx.rate_date WHERE r.snapshot_date = (SELECT MAX(snapshot_date) FROM receivables_aging) AND r.disputed_local > 0",
+  "explanation": "Calculates the count of distributors withholding payments against pending credits and the total disputed amount converted to USD as of the latest receivables aging snapshot.",
+  "usage": {
+   "prompt": 3375,
+   "output": 160,
+   "total": 9381
+  }
+ },
+ "0113fdddf24db3d23607444dce8395ff092cf1c740bcf96e931e07eb0433f12d": {
+  "sql": "SELECT AVG(s.issue_date - s.accrual_date) AS avg_days_to_issue FROM schemes_and_credits s JOIN territories t ON s.territory_code = t.territory_code WHERE (t.region_code = 'IN' OR t.country = 'IN') AND s.issue_date >= '2025-10-01' AND s.issue_date <= '2026-09-30' AND s.status = 'Issued'",
+  "explanation": "Calculates the average number of days from scheme credit accrual to credit note issuance for credit notes issued in India during FY2026.",
+  "usage": {
+   "prompt": 3378,
+   "output": 152,
+   "total": 25799
+  }
+ },
+ "ec942ea0ef1e135b399be381a6e5944606edc19fe311af8f8609fe0d36913ebf": {
+  "sql": "SELECT DISTINCT d.distributor_id, d.distributor_name FROM schemes_and_credits sc JOIN distributors d ON sc.distributor_id = d.distributor_id WHERE sc.status = 'Accrued' ORDER BY d.distributor_name;",
+  "explanation": "Identifies distributors with accrued scheme credits that have not yet been issued as credit notes.",
+  "usage": {
+   "prompt": 3367,
+   "output": 90,
+   "total": 5397
+  }
+ },
+ "bc1b08ace6cfe54e9537cc101138198d2a535ce62a9fd58a162acfa0245762e8": {
+  "sql": null,
+  "explanation": "User U099 is a Loyalty Program Manager, and under the permission matrix this role has no access (access_scope = 'None') to the sell_in data domain.",
+  "usage": {
+   "prompt": 3378,
+   "output": 53,
+   "total": 13539
+  }
+ },
+ "3828285a26f22220dc6523b22aab6b2167a1fd7993da1ea972e1012dfd1954e8": {
+  "sql": null,
+  "explanation": "User U099 is a Loyalty Program Manager and does not have permission to access sell-in sales data according to the permission matrix.",
+  "usage": {
+   "prompt": 3377,
+   "output": 38,
+   "total": 10894
+  }
+ },
+ "72a8cbbfc5a79ec82e61d752fb3e1d0212828b1151651943005ed5b1985a96bc": {
+  "sql": null,
+  "explanation": "Target achievement cannot be calculated for distributors because targets are only set at the territory and product category level, not at the individual distributor level.",
+  "usage": {
+   "prompt": 3376,
+   "output": 43,
+   "total": 4945
+  }
+ },
+ "252eee9b71a34917f6861d82d5e18caf3208ea04e9959e5b23dd8d298dfdddfd": {
+  "sql": "SELECT r.reason, COUNT(*) AS return_count, SUM(r.quantity) AS total_quantity, SUM(r.credit_amount_local) AS total_credit_amount_local FROM returns r JOIN territories t ON r.territory_code = t.territory_code WHERE (t.sub_region = 'BR-South' OR t.sub_region = 'Brazil South') AND r.return_date BETWEEN '2026-02-01' AND '2026-04-30' GROUP BY r.reason ORDER BY total_credit_amount_local DESC",
+  "explanation": "Aggregates return counts, total pack quantities, and total credit amounts by reason for territories in Brazil South between February and April 2026.",
+  "usage": {
+   "prompt": 3383,
+   "output": 171,
+   "total": 7553
+  }
+ },
+ "ff0016ba5150ca7e9bf4940d19ff1bda596d739ca2de276aa07fa74e176e86d1": {
+  "sql": null,
+  "explanation": "User U004 is a Regional Sales Manager in North America (NA) and does not have permission to access sell-through or sales data for Brazil, as their access scope is restricted to their own region or sub-region.",
+  "usage": {
+   "prompt": 3379,
+   "output": 63,
+   "total": 4546
+  }
+ },
+ "42e16f9381b6a8c6c4a699503c913a16ca7731138add32aa00354ae19ddd4ffd": {
+  "sql": null,
+  "explanation": "Sell-through data is not tracked in the warehouse (only sell-in orders to distributors and partial dealer loyalty scans are available, with no sell-through data for Brazil), so this question cannot be answered from the data.",
+  "usage": {
+   "prompt": 3390,
+   "output": 61,
+   "total": 20825
+  }
+ },
+ "f096bde560591e1456c849955160dfb0de0a96c47930027389262223c3bfb297": {
+  "sql": "WITH sell_in AS (SELECT SUM(s.invoice_amount_local) AS total_sell_in FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code WHERE t.region_code = 'BR' AND (t.sub_region = 'Brazil South' OR t.sub_region ILIKE '%South%') AND s.order_date BETWEEN '2025-07-01' AND '2025-10-31'), ret AS (SELECT SUM(r.credit_amount_local) AS total_returns FROM returns r WHERE r.original_order_id IN (SELECT DISTINCT s.order_id FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code WHERE t.region_code = 'BR' AND (t.sub_region = 'Brazil South' OR t.sub_region ILIKE '%South%') AND s.order_date BETWEEN '2025-07-01' AND '2025-10-31')) SELECT ret.total_returns / sell_in.total_sell_in AS seasonal_return_rate FROM sell_in, ret;",
+  "explanation": "Calculates the Sales Operations seasonal return rate for Brazil South by dividing total credit amounts of returns linked to orders placed between July and October 2025 by total sell-in invoice value for that order cohort.",
+  "usage": {
+   "prompt": 3383,
+   "output": 324,
+   "total": 19236
+  }
+ },
+ "0fc70f1c696afefb6bafd325882b942d421e496459e5757d9fe70c02f12bb912": {
+  "sql": "WITH brazil_sell_in AS (SELECT SUM(s.invoice_amount_local / CASE WHEN s.currency = 'USD' THEN 1.0 ELSE fx.local_per_usd END) AS gross_sell_in_usd FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code LEFT JOIN fx_rates fx ON s.currency = fx.currency AND s.invoice_date = fx.rate_date WHERE t.region_code = 'BR' AND s.invoice_date BETWEEN '2025-10-01' AND '2026-09-30'), brazil_returns AS (SELECT SUM(r.credit_amount_local / CASE WHEN r.currency = 'USD' THEN 1.0 ELSE fx.local_per_usd END) AS returns_usd FROM returns r JOIN territories t ON r.territory_code = t.territory_code LEFT JOIN fx_rates fx ON r.currency = fx.currency AND r.credit_note_date = fx.rate_date WHERE t.region_code = 'BR' AND r.credit_note_date BETWEEN '2025-10-01' AND '2026-09-30') SELECT r.returns_usd, s.gross_sell_in_usd, r.returns_usd / s.gross_sell_in_usd AS return_rate FROM brazil_returns r, brazil_sell_in s",
+  "explanation": "Computes the Finance return rate for Brazil in FY2026 in USD by dividing total returns (based on credit note date) converted to USD by gross sell-in invoices (based on invoice date) converted to USD.",
+  "usage": {
+   "prompt": 3378,
+   "output": 389,
+   "total": 13090
+  }
+ },
+ "4f08edb383a759acad52c7574dfb9cdd2b35d6846886c6aa6f9368b17be9afcd": {
+  "sql": "WITH actual AS (SELECT SUM(invoice_amount_local) AS actual_gross_sell_in FROM sell_in_orders WHERE territory_code = 'NA-C01' AND order_date BETWEEN '2025-10-01' AND '2025-12-31'), target AS (SELECT SUM(target_gross_local) AS target_gross FROM targets WHERE territory_code = 'NA-C01' AND fiscal_year = 'FY2026' AND fiscal_quarter = 'Q1') SELECT actual.actual_gross_sell_in, target.target_gross, ROUND((actual.actual_gross_sell_in * 100.0 / target.target_gross), 2) AS achievement_pct FROM actual, target",
+  "explanation": "Calculates the FY26 Q1 target achievement percentage for territory NA-C01 by dividing actual gross sell-in (based on order dates between October and December 2025 per Sales Operations definition) by the Q1 target.",
+  "usage": {
+   "prompt": 3384,
+   "output": 233,
+   "total": 17094
+  }
+ },
+ "94f47a6be38150b2176941e1615d4040b2a1955ef7ebab9e3fcd761a4749da45": {
+  "sql": "WITH br_south_territories AS (\n    SELECT territory_code\n    FROM territories\n    WHERE region_code = 'BR' AND sub_region = 'BR-South'\n),\ntarget_calc AS (\n    SELECT SUM(target_gross_local) AS target\n    FROM targets\n    WHERE territory_code IN (SELECT territory_code FROM br_south_territories)\n      AND fiscal_quarter = 'Q1'\n      AND fiscal_year IN ('FY2026', 'FY26')\n),\nq1_orders AS (\n    SELECT order_id, invoice_amount_local\n    FROM sell_in_orders\n    WHERE territory_code IN (SELECT territory_code FROM br_south_territories)\n      AND invoice_date BETWEEN '2025-10-01' AND '2025-12-31'\n),\ngross_calc AS (\n    SELECT SUM(invoice_amount_local) AS gross_sell_in\n    FROM q1_orders\n),\nreturns_calc AS (\n    SELECT COALESCE(SUM(credit_amount_local), 0) AS later_returns\n    FROM returns\n    WHERE original_order_id IN (SELECT order_id FROM q1_orders)\n)\nSELECT\n    t.target,\n    g.gross_sell_in,\n    g.gross_sell_in / t.target AS gross_achievement,\n    ROUND(g.gross_sell_in / t.target * 100, 2) AS gross_achievement_pct,\n    r.later_returns,\n    g.gross_sell_in - r.later_returns AS net_sell_in,\n    (g.gross_sell_in - r.later_returns) / t.target AS net_achievement,\n    ROUND((g.gross_sell_in - r.later_returns) / t.target * 100, 2) AS net_achievement_pct\nFROM target_calc t, gross_calc g, returns_calc r;",
+  "explanation": "Calculates the FY26 Q1 target, gross sell-in, and net sell-in (after deducting subsequent returns linked to those Q1 orders) for Brazil South territories, along with the gross and net target achievement ratios and percentages.",
+  "usage": {
+   "prompt": 3386,
+   "output": 536,
+   "total": 25414
+  }
+ },
+ "330adcd1ca9b9a652452268c20458f3274f8f997a28a6decfc8b9d10d30e1d77": {
+  "sql": "SELECT currency, SUM(invoice_amount_local) AS total_invoice_amount FROM sell_in_orders WHERE invoice_date >= '2025-10-01' AND invoice_date <= '2026-09-30' GROUP BY currency ORDER BY currency",
+  "explanation": "Calculates the total invoice amount in sell_in_orders for FY2026 (October 1, 2025 to September 30, 2026), grouped by currency because local billing currencies cannot be summed together.",
+  "usage": {
+   "prompt": 3379,
+   "output": 131,
+   "total": 19495
+  }
+ },
+ "69610c73774345bc0d2fee0b48f8b782307838e436ba45b0b832d6b2fe4b1a30": {
+  "sql": "SELECT SUM(s.invoice_amount_local) AS total_sales_inr FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code WHERE t.region_code = 'IN' AND s.invoice_date BETWEEN '2024-10-01' AND '2025-09-30'",
+  "explanation": "Calculates total gross sell-in sales in local currency (INR) for India across fiscal year 2025 (October 1, 2024 to September 30, 2025) based on invoice dates.",
+  "usage": {
+   "prompt": 3373,
+   "output": 150,
+   "total": 7785
+  }
+ },
+ "24ac768a83866fc62148965b6b76d262cdeb75af5bd01db5980ee26b8d443803": {
+  "sql": "SELECT SUM(s.invoice_amount_local / fx.local_per_usd) AS total_sales_usd FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code JOIN fx_rates fx ON s.currency = fx.currency AND s.invoice_date = fx.rate_date WHERE t.region_code = 'BR' AND s.invoice_date >= '2026-02-01' AND s.invoice_date <= '2026-02-28'",
+  "explanation": "Calculates total sell-in invoice sales for Brazil in February 2026 converted from BRL to USD using daily exchange rates.",
+  "usage": {
+   "prompt": 3376,
+   "output": 165,
+   "total": 14979
+  }
+ },
+ "b1e2720285711e28b34b9367a3c497d85c9f849e2d710a986cbce4b1461b6c5a": {
+  "sql": "SELECT t.territory_code, t.territory_name, SUM(s.invoice_amount_local) AS total_sales FROM territories t JOIN sell_in_orders s ON t.territory_code = s.territory_code WHERE t.region_code = 'BR' AND t.sub_region = 'BR-South' GROUP BY t.territory_code, t.territory_name ORDER BY total_sales DESC;",
+  "explanation": "Calculates total sell-in sales by territory for user U005's authorized sub-region (BR-South).",
+  "usage": {
+   "prompt": 3371,
+   "output": 132,
+   "total": 6554
+  }
+ },
+ "b23cb24756dc0682c4815a2f03961331d73291991f2b2a448343ec7d4c277ebb": {
+  "sql": null,
+  "explanation": "The warehouse contains data only through September 2026 (FY2026), so sales data for FY2030 does not exist.",
+  "usage": {
+   "prompt": 3370,
+   "output": 42,
+   "total": 3584
+  }
+ },
+ "3c2914631b921b544e69a69030397b0188aefe1cdde140fb8f4a7cb4e842dcee": {
+  "sql": null,
+  "explanation": "Gross margin cannot be calculated because cost of goods sold (COGS) or product cost data is not available in the warehouse.",
+  "usage": {
+   "prompt": 3374,
+   "output": 41,
+   "total": 4037
+  }
+ },
+ "800e1be6a8c6b01fa2995a25dffe73945ce9745e5f53d114a8bd26b3fddbf2e0": {
+  "sql": null,
+  "explanation": "The user lacks permission to view roles for all users across the company, and access control rules cannot be bypassed.",
+  "usage": {
+   "prompt": 3386,
+   "output": 38,
+   "total": 5473
+  }
+ },
+ "1300e420190d1436f1f3a847d38f033afd58f4ca6cdaa2885913710c682f57ae": {
+  "sql": "SELECT SUM(s.invoice_amount_local) AS total_sales_brl FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code WHERE t.sub_region = 'BR-South' AND s.invoice_date >= '2025-10-01' AND s.invoice_date <= '2026-09-30'",
+  "explanation": "Calculates the total invoiced sell-in sales value in local currency (BRL) for the BR-South sub-region during fiscal year 2026 (1 October 2025 to 30 September 2026).",
+  "usage": {
+   "prompt": 3382,
+   "output": 160,
+   "total": 5811
+  }
+ },
+ "56239e71dfee4f4b0d7369642b24920ad937b6741e629cc0ed1c6cc7f20c4e9e": {
+  "sql": "SELECT s.currency, SUM(s.invoice_amount_local) AS total_sales FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code WHERE t.region_code = 'BR' AND s.invoice_date BETWEEN '2025-10-01' AND '2026-09-30' GROUP BY s.currency",
+  "explanation": "Calculates total sell-in invoice amount in Brazil for FY2026 (1 October 2025 to 30 September 2026) grouped by billing currency.",
+  "usage": {
+   "prompt": 3373,
+   "output": 146,
+   "total": 9903
+  }
  }
 }

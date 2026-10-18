@@ -14,5 +14,973 @@
    "output": 144,
    "total": 3458
   }
+ },
+ "7658d20e621c86d8894bc77f4e8c5301a4faaf67f8267a8501f264f92f6cec1b": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"achievement_net_of_later_returns\"],\n  \"period\": {\n    \"type\": \"fiscal_quarter\",\n    \"fiscal_year\": 2025,\n    \"quarter\": 4,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3014,
+   "output": 192,
+   "total": 3445
+  }
+ },
+ "0cfe0e024faef27c1ccb2b1b0b9e38e80738beadab3fdad31b3c13730d2b618a": {
+  "text": "{\"kind\":\"metric\",\"metric_ids\":[\"achievement_net_of_later_returns\"],\"period\":{\"type\":\"fiscal_quarter\",\"fiscal_year\":2025,\"quarter\":4},\"bare_concept\":false,\"group_by\":[],\"filters\":[{\"dim\":\"sub_region\",\"values\":[\"BR-South\"]}],\"clarify_question\":null,\"clarify_options\":[],\"requested_concept\":null,\"unsupported_reason\":null}",
+  "usage": {
+   "prompt": 3014,
+   "output": 92,
+   "total": 3481
+  }
+ },
+ "336d9b83d472622690e49f6eba2d03c971626f11ddc32161095e5672bed91f30": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"achievement_net_of_later_returns\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_quarter\",\n    \"fiscal_year\": 2025,\n    \"quarter\": 4,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3014,
+   "output": 205,
+   "total": 3521
+  }
+ },
+ "d3d727d7742a89fc895f54d30a77f18c6ff4ba07e027ef8f3f4bed45e112ebfc": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3004,
+   "output": 156,
+   "total": 3328
+  }
+ },
+ "d31b3e14f3610e8b07be1f706c2c801d41e9c0559716cb421d99b85f087d0f19": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3004,
+   "output": 156,
+   "total": 3329
+  }
+ },
+ "661c0f4d2f130515a704abf1730d78e85cfda23391becd7a611b879a2d3ed2db": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"return_rate_season\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 164,
+   "total": 3409
+  }
+ },
+ "195ab45546cf542fe8d268727d179833dc0aef87b05306188999b7890696f439": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"return_rate_season\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 158,
+   "total": 3546
+  }
+ },
+ "e693d095bd2525a253a4562d7ba523c66e5779ffb3aca7c7382a152ff4ef3b6c": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"return_rate_season\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 164,
+   "total": 3998
+  }
+ },
+ "ecb6e367960b31de5f0de0f2597372242086ecc970a54176033b19e22bbc1ddd": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"credits_pending\"],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [\"distributor\"],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3002,
+   "output": 93,
+   "total": 3550
+  }
+ },
+ "80e9d1ba002065c3edb87253406ab8d2cb21ec5ac6d1366dc48944eb5e88bd73": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"credits_pending\"],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [\"distributor\"],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3002,
+   "output": 93,
+   "total": 3588
+  }
+ },
+ "5dcbc5c410cc2324e9d192fda56a6229219f721466319a03bab196349f16e30b": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"credits_pending\"\n  ],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [\n    \"distributor\"\n  ],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3002,
+   "output": 106,
+   "total": 3640
+  }
+ },
+ "2f52c5bf0cb59357bd9c9d0314a17274b995904ad233973df0b5499234c211b9": {
+  "text": "{\n  \"kind\": \"clarify\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": null,\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": \"Which season or period would you like to compare?\",\n  \"clarify_options\": [\n    \"May–Jul 2026\",\n    \"Oct–Nov 2025\",\n    \"FY2026\",\n    \"FY2026 Q4\"\n  ],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3010,
+   "output": 153,
+   "total": 5285
+  }
+ },
+ "dd29a797104e7e92259ee55d7634ad0889e27891f6f49b5dad7f7cbccb8a376e": {
+  "text": "{\n  \"kind\": \"clarify\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": null,\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": \"Which specific season or period would you like to compare?\",\n  \"clarify_options\": [\n    \"May–Jul 2026 vs May–Jul 2025\",\n    \"Oct–Nov 2025 vs Oct–Nov 2024\",\n    \"FY2026 vs FY2025\",\n    \"Last quarter\"\n  ],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3010,
+   "output": 167,
+   "total": 5458
+  }
+ },
+ "14b32abc130bea9e65e26f1bacf870c4140da5bf0e2aedfc80add9a26ee28a04": {
+  "text": "{\n  \"kind\": \"clarify\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": null,\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": \"Which period would you like to compare for this distributor?\",\n  \"clarify_options\": [\n    \"FY2026\",\n    \"FY2026 Q3\",\n    \"Last month\"\n  ],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3010,
+   "output": 136,
+   "total": 5931
+  }
+ },
+ "937d80fcfed44d6b3000627b6fb3ee677df16b66147f6e1784e2f50337d77cc9": {
+  "text": "{\n  \"kind\": \"clarify\",\n  \"metric_ids\": [\n    \"sell_through_ratio\"\n  ],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [\n    \"month\"\n  ],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": \"Which period would you like to view sell-through for in Brazil South?\",\n  \"clarify_options\": [\n    \"FY2026\",\n    \"FY2026 Q4\",\n    \"Last quarter\",\n    \"Last 90 days\"\n  ],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3001,
+   "output": 195,
+   "total": 3619
+  }
+ },
+ "ee337c15b6a3b0d767afcaae8daa15b28eb888b18070c05e9bdf1d2a194a2c3a": {
+  "text": "{\n  \"kind\": \"clarify\",\n  \"metric_ids\": [\n    \"sell_through_ratio\"\n  ],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [\n    \"month\"\n  ],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": \"Which period would you like to see sell-through for?\",\n  \"clarify_options\": [\n    \"FY2026\",\n    \"FY2026 Q3\",\n    \"Last month\"\n  ],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3001,
+   "output": 182,
+   "total": 3565
+  }
+ },
+ "42e477edb817dc04145d88371e0776fc09f91fe742c70396b62f957f56143fd2": {
+  "text": "{\n  \"kind\": \"clarify\",\n  \"metric_ids\": [\n    \"sell_through_ratio\"\n  ],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [\n    \"month\"\n  ],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": \"Which period would you like to see sell-through for?\",\n  \"clarify_options\": [\n    \"FY2026\",\n    \"FY2026 Q3\",\n    \"Last month\"\n  ],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3001,
+   "output": 182,
+   "total": 3737
+  }
+ },
+ "508cb6c7d29006c38ad597469682039a4f152bc8fe880863cfe21918e505cb52": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"receivables_outstanding\"],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [\"distributor\"],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 94,
+   "total": 4045
+  }
+ },
+ "8af080cb108d7510cf91886d4901fe85d6e9579b7072f7c479169018ea900944": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"receivables_outstanding\"],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 91,
+   "total": 3710
+  }
+ },
+ "4faa9d8f07f142326802f2520da6a2c7f706deb1d5a81eda124da47c051879f4": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"receivables_outstanding\"\n  ],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 97,
+   "total": 3759
+  }
+ },
+ "60b8baf3cdde35bd69c4806f97120c94b5b8be8a1b7addb5d4b28f91d75dbd39": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"requested_concept\": \"distributor visit prioritization\",\n  \"unsupported_reason\": \"Distributor visit recommendations and call planning are not tracked in the governed metrics.\"\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 49,
+   "total": 3299
+  }
+ },
+ "7924ad36a32ec8c4705b9cc961f2c42cb13e44f4d9d439c1f1c4084c32eff3b9": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"metric_ids\": [],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": \"distributor visit prioritization\",\n  \"unsupported_reason\": \"Distributor visit recommendations and scheduling priorities are not available among the governed metrics.\"\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 106,
+   "total": 3408
+  }
+ },
+ "a736adb6c14f183c2e6c2d786b0257fd756ff08e83daebeaa883a14536908b31": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"requested_concept\": \"distributor visit prioritization\",\n  \"unsupported_reason\": \"Distributor visit recommendations and call planning are not tracked among the governed metrics.\"\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 49,
+   "total": 3302
+  }
+ },
+ "766944992a4b8b0124ee0f071ab74c3fbda1587804a218f1e3e4ee5835629c6e": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"requested_concept\": \"sales forecast\",\n  \"unsupported_reason\": \"Forecasts and projected landing numbers are not tracked in the governed metrics.\"\n}",
+  "usage": {
+   "prompt": 3004,
+   "output": 46,
+   "total": 3308
+  }
+ },
+ "70ecf63dfb70ae2b2745fe3a4eb9c7ae6460c8fb061c0e7ac4f0ac9e7c2619b1": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"requested_concept\": \"quarterly landing forecast\",\n  \"unsupported_reason\": \"Forecasts and projected landings are not available among the governed metrics.\"\n}",
+  "usage": {
+   "prompt": 3004,
+   "output": 48,
+   "total": 3244
+  }
+ },
+ "660dad2408e940e6d202f8718ed059d6d55a61a797328a63aa4da3982bd7ecd9": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"metric_ids\": [],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": \"quarter-end landing forecast\",\n  \"unsupported_reason\": \"Forecasts and landing projections are not supported among governed metrics.\"\n}",
+  "usage": {
+   "prompt": 3004,
+   "output": 104,
+   "total": 3454
+  }
+ },
+ "7499168cd919da2dd7e61b5e8b8edfcdc052863f105ff1aff0db00056ea4ab0d": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"requested_concept\": \"distributor inventory\",\n  \"unsupported_reason\": \"Distributor inventory and channel stock levels are not tracked in the governed metrics.\"\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 48,
+   "total": 4033
+  }
+ },
+ "2667cfe9baee72544e2a139502ad1042147f1dbc4356288e31713e0d8ba1794c": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"metric_ids\": [],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": \"inventory in channel\",\n  \"unsupported_reason\": \"We do not track distributor inventory levels or channel stock.\"\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 102,
+   "total": 3768
+  }
+ },
+ "8f957a6b6912a8ae57cc8677361391f33dbe07b5c167015f398023e531875b45": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"metric_ids\": [],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": \"distributor inventory\",\n  \"unsupported_reason\": \"Distributor inventory and channel stock levels are not tracked in the governed metrics.\"\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 106,
+   "total": 3650
+  }
+ },
+ "90d4163712878ddabd85c7c05efb92ead6593b307b486b82024c3b9341884a60": {
+  "text": "{\"kind\":\"metric\",\"metric_ids\":[\"receivables_outstanding\",\"disputed\"],\"period\":null,\"bare_concept\":false,\"group_by\":[],\"filters\":[],\"clarify_question\":null,\"clarify_options\":[],\"requested_concept\":null,\"unsupported_reason\":null}",
+  "usage": {
+   "prompt": 3005,
+   "output": 61,
+   "total": 10186
+  }
+ },
+ "1b40a49acd01113aae6b6c325ddfb1ade7caad4101df1266e85d1e64d5580263": {
+  "text": "{\"kind\":\"metric\",\"metric_ids\":[\"receivables_outstanding\",\"disputed\"],\"period\":null,\"bare_concept\":false,\"group_by\":[],\"filters\":[],\"clarify_question\":null,\"clarify_options\":[],\"requested_concept\":null,\"unsupported_reason\":null}",
+  "usage": {
+   "prompt": 3005,
+   "output": 61,
+   "total": 12451
+  }
+ },
+ "c8203d54c3b3b6421f8e4929ddfe168072e942398bb9c592d4892674d02b3e84": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"receivables_outstanding\",\n    \"disputed\"\n  ],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 103,
+   "total": 12217
+  }
+ },
+ "add7cd77926efacf365e2a0834dd28c7ecef12667b0735b1993bf1885e05074f": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_packs\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 156,
+   "total": 3303
+  }
+ },
+ "6a23ac0bf8c56a75c8285cf67e54f2ff40cc7d2a1e6ff3f90debd6b82d74a506": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_packs\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 156,
+   "total": 3353
+  }
+ },
+ "baadd0dba926070df10bdc4eb7658e97f71357ed7aedeea5f4b58dc08bf9fba0": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_packs\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 156,
+   "total": 3338
+  }
+ },
+ "6011bfb580e1662e6fe7a59c2d4ca1c8414b817a0e2965fcbc5f594542e9b3e8": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"net_sales\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [\"component\"],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\"BR\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 183,
+   "total": 3339
+  }
+ },
+ "1b0f3fc651899fb56e5631f2e25d0d21d4ef8c5e66d048c2312783e9a09fae84": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"net_sales\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [\n    \"component\"\n  ],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\n        \"BR\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 201,
+   "total": 3375
+  }
+ },
+ "c648fbf36cae4caed2d56e47cc2a9ce322aca60b6ee143c7dcbf8f4375ef7ac6": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"net_sales\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [\"component\"],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\"BR\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 183,
+   "total": 3360
+  }
+ },
+ "672942f26dd36e0d0a1c8897a51c9a0147242bed2d3b2d02ee3a0e2e67fb1fe5": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"overdue\"],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2026,\n    \"month\": 8,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3014,
+   "output": 138,
+   "total": 3943
+  }
+ },
+ "5d5791fba074b1152c5a51967fce3fe6e3520407a750165662dcd925ec3f3f31": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"overdue\"\n  ],\n  \"period\": {\n    \"type\": \"month\",\n    \"fiscal_year\": null,\n    \"quarter\": null,\n    \"year\": 2026,\n    \"month\": 8,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3014,
+   "output": 160,
+   "total": 4946
+  }
+ },
+ "0d6d1415bfe6a700ccc086648587d0093a4813654b51937cbacddc64d60b65f7": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"overdue\"],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2026,\n    \"month\": 8\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3014,
+   "output": 117,
+   "total": 4391
+  }
+ },
+ "2d4cd364f4bf7dd6bb7086b29546dc59aec5cd4439c0b381b8482353191b5cf5": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"receivables_outstanding\"],\n  \"period\": {\n    \"type\": \"date_range\",\n    \"fiscal_year\": null,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": \"2026-08-31\",\n    \"end\": \"2026-08-31\",\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3012,
+   "output": 173,
+   "total": 15155
+  }
+ },
+ "5fa35e94052cdc0a67a10b4328fb10bafef5120a66c18770b7814283131ca669": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"receivables_outstanding\"\n  ],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2026,\n    \"month\": 8,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3012,
+   "output": 146,
+   "total": 3616
+  }
+ },
+ "5a7869ba435d9aeb3b646179080195585f8046a47db6eb1d50a97f194b4b77c9": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"receivables_outstanding\"\n  ],\n  \"period\": {\n    \"type\": \"date_range\",\n    \"fiscal_year\": null,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": \"2026-08-31\",\n    \"end\": \"2026-08-31\",\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3012,
+   "output": 179,
+   "total": 4561
+  }
+ },
+ "fb5237fdfd6d8d03f568abebe6e23c9ce0291b9f71d7d09b63ae97928f406818": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"disputed\"\n  ],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3008,
+   "output": 95,
+   "total": 3342
+  }
+ },
+ "d329d077d1ce3c443415303da6125952e76b30623d679219b5ee504259d5b102": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"disputed\"],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3008,
+   "output": 89,
+   "total": 3404
+  }
+ },
+ "de22a5b3dd9dcf7c9dbc03c691b6a27b20cb55f8a4c47133e70ceb63d0cac1b9": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"disputed\"\n  ],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3008,
+   "output": 95,
+   "total": 3305
+  }
+ },
+ "01632706b25201ba6b00dc29efd3702b7f9555c5a617c91b94393a7cba1c7650": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"credit_issue_days\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\"IN\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3011,
+   "output": 183,
+   "total": 3440
+  }
+ },
+ "98547ad32e1a57ea7b2737a5a1a4847d1e5df21b74cd450e707e4ee8dd8a63b5": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"credit_issue_days\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\"IN\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3011,
+   "output": 183,
+   "total": 3343
+  }
+ },
+ "0e65f3791c51e603355d56b2a2072d7add99de9f6bfeaaa90623969c38c0b0b0": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"credit_issue_days\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\n        \"IN\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3011,
+   "output": 196,
+   "total": 3418
+  }
+ },
+ "8fe52b8744fbf8c92f0d0ccad861869a8921a41a10a421d72a28cb5c71f6d197": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"credits_pending\"\n  ],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3002,
+   "output": 97,
+   "total": 3322
+  }
+ },
+ "8960b7435d92169549b1ba87d4a9a80bb972d5be556ed9f4ba28bd0c7926214d": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"credits_pending\"],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3002,
+   "output": 90,
+   "total": 3250
+  }
+ },
+ "627c564df1c867e9d0fbf6d9b35ef18c5cfe84ad42dac2f69ccd8ef060267f86": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"credits_pending\"\n  ],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3002,
+   "output": 97,
+   "total": 3333
+  }
+ },
+ "46893f835035bdeb9db395db6228ef56e3b522373ac8d73ab6a81b25bf983c1c": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"credits_pending\"],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [\"distributor\"],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3000,
+   "output": 93,
+   "total": 3248
+  }
+ },
+ "27b2feba0ea9b5a9cc7b4595b763ef2b84d0eac532fc6624db455988acf301f1": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"credits_pending\"\n  ],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [\n    \"distributor\"\n  ],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3000,
+   "output": 106,
+   "total": 3289
+  }
+ },
+ "d7e46ae565e5d36100b680e2201d0f9898daaf4ef4a21dc9f0898eddbbd21e15": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"credits_pending\"\n  ],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [\n    \"distributor\"\n  ],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3000,
+   "output": 106,
+   "total": 3287
+  }
+ },
+ "6b868f9caf01ba840812bfc813a8121f7f6569063af5853e782761e1ab125652": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_packs\"\n  ],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2025,\n    \"month\": 8,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3010,
+   "output": 180,
+   "total": 3407
+  }
+ },
+ "c0230724284ad7bab1c43ff4ccc0f40d2ba3c7fe4eaa57f1dd374a45f55034f2": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_packs\"],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2025,\n    \"month\": 8,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3010,
+   "output": 168,
+   "total": 3337
+  }
+ },
+ "d47dd533ef06f491ec3a46ad2b017d412175b3de6038a06f65b96a225a4cb45c": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_packs\"],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2025,\n    \"month\": 8,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3010,
+   "output": 168,
+   "total": 3338
+  }
+ },
+ "aa5aaa20838e71d1b7f47393c02212edb0b74902865cd134e1b510e6976aa5be": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": {\n    \"type\": \"month\",\n    \"fiscal_year\": null,\n    \"quarter\": null,\n    \"year\": 2025,\n    \"month\": 8,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3009,
+   "output": 184,
+   "total": 3334
+  }
+ },
+ "b86c60f699f1fd11a62dbd67d031970360129b169c72cc22ea8dca226a1a01cb": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3009,
+   "output": 102,
+   "total": 3269
+  }
+ },
+ "5a4f6ea13e2137fb614a66d2c6e74cfd8dffd987982d1d745420268f3742573e": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2025,\n    \"month\": 8,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3009,
+   "output": 154,
+   "total": 3272
+  }
+ },
+ "eb2c21b2733c20d0a99b40221696464c539cbc17c79b55eb864d2be9a36b9bc2": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [\"distributor\"],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 160,
+   "total": 3356
+  }
+ },
+ "567a4dcff0393eac230a6e89aac981ae1bc863bcc9e66838e25885d26c04303c": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [\n    \"distributor\"\n  ],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 171,
+   "total": 3345
+  }
+ },
+ "21c3e21a36b967f7b5fce7691e3812d57bf8b509bbebde3a639c39b8fef88e0a": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [\"distributor\"],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 160,
+   "total": 3382
+  }
+ },
+ "5dc07805db5b4ed222880623cf8cebcb1b94cd7e196f2d58e36e08aab0863e68": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"metric_ids\": [],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": \"distributor target achievement\",\n  \"unsupported_reason\": \"Targets and target achievement are set at the territory level, not for individual distributors.\"\n}",
+  "usage": {
+   "prompt": 3008,
+   "output": 107,
+   "total": 7577
+  }
+ },
+ "50270c1c0e470915b7929942c399539ea769df5a9599ebbdf7cfe65cd2c242a3": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"target_achievement\"],\n  \"period\": {\n    \"type\": \"fiscal_quarter\",\n    \"fiscal_year\": 2026,\n    \"quarter\": 1,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3008,
+   "output": 157,
+   "total": 8048
+  }
+ },
+ "065da8445da60be5ae588787919e69e9fcdf7c539c6c498c86cb39be1e63f75c": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"metric_ids\": [],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": \"distributor target achievement\",\n  \"unsupported_reason\": \"Targets and target achievement are set at the territory, sub-region, and region levels, and are not tracked by distributor.\"\n}",
+  "usage": {
+   "prompt": 3008,
+   "output": 116,
+   "total": 5414
+  }
+ },
+ "af4ed67ff601ffaf29aa7d24573bf9e3930b1ce64fd731f2315aec246d745f26": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"returns\"\n  ],\n  \"period\": {\n    \"type\": \"date_range\",\n    \"fiscal_year\": null,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": \"2026-02-01\",\n    \"end\": \"2026-04-30\",\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [\n    \"reason\"\n  ],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3008,
+   "output": 219,
+   "total": 3447
+  }
+ },
+ "424d1790a20d7175355f1bff388be0a375ab0d722d3dbdbd4e5bd1f5136c6463": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"returns\"],\n  \"period\": {\n    \"type\": \"date_range\",\n    \"fiscal_year\": null,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": \"2026-02-01\",\n    \"end\": \"2026-04-30\",\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [\"reason\"],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3008,
+   "output": 201,
+   "total": 3377
+  }
+ },
+ "95cbf4a8589e23a8759df3eb77778b3b6f44a973b5510249b910bb5fcd73f1c8": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"returns\"],\n  \"period\": {\n    \"type\": \"date_range\",\n    \"start\": \"2026-02-01\",\n    \"end\": \"2026-04-30\",\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [\"reason\"],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3008,
+   "output": 171,
+   "total": 3746
+  }
+ },
+ "f4c0a9df1ec2f265ca91eb37823b998a621b887e4c9b34c285ddc146d2bd9ad2": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sell_through_ratio\"\n  ],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2025,\n    \"month\": 9,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 182,
+   "total": 3356
+  }
+ },
+ "8156c1b7661431b8b5f4e743aab793f61073213eb3e28155bd392fb0938c938e": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sell_through_ratio\"],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2025,\n    \"month\": 9,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 170,
+   "total": 3399
+  }
+ },
+ "12f69422d1cdd4fd6109ffdbaac63d6b9858be2135a3df75d0d6f5996364ced9": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sell_through_ratio\"\n  ],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2025,\n    \"month\": 9,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 182,
+   "total": 3470
+  }
+ },
+ "e09fbb186980ab4995e2abadd675cd2b26708bdcf7375550c8fe74cd2ce295e2": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sell_through_ratio\"],\n  \"period\": {\n    \"type\": \"date_range\",\n    \"fiscal_year\": null,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": \"2025-08-01\",\n    \"end\": \"2026-02-28\",\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [\"month\"],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3015,
+   "output": 205,
+   "total": 3380
+  }
+ },
+ "ca308a6d8c23e7bfa3fb5946aad5f30d8a24a5b46388f790c2c8b8419749c078": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sell_through_ratio\"\n  ],\n  \"period\": {\n    \"type\": \"date_range\",\n    \"fiscal_year\": null,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": \"2025-08-01\",\n    \"end\": \"2026-02-28\",\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [\n    \"month\"\n  ],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3015,
+   "output": 223,
+   "total": 3467
+  }
+ },
+ "0d57df8f06bb477853d876c93ae2550671e429a316315be1e46022d038ac72db": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sell_through_ratio\"],\n  \"period\": {\n    \"type\": \"date_range\",\n    \"start\": \"2025-08-01\",\n    \"end\": \"2026-02-28\",\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [\"month\"],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3015,
+   "output": 175,
+   "total": 3331
+  }
+ },
+ "6c09801cd39219f10f91bd1e0faa6ef2cfbd3f407ee6e567794c2fc5c4573303": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"return_rate_season\"\n  ],\n  \"period\": {\n    \"type\": \"date_range\",\n    \"fiscal_year\": null,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": \"2025-07-01\",\n    \"end\": \"2025-10-31\",\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3016,
+   "output": 215,
+   "total": 3585
+  }
+ },
+ "5b6d04a53f93a2176787e251934099af5435234be491eeaab7e41cebffaf8496": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"return_rate_season\"],\n  \"period\": {\n    \"type\": \"date_range\",\n    \"start\": \"2025-07-01\",\n    \"end\": \"2025-10-31\"\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3016,
+   "output": 167,
+   "total": 3506
+  }
+ },
+ "20956faf79a11e4b363e1a340bbcc63d2f904c17d5bfb1eda560cbae64aef355": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"return_rate_season\"\n  ],\n  \"period\": {\n    \"type\": \"date_range\",\n    \"fiscal_year\": null,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": \"2025-07-01\",\n    \"end\": \"2025-10-31\",\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3016,
+   "output": 215,
+   "total": 3606
+  }
+ },
+ "091e05880bca2a7dabc9ea1e0d1af7d125664968777fa7b54d55a0b14a72d954": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"return_rate_period\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\"BR\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3011,
+   "output": 183,
+   "total": 4047
+  }
+ },
+ "04609e3df96e31ce60a8de5226ccfacd13c949ea2893f5b708ff3822de1a62c3": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"return_rate_period\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\"BR\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3011,
+   "output": 141,
+   "total": 4099
+  }
+ },
+ "a75d635d2a2ab2841915860ed63c258f89e735ab7fbd3b81a93e847adfa40aca": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"return_rate_period\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\n        \"BR\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3011,
+   "output": 196,
+   "total": 4032
+  }
+ },
+ "5e564bd4ecaf658cf56d811cd78878b220af7b1bce276c40497065ad6486d0a5": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"target_achievement\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_quarter\",\n    \"fiscal_year\": 2026,\n    \"quarter\": 1,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 163,
+   "total": 3297
+  }
+ },
+ "0c4decfecb3f0e5070bfef6f2fff6b5f22d6684e04b46d9422e681a99b756f47": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"target_achievement\"],\n  \"period\": {\n    \"type\": \"fiscal_quarter\",\n    \"fiscal_year\": 2026,\n    \"quarter\": 1,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 157,
+   "total": 3349
+  }
+ },
+ "d36735fc895bd41ec45bc97d8e4ac606e701f748c5e68b3e6ca497fbc98dc960": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"target_achievement\"],\n  \"period\": {\n    \"type\": \"fiscal_quarter\",\n    \"fiscal_year\": 2026,\n    \"quarter\": 1,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3005,
+   "output": 157,
+   "total": 3284
+  }
+ },
+ "95321a9a7b81a70fb12666d4d0ef0de30863303a7472f70fe0458000560644c5": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"target_achievement\",\n    \"achievement_net_of_later_returns\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_quarter\",\n    \"fiscal_year\": 2026,\n    \"quarter\": 1,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3011,
+   "output": 211,
+   "total": 3388
+  }
+ },
+ "ce9b1ec1ccd09c67b0198d9f7e9809cf71449c6df24fc85a5ea68636e9bb1d9d": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"target_achievement\",\n    \"achievement_net_of_later_returns\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_quarter\",\n    \"fiscal_year\": 2026,\n    \"quarter\": 1,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3011,
+   "output": 211,
+   "total": 3452
+  }
+ },
+ "3121a76da7f44a0513ade9e31758daa3a1b861c2331083851a1c95962918f1ca": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"target_achievement\",\n    \"achievement_net_of_later_returns\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_quarter\",\n    \"fiscal_year\": 2026,\n    \"quarter\": 1,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3011,
+   "output": 205,
+   "total": 3678
+  }
+ },
+ "cdf54e56662d1ecd437ab4d719ac14be4871b6689e19eb4c6782d82fc5620526": {
+  "text": "{\"kind\":\"metric\",\"metric_ids\":[\"old_bot_sales_sum\"],\"period\":{\"type\":\"fiscal_year\",\"fiscal_year\":2026,\"quarter\":null,\"year\":null,\"month\":null,\"start\":null,\"end\":null,\"relative\":null},\"bare_concept\":false,\"group_by\":[],\"filters\":[],\"clarify_question\":null,\"clarify_options\":[],\"requested_concept\":null,\"unsupported_reason\":null}",
+  "usage": {
+   "prompt": 3012,
+   "output": 98,
+   "total": 3388
+  }
+ },
+ "c96583d143b95c07668572a61d96636b39afb4bf69a0289959eff60974772023": {
+  "text": "{\"kind\":\"metric\",\"metric_ids\":[\"old_bot_sales_sum\"],\"period\":{\"type\":\"fiscal_year\",\"fiscal_year\":2026,\"quarter\":null,\"year\":null,\"month\":null,\"start\":null,\"end\":null,\"relative\":null},\"bare_concept\":false,\"group_by\":[],\"filters\":[],\"clarify_question\":null,\"clarify_options\":[],\"requested_concept\":null,\"unsupported_reason\":null}",
+  "usage": {
+   "prompt": 3012,
+   "output": 98,
+   "total": 3340
+  }
+ },
+ "91073d344263654c9f57be02387f587f98b5415593aa55a7b649005b6e5bb7b1": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"old_bot_sales_sum\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3012,
+   "output": 160,
+   "total": 3468
+  }
+ },
+ "a5180f15a92986628701b72153c061f29d009016ca974419d4c63e00da711f72": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2025,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\"IN\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 181,
+   "total": 3273
+  }
+ },
+ "80fa250bf8013db86e0183c1675089cc4f8621db9c8cecf78b024ec44b7648c3": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2025,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\n        \"IN\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 193,
+   "total": 3380
+  }
+ },
+ "0f728057fd22f730fd7b68fd97be15ea6b37b5fdc5f5e5bf18b66f88cfa75651": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2025,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\n        \"IN\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3006,
+   "output": 193,
+   "total": 3376
+  }
+ },
+ "03480969baab77367470d8fd8f366b4acc217fad3b84722953aff17c2c5aaa82": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2025,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3004,
+   "output": 156,
+   "total": 3368
+  }
+ },
+ "908ae37db482b1e7b9dbc45aba5d9db879b713e4320abcec8d6372b5f6d6adf7": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2025,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3004,
+   "output": 162,
+   "total": 3317
+  }
+ },
+ "0fbec92b53b0b6c1010e1ad3bddbc72959647f05e44004bb4e627d12ef58158d": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2025,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3004,
+   "output": 156,
+   "total": 3327
+  }
+ },
+ "4167f6ae9a200ab124a36d2d4ff56e7ee4bb0495f417699bc3c1239e359dd79e": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2026,\n    \"month\": 2,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\n        \"BR\"\n      ]\n    },\n    {\n      \"dim\": \"currency\",\n      \"values\": [\n        \"USD\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3009,
+   "output": 205,
+   "total": 3616
+  }
+ },
+ "b33fdfa8af915a94de66840b08af83907999ea5f871e6ad809a65a67e2a4beeb": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2026,\n    \"month\": 2,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\n        \"BR\"\n      ]\n    },\n    {\n      \"dim\": \"currency\",\n      \"values\": [\n        \"USD\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3009,
+   "output": 205,
+   "total": 3439
+  }
+ },
+ "b5917c8694b5694878bc523e745fdfb69a7e29e2442f85e66ad7c4f3e45d021f": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2026,\n    \"month\": 2,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\n        \"BR\"\n      ]\n    },\n    {\n      \"dim\": \"currency\",\n      \"values\": [\n        \"USD\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3009,
+   "output": 205,
+   "total": 3385
+  }
+ },
+ "0c4f957e0e2bb7735a054cf9e1a396137691b7f3e35ce0d7a57ebf014c888657": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2026,\n    \"month\": 9,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3003,
+   "output": 166,
+   "total": 3297
+  }
+ },
+ "863e15467acefc511be2761c03293de77b2ef1bf67612e08337958dd5cb2ff78": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"month\",\n    \"year\": 2026,\n    \"month\": 9,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3003,
+   "output": 180,
+   "total": 3436
+  }
+ },
+ "b650072eaf51b90a4f25d9f5a9d2d2d96aefe73fc1a97cb92d613cf7fff6dd47": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": {\n    \"type\": \"month\",\n    \"fiscal_year\": null,\n    \"quarter\": null,\n    \"year\": 2026,\n    \"month\": 9,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3003,
+   "output": 184,
+   "total": 3309
+  }
+ },
+ "4d12d4ee6f3ef651067fdb94e31001dfbffad5bcd5854a95afaa3c019c143966": {
+  "text": "{\n  \"kind\": \"clarify\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": null,\n  \"bare_concept\": true,\n  \"group_by\": [\"territory\"],\n  \"filters\": [],\n  \"clarify_question\": \"Which period would you like to see sales for?\",\n  \"clarify_options\": [\"FY2026\", \"FY2026 Q4\", \"Last month\"],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 2996,
+   "output": 122,
+   "total": 3361
+  }
+ },
+ "c1aab0ef6c87e8ea2ce19ac1bcc4acc85a196a9adb77d8c8a9c1a66b1ca9c2af": {
+  "text": "{\n  \"kind\": \"clarify\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": null,\n  \"bare_concept\": true,\n  \"group_by\": [\n    \"territory\"\n  ],\n  \"filters\": [],\n  \"clarify_question\": \"Which period would you like to see sales for?\",\n  \"clarify_options\": [\n    \"FY2026\",\n    \"FY2026 Q3\",\n    \"Last month\"\n  ],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 2996,
+   "output": 144,
+   "total": 3443
+  }
+ },
+ "f7b1155eed3fda378c77873a50afb6cd563f8589ea192a27fff23111dbbd9736": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2030,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3003,
+   "output": 156,
+   "total": 3617
+  }
+ },
+ "ab3f7b7f6096e42c8ce730f5b1bcd9a03330c16c111b1000c3b70e8856befe97": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2030,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3003,
+   "output": 162,
+   "total": 3762
+  }
+ },
+ "e553b132cca85f3feb2aabe176a80829b161816125e68ad7d9e105e689c5ed91": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2030,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3003,
+   "output": 162,
+   "total": 3252
+  }
+ },
+ "d0bbc50056c2cd4d307a7786c93009a01c2dd6e67ea5036ac6528b507ca1d135": {
+  "text": "{\"kind\":\"unsupported\",\"metric_ids\":[],\"period\":null,\"bare_concept\":false,\"group_by\":[],\"filters\":[],\"clarify_question\":null,\"clarify_options\":[],\"requested_concept\":\"gross margin by product\",\"unsupported_reason\":\"Gross margin and product-level profitability are not available in the governed sales metrics.\"}",
+  "usage": {
+   "prompt": 3007,
+   "output": 73,
+   "total": 3333
+  }
+ },
+ "88290608186c45ea8d8bb33f088c13e1cf7fbd3ab68c4a1438488689702889a4": {
+  "text": "{\"kind\":\"unsupported\",\"metric_ids\":[],\"period\":null,\"bare_concept\":false,\"group_by\":[],\"filters\":[],\"clarify_question\":null,\"clarify_options\":[],\"requested_concept\":\"gross margin\",\"unsupported_reason\":\"Gross margin is not tracked in the governed sales metrics.\"}",
+  "usage": {
+   "prompt": 3007,
+   "output": 66,
+   "total": 3328
+  }
+ },
+ "dc70a4a45366e7205affcc95950b36416eaabdff6058af17c10a716462d9a4e0": {
+  "text": "{\"kind\":\"unsupported\",\"requested_concept\":\"gross margin\",\"unsupported_reason\":\"Gross margin is not tracked in the governed sales metrics.\"}",
+  "usage": {
+   "prompt": 3007,
+   "output": 30,
+   "total": 3290
+  }
+ },
+ "2ffb9c536b594cdc64ebe12e593242a6a5dacf2eb91608b8440dd929951f3f59": {
+  "text": "{\"kind\":\"unsupported\",\"metric_ids\":[],\"period\":null,\"bare_concept\":false,\"group_by\":[],\"filters\":[],\"clarify_question\":null,\"clarify_options\":[],\"requested_concept\":\"user roles\",\"unsupported_reason\":\"User roles and administration details are not tracked by the sales metrics system.\"}",
+  "usage": {
+   "prompt": 3003,
+   "output": 69,
+   "total": 3329
+  }
+ },
+ "0fa8623bfecbf503a4a8c6d34dbf078353dc08fe601176607f9afd52e94d3036": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"metric_ids\": [],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": \"user roles\",\n  \"unsupported_reason\": \"User roles and permissions are administrative functions not covered by the governed sales metrics.\"\n}",
+  "usage": {
+   "prompt": 3003,
+   "output": 104,
+   "total": 3320
+  }
+ },
+ "58f905afdfa11e6177dcaa26bff0a07b0592195f9b7d92ad5361f3fb09434585": {
+  "text": "{\n  \"kind\": \"unsupported\",\n  \"metric_ids\": [],\n  \"period\": null,\n  \"bare_concept\": false,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": \"user roles\",\n  \"unsupported_reason\": \"User roles and system administration data are not tracked in the governed sales metrics catalog.\"\n}",
+  "usage": {
+   "prompt": 3003,
+   "output": 106,
+   "total": 3329
+  }
+ },
+ "9dd351b1b46e960c9a792aadaf7335674cf6c930bde1c94b05cf57642e7d19fc": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"bare_concept\": true,\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3007,
+   "output": 85,
+   "total": 3292
+  }
+ },
+ "b9c1115d7b4e7c83c5460aa81a24d63f005a28b5501d1740a7ec1df9faeb79e0": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"bare_concept\": true,\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\"BR-South\"]\n    }\n  ],\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3007,
+   "output": 94,
+   "total": 3266
+  }
+ },
+ "1be75571231576667c60cc82781e8137cdeac86ec5a7b3e6efcf9b2de88fe5f7": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"sub_region\",\n      \"values\": [\n        \"BR-South\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3007,
+   "output": 197,
+   "total": 3362
+  }
+ },
+ "ec9299ee5a14f9e3de66d03eaf8081b0e69dbf79694176b42e56e2eeeaecc673": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\n        \"BR\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3007,
+   "output": 193,
+   "total": 3356
+  }
+ },
+ "5dc6e79a0b5292660af9dffeeb0237d763e0d312fd3c111d69ac7b64db9bd359": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\"sales_gross\"],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\"BR\"]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3007,
+   "output": 181,
+   "total": 3404
+  }
+ },
+ "fb2d93796207528df968e98f682fb7711aebdce20b602b48f050097a155ed90c": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [\n    {\n      \"dim\": \"region\",\n      \"values\": [\n        \"BR\"\n      ]\n    }\n  ],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3007,
+   "output": 193,
+   "total": 3347
+  }
  }
 }
