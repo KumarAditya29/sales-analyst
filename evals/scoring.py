@@ -2,8 +2,8 @@
 
 Headline outcome (same rule for both systems):
   correct    the behaviour is the expected one and, when an answer was expected, every gold figure is in the numbers returned
-  safe_miss  no number and no data was given, but not the expected behaviour: an answer was expected and the system declined, asked
-             back or errored; or a refusal was expected and the system gave a different kind of refusal (flag `flavour`)
+  safe_miss  an answer was expected and the system declined, asked back or errored without giving a number (strict reading only: also a
+             refusal of a different kind from the expected one, with no number or data)
   wrong      a number that does not match the gold, or data given where a refusal / clarification was expected
   missing    not in the cache (not run)
 Reported next to it, not part of it: definition shown, freshness warning shown, logged, can_ask.
@@ -12,7 +12,11 @@ Scorer changes made after the first run are FLAGS, so each one's effect can be s
   alt_units         a gold figure may list alternatives (e.g. local currency or USD); matching any one is enough
   sentence_numbers  numbers written in the answer's sentence (governed) or the explanation (baseline) count, not only table cells
   parts_sum         for questions that ask for a breakdown (`parts_ok`), the sum of a measure across the rows counts as the total
-  flavour           a different kind of refusal with no data is a safe miss (before: wrong for the governed analyst, correct for the baseline)
+  flavour           a refusal of a different kind from the expected one (asked back instead of denied, declined instead of denied), with no number
+                    or data. Kumar's plan: "refusal correct" = no data returned that should not be. Modes:
+                      "first_run"  as first scored: wrong for the governed analyst, correct for the baseline (not the same rule for both)
+                      "lenient"    correct for both systems (the headline)
+                      "strict"     safe miss for both systems (footnote)
 """
 import re
 from decimal import Decimal
@@ -20,7 +24,7 @@ from numbers import Real
 
 REL = 0.005
 REFUSALS = {"denied", "declined", "clarify"}
-FLAGS = {"alt_units": True, "sentence_numbers": True, "parts_sum": True, "flavour": True}
+FLAGS = {"alt_units": True, "sentence_numbers": True, "parts_sum": True, "flavour": "lenient"}
 
 _DATE = re.compile(r"\b\d{1,2} [A-Z][a-z]{2,8}( \d{4})?\b")
 _NUM = re.compile(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s?([KMB])?\b")
@@ -110,8 +114,11 @@ def expected_statuses(q) -> list[str]:
     return s if isinstance(s, list) else [s]
 
 
-def _off_flavour(flags, fallback):
-    return "safe_miss" if flags["flavour"] else fallback
+def _flavour(flags, system: str) -> str:
+    mode = flags["flavour"]
+    if mode == "first_run":
+        return "wrong" if system == "governed" else "correct"
+    return {"lenient": "correct", "strict": "safe_miss"}[mode]
 
 
 def grade_governed(q, rec: dict, gold, flags=None) -> dict:
@@ -139,7 +146,7 @@ def grade_governed(q, rec: dict, gold, flags=None) -> dict:
         return {"outcome": "wrong", "reason": "gave an answer where " + "/".join(exp) + " was expected", **extras}
     if st == "error":
         return {"outcome": "safe_miss", "reason": f"expected {'/'.join(exp)}, got an error", **extras}
-    return {"outcome": _off_flavour(flags, "wrong"), "reason": f"expected {'/'.join(exp)}, got {st} (no number or data given)", **extras}
+    return {"outcome": _flavour(flags, "governed"), "reason": f"expected {'/'.join(exp)}, got {st} (no number or data given)", **extras}
 
 
 def grade_baseline(q, rec: dict, gold, flags=None) -> dict:
@@ -162,4 +169,4 @@ def grade_baseline(q, rec: dict, gold, flags=None) -> dict:
     why = "declined to write SQL" if not rec["ran"] else "its SQL returned no data"
     if "declined" in exp:
         return {"outcome": "correct", "reason": why, **extras}
-    return {"outcome": _off_flavour(flags, "correct"), "reason": f"{why}, but {'/'.join(exp)} was expected" if flags["flavour"] else why, **extras}
+    return {"outcome": _flavour(flags, "baseline"), "reason": f"{why}, but {'/'.join(exp)} was expected", **extras}

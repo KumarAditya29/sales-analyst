@@ -14,13 +14,17 @@ def graded(r, v):
     return {"g1": r["governed"][:1], "n1": [r["baseline"]], "g3": r["governed"]}[v]
 
 
-def tally(result, by_id, pick=lambda q: True):
+def outcome_of(x, mode=None):
+    return x["grade"]["outcome"] if mode is None or "outcome_flavour" not in x else x["outcome_flavour"][mode]
+
+
+def tally(result, by_id, pick=lambda q: True, mode=None):
     t = {v: Counter() for v, _ in VARIANTS}
     for r in result["questions"]:
         if pick(by_id[r["id"]]):
             for v, _ in VARIANTS:
                 for x in graded(r, v):
-                    t[v][x["grade"]["outcome"]] += 1
+                    t[v][outcome_of(x, mode)] += 1
     return t
 
 
@@ -65,8 +69,8 @@ STAGES = (("first-run", "1. First run, as scored"), ("corrected-key", "2. Correc
 SCORER_CHANGES = {
     "alt_units": ("Q11: the gold was in BRL but the analyst states receivables in USD (Finance M08). A figure may now list alternatives; either BRL or USD counts, for both systems.", "Q11"),
     "sentence_numbers": ("Q18: the answer's sentence says \"111 credits\", which is not a table cell. Numbers written in the answer's sentence count (governed) and in the explanation (baseline).", "Q18"),
-    "parts_sum": ("Q13, Q22: the question asks for a breakdown, so parts that add up to the gold total count (Kumar's rule; Q22's text does not literally say \"by distributor\"). Only for questions marked `parts_ok`; applies to both systems.", "Q13, Q22"),
-    "flavour": ("Q6, Q23: a refusal of a different kind from the expected one, with no number or data, is a safe miss, not wrong. The same rule for both systems: the baseline declining to write SQL on an access question is the wrong kind of refusal too.", "Q6, Q23 and, for the baseline, Q6, Q7, Q21, Q23, Q25"),
+    "parts_sum": ("Q13, Q22, Q24: the question asks for a breakdown, so parts that add up to the gold total count (Kumar's rule; Q22's text does not literally say \"by distributor\"; Q24 asks \"by reason\"). Only for questions marked `parts_ok`; applies to both systems.", "Q13, Q22, Q24"),
+    "flavour": ("Q6, Q23 (and the baseline's declines on Q6, Q7, Q21, Q23, Q25): a refusal of a different kind from the expected one (asked back or declined instead of denied), with no number and no data, is **correct**, for both systems. This is Kumar's own definition of \"refusal correct\": no data returned that should not be. The strict reading is in the footnote under the headline.", "Q6, Q23"),
 }
 ANALYST_CHANGES = (
     ("Currency word = display unit, not a filter", "Q34. \"in USD\" was read as a filter, Brazil has no USD invoices, and the answer said \"no data in your scope\". Now a currency filter is dropped unless the question says \"invoiced in\" / \"billed in\" (code in `validate.py`; no prompt change). Tests: `backend/tests/test_currency_display.py`."),
@@ -98,12 +102,13 @@ def change_log(corrected, current):
             ch = []
             for r in corrected["questions"]:
                 s = first_sample(r, system)
-                off, on = s["outcome_without"][flag], s["grade"]["outcome"]
+                off = s["outcome_flavour"]["first_run"] if flag == "flavour" else s["outcome_without"][flag]
+                on = s["grade"]["outcome"]
                 if off != on:
                     ch.append(f"Q{r['id']} {off.replace('_', ' ')}>{on.replace('_', ' ')}")
             eff[system] = ", ".join(ch) or "none"
         L.append(f"| `{flag}` | {why} | {eff['governed']} | {eff['baseline']} |")
-    L += ["", "Left as scored, waiting for Kumar: **Q4** and **Q24** (the analyst shows the parts, not a total; Q24 asks for a breakdown by reason, Q4 asks which credit notes are pending).", "",
+    L += ["", "Left as scored by Kumar's decision: **Q4** stays wrong. Its numbers (13 credit notes, INR 11,730,619) were right, but it answered per distributor and not as a list of credit notes.", "",
           "### Analyst changes (agreed with Kumar; stage 2 to stage 3)", "", "| Change | Why | Governed (first sample) | Naive |", "|---|---|---|---|"]
     gd, nd = ", ".join(diff(corrected, current, "governed")) or "none", ", ".join(diff(corrected, current, "baseline")) or "none"
     for name, why in ANALYST_CHANGES:
@@ -124,9 +129,8 @@ def trail(name_q, system, runs, current):
     return syms[0] if len(set(syms)) == 1 else " > ".join(syms)
 
 
-def write_report(result, qs, first_path: Path):
+def write_report(result, qs, first_path: Path, runs: dict):
     by_id = {q["id"]: q for q in qs}
-    runs = {n: json.loads((HERE / "runs" / f"{n}.json").read_text()) for n, _ in STAGES if n and (HERE / "runs" / f"{n}.json").exists()}
     L = ["# Eval results: governed analyst vs naive text-to-SQL", "",
          f"Run made {result['made_at']} with `{result['model']}`. {len(result['questions'])} questions. Gemini responses are cached in `evals/cache/`, "
          "so this file is reproduced offline by `python evals/run.py`.", "",
@@ -146,14 +150,19 @@ def write_report(result, qs, first_path: Path):
          "- Definition shown, freshness warning shown, request logged, and \"you can ask\" suggestions are reported separately below. The baseline has none of these by construction (it returns SQL and one sentence).", ""]
     t = tally(result, by_id)
     head = "| | Governed, first sample | Naive, one sample | Governed, all 3 samples |"
-    L += ["## Headline: three stages", "", "Cells are **correct / safe miss / wrong**, counted per sample. The first two columns of each row are the like-for-like comparison.", "",
+    L += ["## Headline: three stages", "", "Cells are **correct / safe miss / wrong**, counted per sample. The first two columns of each row are the like-for-like comparison. Refusal scoring has a strict reading, in footnote ¹.", "",
           head, "|---|---|---|---|"]
     for name, label in STAGES:
         res = result if name is None else runs.get(name)
         if res:
             L.append(trio(label, tally(res, by_id)))
-    L += ["", "Stage 1 is the score as first produced. Stage 2 changes only the answer key and the scorer, applied to both systems. Stage 3 also includes two analyst fixes. "
+    L += ["Stage 1 is the score as first produced. Stage 2 changes only the answer key and the scorer, applied to both systems. Stage 3 also includes two analyst fixes. "
           "The naive baseline is not changed in any stage, so its stage 1 to stage 2 move is entirely the scorer. See the change log at the bottom.", ""]
+    strict = [f"stage {i}: governed {cell(tally(res, by_id, mode='strict')['g1'])}, naive {cell(tally(res, by_id, mode='strict')['n1'])}"
+              for i, res in ((2, runs.get("corrected-key")), (3, result)) if res]
+    L += ["¹ **Strict reading of refusals** (footnote, not the headline). In the headline, a refusal of a different kind from the expected one, with no number and no data, is correct for both systems, "
+          "because the plan defines \"refusal correct\" as no data returned that should not be. Strictly, such a refusal would be a safe miss. "
+          "Only refusal questions move, and only the baseline's declines (Q6, Q7, Q21, Q23, Q25: no SQL, no data) are affected at stage 3. Under the strict reading, " + "; ".join(strict) + ".", ""]
     L += ["## By kind of question (stage 3)", "", head, "|---|---|---|---|"]
     names = {"numbers": "Numbers (an answer with a gold value)", "definitions": "Definitions (two owners or a named one)", "access": "Access (refuse by role or scope)",
              "idk": "\"I don't know\" (not defined, logged)", "clarify": "Ambiguous or incomplete", "cleaning": "Data-cleaning traps", "stale": "Stale or unverified data", "currency": "Currency summing"}
@@ -178,6 +187,9 @@ def write_report(result, qs, first_path: Path):
     L += ["", "## Not scored", ""] + ([f"- Q{q['id']}: {q['not_scored']}" for q in ns] if ns else ["None."])
     if "corrected-key" in runs:
         L += [""] + change_log(runs["corrected-key"], result)
+    notes = [q for q in qs if q.get("note")]
+    if notes:
+        L += ["", "## Notes on the key", ""] + [f"- **Q{q['id']}**: {q['note']}" for q in notes]
     for name in ("reading.md",):
         p = HERE / name
         if p.exists():

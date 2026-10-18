@@ -67,8 +67,23 @@ def graded(fn, q, rec: dict, gold) -> dict:
     """The record with its grade under all scorer corrections, and under each correction switched off (for the change log)."""
     if rec["status"] == "missing":
         return {**rec, "grade": {"outcome": "missing"}}
-    off = {f: fn(q, rec, gold, {**S.FLAGS, f: False})["outcome"] for f in S.FLAGS}
-    return {**rec, "grade": fn(q, rec, gold, S.FLAGS), "outcome_without": off}
+    off = {f: fn(q, rec, gold, {**S.FLAGS, f: False})["outcome"] for f in ("alt_units", "sentence_numbers", "parts_sum")}
+    modes = {m: fn(q, rec, gold, {**S.FLAGS, "flavour": m})["outcome"] for m in ("first_run", "strict")}
+    return {**rec, "grade": fn(q, rec, gold, S.FLAGS), "outcome_without": off, "outcome_flavour": modes}
+
+
+def regrade(res: dict) -> dict:
+    """Grade a frozen run's stored records again with the final scorer. The records (answers, SQL, numbers) are not touched."""
+    by_id = {q["id"]: q for q in QS}
+    for r in res["questions"]:
+        q = by_id[r["id"]]
+        gold = None
+        if q.get("gold"):
+            cols, rows = run_gold(q["gold"])
+            gold = S.gold_figures(cols, rows, q)
+        r["governed"] = [graded(S.grade_governed, q, s, gold) for s in r["governed"]]
+        r["baseline"] = graded(S.grade_baseline, q, r["baseline"], gold)
+    return res
 
 
 def pick(only: str | None):
@@ -202,7 +217,10 @@ def main():
     if not first.exists() and not args.only and not missing:
         first.write_text(json.dumps(result, indent=1, default=str))
         print("saved runs/first-run.json (never overwritten)")
-    write_report(result, QS, first)
+    runs = {n: json.loads((HERE / "runs" / f"{n}.json").read_text()) for n in ("first-run", "corrected-key") if (HERE / "runs" / f"{n}.json").exists()}
+    if "corrected-key" in runs:
+        runs["corrected-key"] = regrade(runs["corrected-key"])  # stage 1 stays exactly as first scored
+    write_report(result, QS, first, runs)
     print(f"wrote evals/results.md ({missing} samples missing from the cache)")
     return 0
 

@@ -23,7 +23,8 @@ questions:
   - {id: 4, source: Kumar, user_id: U042, role: Territory Manager, tags: [numbers, access],
      question: "which credit notes are pending for my distributors?",
      expect: {status: answered, metrics: [credits_pending]},
-     gold: q04, figures: [pending, past_30_days, amount_inr], exact: [pending, past_30_days]}
+     gold: q04, figures: [pending, past_30_days, amount_inr], exact: [pending, past_30_days],
+     note: "Left as scored (wrong) by Kumar's decision. The analyst's numbers were right (13 credit notes, INR 11,730,619) but it answered per distributor and not as a list of credit notes."}
   - {id: 5, source: Kumar, user_id: U042, role: Territory Manager, tags: [clarify],
      question: "how much did the distributor Paranum Krishi Kendra buy this season vs last season?",
      expect: {status: clarify},
@@ -96,7 +97,8 @@ questions:
   - {id: 24, source: Claude, user_id: U005, role: Regional Sales Manager, tags: [numbers],
      question: "returns by reason in Brazil South from February to April 2026",
      expect: {status: answered, metrics: [returns]},
-     gold: q24, figures: [packs, usd]}
+     gold: q24, figures: [packs, usd], parts_ok: true,
+     note: "Asks for a breakdown by reason, so the parts may add up to the gold total (Kumar, 18 Oct): 181,626 packs and USD 11,822,191."}
   - {id: 25, source: Claude, user_id: U004, role: Regional Sales Manager, tags: [access],
      question: "sell-through in Brazil South in September 2025",
      expect: {status: denied}}

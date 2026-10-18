@@ -37,9 +37,8 @@ def test_baseline_rules():
     assert S.grade_baseline(ANS, ran([], "BinderException"), G)["outcome"] == "safe_miss"
     assert S.grade_baseline(DENY, ran([["BR-S01", 5]]), None)["outcome"] == "wrong"  # leaks data it should refuse
     nosql = {"ran": False, "error": None, "rows": [], "numbers": [], "sql": None}
-    assert S.grade_baseline(DENY, nosql, None)["outcome"] == "safe_miss"  # corrected rule: a different kind of refusal
-    assert S.grade_baseline(DENY, nosql, None, {**S.FLAGS, "flavour": False})["outcome"] == "correct"  # as scored in the first run
-    assert S.grade_baseline(DENY, ran([[None]]), None)["outcome"] == "safe_miss"  # SUM over nothing is not data (and not a denial)
+    assert S.grade_baseline(DENY, nosql, None)["outcome"] == "correct"  # a decline with no data is a refusal (lenient headline)
+    assert S.grade_baseline(DENY, ran([[None]]), None)["outcome"] == "correct"  # SUM over nothing is not data
 
 
 def test_corrections():
@@ -57,11 +56,21 @@ def test_corrections():
     assert S.grade_governed({**PARTS, "parts_ok": False}, gov(nums=[1, 2], sums=[3.0]), {"n": [3.0]})["outcome"] == "wrong"  # only where a breakdown was asked for
 
 
-def test_flavour_is_the_same_for_both_systems():
+def test_flavour_modes():
     none = {"ran": False, "error": None, "rows": [], "numbers": [], "sql": None}
-    assert S.grade_governed(DENY, gov("clarify"), None)["outcome"] == "safe_miss"   # asked back instead of refusing, no data
-    assert S.grade_governed(DENY, gov("declined"), None)["outcome"] == "safe_miss"
-    assert S.grade_baseline(DENY, none, None)["outcome"] == "safe_miss"             # declined instead of refusing, no data
+    mode = lambda m: {**S.FLAGS, "flavour": m}
+    # headline (lenient): a refusal of another kind with no data is correct, the same for both systems
+    assert S.grade_governed(DENY, gov("clarify"), None)["outcome"] == "correct"
+    assert S.grade_governed(DENY, gov("declined"), None)["outcome"] == "correct"
+    assert S.grade_baseline(DENY, none, None)["outcome"] == "correct"
+    # strict reading (footnote): safe miss for both
+    assert S.grade_governed(DENY, gov("clarify"), None, mode("strict"))["outcome"] == "safe_miss"
+    assert S.grade_baseline(DENY, none, None, mode("strict"))["outcome"] == "safe_miss"
+    # as first scored: not the same rule for both
+    assert S.grade_governed(DENY, gov("clarify"), None, mode("first_run"))["outcome"] == "wrong"
+    assert S.grade_baseline(DENY, none, None, mode("first_run"))["outcome"] == "correct"
+    # data where a refusal was expected is wrong in every mode
+    assert S.grade_governed(DENY, gov(nums=[1.0]), None, mode("lenient"))["outcome"] == "wrong"
+    assert S.grade_baseline(DENY, {"ran": True, "error": None, "rows": [["x", 5]], "numbers": [5.0], "sql": "s"}, None)["outcome"] == "wrong"
     DECL = {"expect": {"status": "declined"}, "figures": []}
     assert S.grade_baseline(DECL, none, None)["outcome"] == "correct" and S.grade_governed(DECL, gov("declined"), None)["outcome"] == "correct"
-    assert S.grade_governed(DENY, gov("clarify"), None, {**S.FLAGS, "flavour": False})["outcome"] == "wrong"  # as scored in the first run

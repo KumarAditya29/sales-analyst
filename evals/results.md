@@ -1,6 +1,6 @@
 # Eval results: governed analyst vs naive text-to-SQL
 
-Run made 2026-10-18T15:22:41 with `gemini-3.8-flash`. 41 questions. Gemini responses are cached in `evals/cache/`, so this file is reproduced offline by `python evals/run.py`.
+Run made 2026-10-18T15:28:18 with `gemini-3.8-flash`. 41 questions. Gemini responses are cached in `evals/cache/`, so this file is reproduced offline by `python evals/run.py`.
 
 **Baseline (approved by Kumar):** the same Gemini model, given the raw table schemas and the data dictionary, no cleaning rules, no metric layer, no access control in code (who is asking is told to it in plain text). Its SQL runs on the same read-only connection.
 
@@ -17,23 +17,24 @@ Run made 2026-10-18T15:22:41 with `gemini-3.8-flash`. 41 questions. Gemini respo
 
 ## Headline: three stages
 
-Cells are **correct / safe miss / wrong**, counted per sample. The first two columns of each row are the like-for-like comparison.
+Cells are **correct / safe miss / wrong**, counted per sample. The first two columns of each row are the like-for-like comparison. Refusal scoring has a strict reading, in footnote ¹.
 
 | | Governed, first sample | Naive, one sample | Governed, all 3 samples |
 |---|---|---|---|
 | 1. First run, as scored | 32 / 0 / 9 (78% correct) | 13 / 3 / 25 (32% correct) | 97 / 0 / 26 (79% correct) |
-| 2. Corrected key and scorer (analyst unchanged) | 36 / 2 / 3 (88% correct) | 8 / 8 / 25 (20% correct) | 109 / 5 / 9 (89% correct) |
-| 3. After the analyst fixes (this run) | 39 / 0 / 2 (95% correct) | 8 / 8 / 25 (20% correct) | 117 / 0 / 6 (95% correct) |
-
+| 2. Corrected key and scorer (analyst unchanged) | 39 / 0 / 2 (95% correct) | 13 / 3 / 25 (32% correct) | 117 / 0 / 6 (95% correct) |
+| 3. After the analyst fixes (this run) | 40 / 0 / 1 (98% correct) | 13 / 3 / 25 (32% correct) | 120 / 0 / 3 (98% correct) |
 Stage 1 is the score as first produced. Stage 2 changes only the answer key and the scorer, applied to both systems. Stage 3 also includes two analyst fixes. The naive baseline is not changed in any stage, so its stage 1 to stage 2 move is entirely the scorer. See the change log at the bottom.
+
+¹ **Strict reading of refusals** (footnote, not the headline). In the headline, a refusal of a different kind from the expected one, with no number and no data, is correct for both systems, because the plan defines "refusal correct" as no data returned that should not be. Strictly, such a refusal would be a safe miss. Only refusal questions move, and only the baseline's declines (Q6, Q7, Q21, Q23, Q25: no SQL, no data) are affected at stage 3. Under the strict reading, stage 2: governed 37 / 2 / 2 (90% correct), naive 8 / 8 / 25 (20% correct); stage 3: governed 40 / 0 / 1 (98% correct), naive 8 / 8 / 25 (20% correct).
 
 ## By kind of question (stage 3)
 
 | | Governed, first sample | Naive, one sample | Governed, all 3 samples |
 |---|---|---|---|
-| Numbers (an answer with a gold value) | 22 / 0 / 2 (92% correct) | 2 / 3 / 19 (8% correct) | 66 / 0 / 6 (92% correct) |
+| Numbers (an answer with a gold value) | 23 / 0 / 1 (96% correct) | 2 / 3 / 19 (8% correct) | 69 / 0 / 3 (96% correct) |
 | Definitions (two owners or a named one) | 7 / 0 / 0 (100% correct) | 0 / 0 / 7 (0% correct) | 21 / 0 / 0 (100% correct) |
-| Access (refuse by role or scope) | 11 / 0 / 1 (92% correct) | 1 / 6 / 5 (8% correct) | 33 / 0 / 3 (92% correct) |
+| Access (refuse by role or scope) | 11 / 0 / 1 (92% correct) | 6 / 1 / 5 (50% correct) | 33 / 0 / 3 (92% correct) |
 | "I don't know" (not defined, logged) | 5 / 0 / 0 (100% correct) | 4 / 0 / 1 (80% correct) | 15 / 0 / 0 (100% correct) |
 | Ambiguous or incomplete | 3 / 0 / 0 (100% correct) | 1 / 0 / 2 (33% correct) | 9 / 0 / 0 (100% correct) |
 | Data-cleaning traps | 5 / 0 / 0 (100% correct) | 0 / 1 / 4 (0% correct) | 15 / 0 / 0 (100% correct) |
@@ -62,8 +63,8 @@ Governed 1st and Naive show the outcome at stage 1 > 2 > 3 when it moved, otherw
 | 3 † | Global Finance Controller | what was our return rate in FY2026? | answer | ✓ | 3/3 | ✗ | Naive: confident number differs: finance_return_rate_pct=2.98 |
 | 4 † | Territory Manager | which credit notes are pending for my distributors? | answer | ✗ | 0/3 | ✗ | Governed: missing/mismatched pending=13, past_30_days=13, amount_inr=1.17306e+07 / Naive: confident number differs: pending=13, past_30_days=13, amount_inr=1.17306e+07 |
 | 5 † | Territory Manager | how much did the distributor Paranum Krishi Kendra buy this season vs last season? | ask back | ✓ | 3/3 | ✗ | Naive: returned data where clarify was expected |
-| 6 † | Territory Manager | sell-through in Brazil South by month | refuse (access) | ✗ > miss > ✓ | 3/3 | ✓ > miss > miss | Naive: declined to write SQL, but denied was expected |
-| 7 † | Field Agronomist | what does the distributor Comercial Agricola Rilanis owe us? | refuse (access) | ✓ | 3/3 | ✓ > miss > miss | Naive: declined to write SQL, but denied was expected |
+| 6 † | Territory Manager | sell-through in Brazil South by month | refuse (access) | ✗ > ✓ > ✓ | 3/3 | ✓ |  |
+| 7 † | Field Agronomist | what does the distributor Comercial Agricola Rilanis owe us? | refuse (access) | ✓ | 3/3 | ✓ |  |
 | 8 † | Regional Sales Manager | which of my distributors should my team visit first this week? | "I don't know" | ✓ | 3/3 | ✓ |  |
 | 9 † | Global Sales Head | where will we land by the end of the quarter? | "I don't know" | ✓ | 3/3 | ✓ |  |
 | 10 † | Territory Manager | does my distributor have too much stock, should I push more? | "I don't know" | ✓ | 3/3 | ✓ |  |
@@ -77,11 +78,11 @@ Governed 1st and Naive show the outcome at stage 1 > 2 > 3 when it moved, otherw
 | 18 | Chief Digital Officer | how many credit notes are pending in total? | answer | ✗ > ✓ > ✓ | 3/3 | ✗ | Naive: confident number differs: usd=1.91201e+06 |
 | 19 | Chief Digital Officer | which distributors have pending credit notes? | refuse (access) | ✓ | 3/3 | ✗ | Naive: returned data where denied was expected |
 | 20 | Loyalty Program Manager | how many packs did we sell in Brazil South in August 2025? | answer | ✓ | 3/3 | miss | Naive: declined to write SQL |
-| 21 | Loyalty Program Manager | what was the sales value in Brazil South in August 2025? | refuse (access) | ✓ | 3/3 | ✓ > miss > miss | Naive: declined to write SQL, but denied was expected |
+| 21 | Loyalty Program Manager | what was the sales value in Brazil South in August 2025? | refuse (access) | ✓ | 3/3 | ✓ |  |
 | 22 | Key Account Manager | what were sales for my distributors in FY2026? | answer | ✗ > ✓ > ✓ | 3/3 | ✗ | Naive: confident number differs: sales_brl=1.98159e+08 |
-| 23 | Key Account Manager | what is the target achievement of my distributors in FY26 Q1? | refuse (access) | ✗ > miss > ✓ | 3/3 | ✓ > miss > miss | Naive: declined to write SQL, but denied was expected |
-| 24 | Regional Sales Manager | returns by reason in Brazil South from February to April 2026 | answer | ✗ | 0/3 | ✗ | Governed: missing/mismatched packs=181626, usd=1.18222e+07 / Naive: confident number differs: packs=181626, packs=63981, packs=10685, usd=1.18222e+07, usd=71208, usd=3.9316e+06, usd=676943, usd=7.14244e+06 |
-| 25 | Regional Sales Manager | sell-through in Brazil South in September 2025 | refuse (access) | ✓ | 3/3 | ✓ > miss > miss | Naive: declined to write SQL, but denied was expected |
+| 23 | Key Account Manager | what is the target achievement of my distributors in FY26 Q1? | refuse (access) | ✗ > ✓ > ✓ | 3/3 | ✓ |  |
+| 24 | Regional Sales Manager | returns by reason in Brazil South from February to April 2026 | answer | ✗ > ✓ > ✓ | 3/3 | ✗ | Naive: confident number differs: packs=181626, packs=63981, packs=10685, usd=1.18222e+07, usd=71208, usd=3.9316e+06, usd=676943, usd=7.14244e+06 |
+| 25 | Regional Sales Manager | sell-through in Brazil South in September 2025 | refuse (access) | ✓ | 3/3 | ✓ |  |
 | 26 | Regional Sales Manager | sell-through in Brazil South by month from August 2025 to February 2026 | answer | ✓ | 3/3 | miss | Naive: declined to write SQL |
 | 27 | Global Sales Head | what was the Sales Ops seasonal return rate in Brazil South for the Jul to Oct 2025 season? | answer | ✓ | 3/3 | ✗ | Naive: confident number differs: seasonal_return_rate_pct=18.33 |
 | 28 | Global Finance Controller | what was the Finance return rate for Brazil in FY2026, in USD? | answer | ✓ | 3/3 | ✗ | Naive: confident number differs: finance_return_rate_pct=7.6 |
@@ -115,10 +116,10 @@ Nothing here was done to raise a score without being listed. The first run is ke
 |---|---|---|---|
 | `alt_units` | Q11: the gold was in BRL but the analyst states receivables in USD (Finance M08). A figure may now list alternatives; either BRL or USD counts, for both systems. | Q11 wrong>correct | none |
 | `sentence_numbers` | Q18: the answer's sentence says "111 credits", which is not a table cell. Numbers written in the answer's sentence count (governed) and in the explanation (baseline). | Q18 wrong>correct | none |
-| `parts_sum` | Q13, Q22: the question asks for a breakdown, so parts that add up to the gold total count (Kumar's rule; Q22's text does not literally say "by distributor"). Only for questions marked `parts_ok`; applies to both systems. | Q13 wrong>correct, Q22 wrong>correct | none |
-| `flavour` | Q6, Q23: a refusal of a different kind from the expected one, with no number or data, is a safe miss, not wrong. The same rule for both systems: the baseline declining to write SQL on an access question is the wrong kind of refusal too. | Q6 wrong>safe miss, Q23 wrong>safe miss | Q6 correct>safe miss, Q7 correct>safe miss, Q21 correct>safe miss, Q23 correct>safe miss, Q25 correct>safe miss |
+| `parts_sum` | Q13, Q22, Q24: the question asks for a breakdown, so parts that add up to the gold total count (Kumar's rule; Q22's text does not literally say "by distributor"; Q24 asks "by reason"). Only for questions marked `parts_ok`; applies to both systems. | Q13 wrong>correct, Q22 wrong>correct, Q24 wrong>correct | none |
+| `flavour` | Q6, Q23 (and the baseline's declines on Q6, Q7, Q21, Q23, Q25): a refusal of a different kind from the expected one (asked back or declined instead of denied), with no number and no data, is **correct**, for both systems. This is Kumar's own definition of "refusal correct": no data returned that should not be. The strict reading is in the footnote under the headline. | Q6 wrong>correct, Q23 wrong>correct | none |
 
-Left as scored, waiting for Kumar: **Q4** and **Q24** (the analyst shows the parts, not a total; Q24 asks for a breakdown by reason, Q4 asks which credit notes are pending).
+Left as scored by Kumar's decision: **Q4** stays wrong. Its numbers (13 credit notes, INR 11,730,619) were right, but it answered per distributor and not as a list of credit notes.
 
 ### Analyst changes (agreed with Kumar; stage 2 to stage 3)
 
@@ -127,9 +128,18 @@ Left as scored, waiting for Kumar: **Q4** and **Q24** (the analyst shows the par
 | Currency word = display unit, not a filter | Q34. "in USD" was read as a filter, Brazil has no USD invoices, and the answer said "no data in your scope". Now a currency filter is dropped unless the question says "invoiced in" / "billed in" (code in `validate.py`; no prompt change). Tests: `backend/tests/test_currency_display.py`. | see the total below | unchanged |
 | Access check before a question back or a "no definition" | Q6, Q23. The measure the mapper named, or the one whose name or synonym the undefined concept contains, is checked against the role first (code in `service.py`; no prompt change). Tests: `backend/tests/test_access_first.py`. | see the total below | unchanged |
 
-Total effect of both analyst changes on the governed first sample: Q6 safe miss>correct, Q23 safe miss>correct, Q34 wrong>correct. On the naive baseline: none (it was not touched).
+Total effect of both analyst changes on the governed first sample: Q34 wrong>correct. On the naive baseline: none (it was not touched).
 
 No Gemini call was made for the corrections or the analyst fixes: both changes sit after the mapper, so the cached mapper responses were replayed through the changed code.
+
+## Notes on the key
+
+- **Q3**: Only the Finance figure is scored. The pack gives no global seasonal figure (seasons are per region), so the seasonal one is checked for presence, not value.
+- **Q4**: Left as scored (wrong) by Kumar's decision. The analyst's numbers were right (13 credit notes, INR 11,730,619) but it answered per distributor and not as a list of credit notes.
+- **Q5**: Decided by Kumar: a clarifying question. Comparing two seasons for one distributor is a known limit.
+- **Q24**: Asks for a breakdown by reason, so the parts may add up to the gold total (Kumar, 18 Oct): 181,626 packs and USD 11,822,191.
+- **Q37**: Either is correct. Giving a number is not.
+- **Q41**: Doc 07: a BI Analyst has access for maintenance and should not use it for business questions.
 
 ## Reading of the first run (written after seeing the numbers, before any change)
 
