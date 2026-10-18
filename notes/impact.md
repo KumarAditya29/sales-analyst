@@ -45,7 +45,7 @@ What this means: the Q2 review lost twenty minutes of a CEO's time to one India 
 - The old bot left 44.3% of questions unanswered. Its peak was 89 users in a week, not the "hundreds" in the launch report.
 - On my 41-question test the governed analyst got 32 right on the first run (0 declined, 9 wrong). A plain text-to-SQL baseline on the same model got 13 right, 3 declined and 25 wrong. After I fixed errors in my own answer key and three analyst defects, the analyst reached 40 right and 1 wrong. Those fixes were made on the same 41 questions, so 32 against 13 is the number to trust (evals/results.md).
 - Cost per question: about USD 0.004 for the analyst and USD 0.021 for the baseline (measured on a few calls, 18 Oct).
-- On the 24 questions that have a gold number, the baseline got 2 right and the analyst 17 on the first run and 23 after the fixes. Both handled the refusal and "I don't know" questions correctly, so the gap is in the numbers (evals/results.md).
+- On the 24 questions that have a gold number, the baseline got 2 right and the analyst 17 on the first run and 23 after the fixes. The baseline declined five access questions without returning data, but returned data with no access check on two (Q19 and Q41), so the gap is mostly in the numbers (evals/results.md).
 
 Source: interviews (request volumes, old bot use) and evals/results.md (the test).
 
