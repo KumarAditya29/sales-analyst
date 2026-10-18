@@ -224,16 +224,17 @@ class AnalystService:
                 sections[key] = A.Section(title=title, available=False, reason=reason)
                 first_reason = first_reason or reason
                 continue
-            results, sqls, defs = [], [], []
+            results, sqls, defs, section_caveats = [], [], [], []
             for q, auth in runnable:
                 r, sql_item, d = self._execute(con, q, auth.scope)
                 results.append(r)
                 sqls.append(sql_item)
                 if d.id not in {x.id for x in defs}:
                     defs.append(d)
+                section_caveats.extend(c for c in self.catalog.metrics[q.metric_id].caveats if c not in section_caveats)
                 labels |= set(auth.labels)
                 used.append(q)
-            sections[key] = A.Section(title=title, available=True, results=results, definitions=defs, sql=sqls)
+            sections[key] = A.Section(title=title, available=True, results=results, definitions=defs, caveats=section_caveats, sql=sqls)
         if not any(s.available for s in sections.values()):
             raise ViewDenied(first_reason or "No access.")
         fresh = freshness_for(con, tables_for(self.catalog, [q.metric_id for q in used]), {info["region"]}, period.end)

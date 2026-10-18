@@ -257,6 +257,7 @@ class Section(BaseModel):
     reason: str | None = None  # why it is not shown to this user
     results: list[Result] = []
     definitions: list[Definition] = []
+    caveats: list[str] = []
     sql: list[SqlItem] = []
 
 
