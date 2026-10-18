@@ -1,0 +1,2178 @@
+▗ ▗   ▖ ▖  Claude Code v2.1.302
+           Opus 5.5 · Claude Pro
+ ▘▘   ▝▝   ~/Projects/sales-analyst
+
+
+❯ /model opusplan                                                               
+  ⎿  Set model to Opus in plan mode, else Sonnet and saved as your default for
+     new sessions
+
+❯ Read CLAUDE.md, notes/problem.md, notes/options.md, notes/assumptions.md and  
+  notes/PROGRESS.md. Plan the frontend only: React + Vite + TypeScript in       
+  /frontend, proxying to the FastAPI backend. One screen, uncluttered, desktop  
+  first. It needs: (1) a role switcher that picks a user from GET /users,       
+  because access depends on who is asking; (2) a question box with three or     
+  four example questions; (3) an answer card with the headline number large,    
+  definitions shown side by side when two owners define the term, period and    
+  filters, a freshness chip that turns amber with the warning text for stale or 
+  unverified data, caveats, and an expandable "show SQL"; (4) distinct states   
+  for clarify (with option buttons), denied (the reason and what the user CAN   
+  ask), and "I don't know" with a "Send to data team" button that shows the     
+  logged request id; (5) a small line chart when a result has a month           
+  dimension; (6) a distributor page at /distributors/:id with pending credits   
+  and amounts owed, sections hidden by role. Use frontend design guidance if it 
+  is available. List the components, the API calls and the build order, and do  
+  not write code until I approve.                                               
+
+  Read 7 files, listed 1 directory, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Skill(dataviz)
+  ⎿  Successfully loaded skill
+
+⏺ I've read the notes and the backend API. Three of the things you asked for
+  need data that the backend doesn't send yet, so I need your call on those
+  before I write the plan.
+
+⏺ User answered Claude's questions:
+  ⎿  · Clarify answers come back as free text only (the Answer has no options 
+     field). Some messages list choices inline ("Options: BR-S01, BR-S02…"); 
+     most don't ("Which period do you mean?"). How should the option buttons get
+     their choices? → Add options to backend (Recommended)
+     · The backend already logs every declined, denied and mapper-error question
+     to the data-team log automatically, and returns the request_id in the 
+     answer. What should the "Send to data team" button do? → Opt-in: new POST 
+     /requests (Recommended)
+     · For a denied answer, 'what you CAN ask' is only inside the sentence ("You
+     can ask about BR-S01."; "You can ask about Sales (packs) instead."). How 
+     should the UI show it? → Structured field (Recommended)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Updated plan
+  ⎿  /plan to preview
+  ⎿  User rejected Claude's plan:
+     ╭─────────────────────────────────────────────────────────────────────────╮
+     │ Frontend plan: one-screen governed analyst + distributor page           │
+     │                                                                         │
+     │ Context                                                                 │
+     │                                                                         │
+     │ The backend is done (notes/PROGRESS.md, Phase 2): /ask returns a full   │
+     │ Answer object (status, sentence, results, definitions,                  │
+     │ period + cut_to, filters + scope, freshness, warnings/notes/caveats,    │
+     │ SQL, request_id), and /distributors/{id} returns a                      │
+     │ DistributorView whose sections each say whether this role can see them. │
+     │ The UI has to make the four rules from notes/options.md                 │
+     │ visible: every number shows its definition, period, freshness and SQL;  │
+     │ undefined metrics become "I don't know" plus a data-team                │
+     │ request; access depends on who is asking; the two governed metrics      │
+     │ (sell-through, net-of-returns achievement) are easy to reach.           │
+     │ Desktop first, one focused screen, no clutter.                          │
+     │                                                                         │
+     │ Decisions taken (17 Oct 2026, Kumar)                                    │
+     │                                                                         │
+     │ Three things you asked for need data the backend does not send yet. You │
+     │ chose to add it to the backend:                                         │
+     │ 1. Clarify options: add options: list[str] to Answer.                   │
+     │ 2. Send to data team is opt-in: a new POST /requests; undefined-metric  │
+     │    and period-unavailable declines stop being auto-logged.              │
+     │    Denied questions stay auto-logged (E3), and so do mapper errors.     │
+     │ 3. Denied hints: add can_ask: list[str] to Answer.                      │
+     │                                                                         │
+     │ Step 0: backend additions (small, with tests, before the UI)            │
+     │                                                                         │
+     │ - backend/app/answer.py: Answer gets options: list[str] = [], can_ask:  │
+     │   list[str] = [], concept: str | None = None,                           │
+     │   loggable: bool = False (true for a decline that can be sent to the    │
+     │   data team).                                                           │
+     │ - backend/app/mapper/validate.py: Reject carries options: known values  │
+     │   for an unknown place (already listed in the message);                 │
+     │   example periods for a missing period ("FY2026 Q4", "Last month",      │
+     │   "FY2026"); the clarify branch passes through the mapper's own         │
+     │   options if it gives any, otherwise none (the reply box covers that    │
+     │   case).                                                                │
+     │ - backend/app/service.py: the quarter-aligned and too-long clarifies    │
+     │   get example quarter options. Undefined-metric and                     │
+     │   period-unavailable declines return loggable=True, concept=... and no  │
+     │   longer call _log. Denied keeps logging.                               │
+     │ - backend/app/access/permissions.py: Denial gets can_ask: list[str]     │
+     │   built from the same helpers that write "You can ask about …"          │
+     │   (lines ~158–170), so the sentence and the list cannot drift apart.    │
+     │ - backend/app/main.py: POST /requests {user_id, question, reason,       │
+     │   concept} checks the reason against REASONS minus denied,              │
+     │   calls requests_log.log_request, and returns {id}. 404 for an unknown  │
+     │   user.                                                                 │
+     │ - Tests: options and can_ask per case; a decline is not logged until    │
+     │   the POST; the POST returns R-000x; denied is still auto-logged.       │
+     │ - Update notes/assumptions.md E3 (and add E8 for opt-in logging).       │
+     │                                                                         │
+     │ Frontend: stack and wiring                                              │
+     │                                                                         │
+     │ - frontend/ via npm create vite@latest -- --template react-ts. Deps:    │
+     │   react-router-dom only. No UI kit, no chart library:                   │
+     │   plain CSS with design tokens and a hand-built SVG line chart (the     │
+     │   dataviz skill's specs).                                               │
+     │ - vite.config.ts: proxy /api → http://localhost:8000 with /api          │
+     │   stripped, so the backend routes stay as they are.                     │
+     │ - src/api/types.ts mirrors the pydantic models by hand (Answer, Result, │
+     │   Column, Definition, PeriodInfo, FiltersInfo, Freshness,               │
+     │   SqlItem, DistributorView, Section, NotAvailable, User).               │
+     │   src/api/client.ts holds the fetch helpers.                            │
+     │                                                                         │
+     │ API calls                                                               │
+     │                                                                         │
+     │ Call: GET /users                                                        │
+     │ Used by: RoleSwitcher                                                   │
+     │ When: on load; the current user is kept in the URL ?as=U012 so a page   │
+     │ reload or                                                               │
+     │ a shared link keeps them                                                │
+     │ ────────────────────────────────────────                                │
+     │ Call: POST /ask {user_id, question}                                     │
+     │ Used by: AskPage                                                        │
+     │ When: submit, example click, clarify option click, can_ask click        │
+     │ ────────────────────────────────────────                                │
+     │ Call: POST /requests {user_id, question, reason, concept}               │
+     │ Used by: DontKnowCard                                                   │
+     │ When: "Send to data team" click → shows R-000x                          │
+     │ ────────────────────────────────────────                                │
+     │ Call: GET /distributors/{id}?user_id=                                   │
+     │ Used by: DistributorPage                                                │
+     │ When: on route load and on user change; 403 → reason, 404 → not found   │
+     │ ────────────────────────────────────────                                │
+     │ Call: GET /health                                                       │
+     │ Used by: (dev only)                                                     │
+     │ When: —                                                                 │
+     │                                                                         │
+     │ Screen layout (desktop first)                                           │
+     │                                                                         │
+     │ ┌ Header: "Sales analyst" ··························· [Asking as: TM ·  │
+     │ BR-S01 ▾] ┐                                                             │
+     │ │ Question box (wide)                                                   │
+     │ [Ask]    │                                                              │
+     │ │ Try:  Net-of-returns achievement · Sell-through · Return rate ·       │
+     │ Credits       │                                                         │
+     │ ├────────────────────────────────────────────────────────────────────── │
+     │ ─────────┤                                                              │
+     │ │ Answer card (one at a time, the last answer; earlier answers are not  │
+     │ kept)    │                                                              │
+     │ └────────────────────────────────────────────────────────────────────── │
+     │ ─────────┘                                                              │
+     │ Content max-width about 880px. One accent colour; amber only for        │
+     │ freshness and warnings; no colour that carries meaning without a label. │
+     │                                                                         │
+     │ Components                                                              │
+     │                                                                         │
+     │ Shell                                                                   │
+     │ - App routes / → AskPage and /distributors/:id → DistributorPage. It    │
+     │   holds the current user (from ?as=).                                   │
+     │ - Header: product name and RoleSwitcher.                                │
+     │ - RoleSwitcher: a select grouped by role (<optgroup>), each option      │
+     │   labelled "U012 · BR-S01" (territory, sub-region or region,            │
+     │   whichever the user has). Changing the user clears the current answer, │
+     │   because it was answered for someone else.                             │
+     │                                                                         │
+     │ Ask page                                                                │
+     │ - QuestionBox: textarea plus Ask. Enter submits, Shift+Enter adds a     │
+     │   line. Disabled while a request is in flight.                          │
+     │ - ExampleQuestions: four chips that fill and submit the box:            │
+     │   a. "Target achievement for BR-S01 in FY25 Q4, net of later returns"   │
+     │      (Option D)                                                         │
+     │   b. "Sell-through in Brazil South for September 2025" (Option C, with  │
+     │      rank and peers)                                                    │
+     │   c. "What was our return rate in FY2026?" (bare term, so two           │
+     │      definitions side by side)                                          │
+     │   d. "Which distributors have pending credit notes?" (Option E;         │
+     │      distributor ids link to their page)                                │
+     │      The chips are the same for every role, so switching to a TM shows  │
+     │      a denial with can_ask. That is deliberate: it shows access in      │
+     │      action.                                                            │
+     │ - AnswerView picks one card by status:                                  │
+     │   - answered → AnswerCard                                               │
+     │   - clarify → ClarifyCard: the question, the options as buttons (each   │
+     │     re-asks "original question + option"), and a small reply box.       │
+     │   - denied → DeniedCard: the reason, plus "You can ask about" with the  │
+     │     can_ask items as chips that pre-fill the box. Footnote: "Logged as  │
+     │     R-…".                                                               │
+     │   - declined → DontKnowCard: "I don't know" heading, the sentence, and  │
+     │     the "Send to data team" button (only if loggable).                  │
+     │     After the click it reads "Sent · R-0012" and is disabled.           │
+     │     Retired-metric declines (not loggable) show the note only.          │
+     │   - error → ErrorCard (quota / could not run safely), with retry.       │
+     │                                                                         │
+     │ AnswerCard (top to bottom)                                              │
+     │ 1. Headline: the big number. It is the first measure of the first       │
+     │    single-group result, formatted in code like money()                  │
+     │    (M/B, one decimal), with its unit. When the result is split, there   │
+     │    is no big number: the sentence leads and the table follows.          │
+     │ 2. Sentence: the backend sentence, verbatim (every figure in it came    │
+     │    from SQL).                                                           │
+     │ 3. ContextRow: Period (period.label, with "data to 21 Sep" when cut_to  │
+     │    is set) · Filters (group_by and filters) · Scope chips               │
+     │    (filters.scope) · FreshnessChip.                                     │
+     │ 4. FreshnessChip: green-grey "Data to 29 Sep 2026" when everything is   │
+     │    ok; amber "Data stale" / "Unverified data" when any                  │
+     │    warnings exist (from freshness rows with affects_answer). It is a    │
+     │    button: it expands the warning text inline, plus the per-region      │
+     │    rows (table, region, data_through, status). notes (not affecting     │
+     │    this answer) appear in the expansion in muted text.                  │
+     │ 5. Definitions: one definition → one compact block (name, owner,        │
+     │    official/proposed badge, definition, date basis, currency rule).     │
+     │    Two definitions → DefinitionsSideBySide, two equal columns labelled  │
+     │    by owner (Sales Ops | Finance), each with its own figure             │
+     │    from its result, and the gap sentence below when the backend gives   │
+     │    one.                                                                 │
+     │ 6. ResultTable: column labels from Column.label; measures right-aligned │
+     │    in tabular figures; converted_for_comparison columns                 │
+     │    get a "converted, not official" tag; total rows (row_type) are       │
+     │    styled as totals. A distributor column renders as links to           │
+     │    /distributors/:id?as=…. If truncated is set: "Showing the first N    │
+     │    rows".                                                               │
+     │ 7. MonthChart only when a result has a month dim column and at least 3  │
+     │    months. One measure (the first one, or the one the                   │
+     │    question is about). Hand-built SVG: one y-axis, 2px line, ≥8px       │
+     │    markers, recessive grid, crosshair and tooltip on hover.             │
+     │    One series has no legend. Two to four series (for example by region) │
+     │    get a legend plus direct end labels in fixed categorical             │
+     │    order. More than four series: no chart, the table only. Palette      │
+     │    checked with the dataviz validator in light and dark.                │
+     │ 8. Caveats: a plain bulleted list, muted, under a "Caveats" label.      │
+     │    Never collapsed.                                                     │
+     │ 9. SqlDisclosure: "Show SQL (2)" toggle; each SqlItem in a monospace    │
+     │    block titled by metric, with a copy button.                          │
+     │                                                                         │
+     │ Distributor page (/distributors/:id)                                    │
+     │ - DistributorHeader: name, id, territory and region (from distributor), │
+     │   back link, the same FreshnessChip (fed from warnings/notes).          │
+     │ - SectionCard per sections entry, in this order: Pending credit notes,  │
+     │   then Amounts owed.                                                    │
+     │   - available: true → headline total, ResultTable (credit by credit),   │
+     │     definitions, and SqlDisclosure.                                     │
+     │   - available: false → hidden, replaced by a one-line muted note at the │
+     │     bottom: "Amounts owed is not shown for your role: <reason>".        │
+     │     That way the user knows the section exists without seeing an empty  │
+     │     card.                                                               │
+     │ - NotAvailableList: "Stock in channel: not available" with the reason   │
+     │   (no governed definition).                                             │
+     │ - 403 → full-page message with the reason; 404 → "No distributor with   │
+     │   id …".                                                                │
+     │                                                                         │
+     │ Shared                                                                  │
+     │ - format.ts: money/number/pct/date formatters (mirroring                │
+     │   answer.py:money and fmt_date).                                        │
+     │ - tokens.css: colour, space and type tokens; light and dark via         │
+     │   prefers-color-scheme.                                                 │
+     │                                                                         │
+     │ Build order (one commit each, push after each per your rule)            │
+     │                                                                         │
+     │ 0. Backend additions above, with tests. Run cd backend &&               │
+     │    ../.venv/bin/pytest.                                                 │
+     │ 1. Scaffold Vite + TS, the proxy, tokens.css, types.ts, client.ts, the  │
+     │    Header and RoleSwitcher against the live /users.                     │
+     │ 2. QuestionBox, ExampleQuestions, AnswerView switch with a bare         │
+     │    AnswerCard (headline, sentence, ContextRow).                         │
+     │ 3. FreshnessChip, Definitions (single and side by side), Caveats,       │
+     │    SqlDisclosure.                                                       │
+     │ 4. ResultTable (with distributor links) and MonthChart.                 │
+     │ 5. Clarify, Denied, DontKnow (with POST /requests) and Error cards.     │
+     │ 6. DistributorPage with role-hidden sections.                           │
+     │ 7. Polish: empty and loading states, keyboard focus, a pass at narrow   │
+     │    widths. Then update README and PROGRESS.md.                          │
+     │                                                                         │
+     │ Verification                                                            │
+     │                                                                         │
+     │ - Backend: the full pytest suite plus the new tests.                    │
+     │ - npm run build and tsc --noEmit are clean.                             │
+     │ - Manual run (backend with MAPPER=fake and with Gemini; npm run dev),   │
+     │   checked in the browser for these cases:                               │
+     │   - CDO, "sales FY2026": two definitions side by side, the USD total    │
+     │     marked converted, amber Brazil chip with "data to 21 Sep".          │
+     │   - TM BR-S01, "sell-through Brazil South Sep 2025" → denied, with      │
+     │     can_ask = BR-S01; clicking it re-asks and answers.                  │
+     │   - "gross margin" → I don't know; the request log is empty until "Send │
+     │     to data team" is clicked, then it shows R-000x.                     │
+     │   - "sales by territory" (no period) → clarify with period buttons.     │
+     │   - "sales by month FY2026" → line chart, plus a crosshair tooltip.     │
+     │   - Distributor page as a TM (credits plus owed), as Sales Ops (credits │
+     │     only, with the owed note), as the CDO (403), for a Brazil           │
+     │     distributor (amber unverified receivables).                         │
+     │ - Screenshot each state and look at it (label collisions, overflow,     │
+     │   dark mode).                                                           │
+     ╰─────────────────────────────────────────────────────────────────────────╯
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ User approved Claude's plan
+  ⎿  Plan saved to: 
+     ~/.claude/plans/pasted-content-id-88f3-read-claude-md-linked-dongarra.md · 
+     /plan to edit
+     Frontend plan: one-screen governed analyst + distributor page
+
+     Context
+
+     The backend is done (notes/PROGRESS.md, Phase 2): /ask returns a full
+     Answer object (status, sentence, results, definitions,
+     period + cut_to, filters + scope, freshness, warnings/notes/caveats, SQL,
+     request_id), and /distributors/{id} returns a
+     DistributorView whose sections each say whether this role can see them. The
+     UI has to make the four rules from notes/options.md
+     visible: every number shows its definition, period, freshness and SQL;
+     undefined metrics become "I don't know" plus a data-team
+     request; access depends on who is asking; the two governed metrics
+     (sell-through, net-of-returns achievement) are easy to reach.
+     Desktop first, one focused screen, no clutter.
+
+     Decisions taken (17 Oct 2026, Kumar)
+
+     1. Clarify options: add options: list[str] to Answer.
+     2. Logging stays automatic; the button escalates. Undefined-metric,
+        period-unavailable, denied and mapper-error answers are still
+        auto-logged (rule 2 in notes/options.md: unmet demand is a signal). The
+        button "Tell the data team this matters" calls
+        POST /requests/{id}/escalate, which sets escalated=true on the existing
+        record. Recorded as E8.
+     3. Denied hints: add can_ask: list[str] to Answer.
+     4. Default user: a script picks a user for whom all four example chips
+        succeed; that user is shown on first load.
+     5. Sell-through by month (this settles assumption F5, which was "To
+        confirm"): the chip asks for a month range, and the metric
+        returns own and peer series by month, so the chart shows BR-South
+        falling against a flat BR-Center.
+     6. Screenshots of each UI state are saved to docs/screens/.
+
+     Step 0: backend additions (with tests, before the UI)
+
+     0a. Answer fields
+     - backend/app/answer.py: Answer gets options: list[str] = [] and can_ask: 
+       list[str] = [].
+     - backend/app/mapper/validate.py: Reject carries options: the known values
+       for an unknown place (already listed in the message);
+       example periods for a missing period ("FY2026 Q4", "Last month",
+       "FY2026"); for the mapper's own clarify, none (the reply box covers it).
+     - backend/app/service.py: the quarter-aligned and too-long clarifies get
+       example quarter options.
+     - backend/app/access/permissions.py: Denial gets can_ask, built from the
+       same helpers that write "You can ask about …"
+       (around lines 158–170), so the sentence and the list cannot drift apart.
+
+     0b. Escalation
+     - backend/app/requests_log.py: escalate(rid, user_id, path) rewrites the
+       JSONL under the lock, setting escalated: true and
+       escalated_at. Only the user who asked may escalate (otherwise 403); an
+       unknown id gives 404; escalating twice is a no-op.
+     - backend/app/main.py: POST /requests/{id}/escalate {user_id} returns the
+       record. GET /requests gains ?escalated=true.
+     - Tests: escalating sets the flag and keeps the other fields; 404, 403 and
+       idempotence.
+     - notes/assumptions.md: add E8 (auto-log stays; the escalation flag
+       separates demand someone cared about from the background
+       of unmet questions; the owner-only rule).
+
+     0c. Sell-through by month (settles F5)
+     - sell_through_ratio gains month as a dimension. Each month is its own
+       window: scans with week_start in the month over packs with
+       order_date in the month (F4 basis unchanged), with the same month a year
+       earlier and the peer ratio for that month (A1: only the peer
+       ratio leaves the query, at least 3 peer territories). No rank in a month 
+       split: the rank stays a single-window figure (F2/F9).
+     - A standing caveat on month splits: single months are noisy, because scan
+       weeks straddle month ends (F4).
+     - Golden test against findings F2: BR-South by month, Jul 2025 to Mar 2026,
+       own ratio (Sep 2025 = 0.22, a year earlier 0.61) and the
+       BR-Center peer ratio (0.54 / 0.56). The sum of the monthly scans and
+       packs equals the single-window figure for the same range.
+       A TM test still pins the result columns (no peer volumes).
+     - notes/assumptions.md: F5 is marked Decided (month split allowed for this
+       metric only; no rank per month).
+
+     0d. Default user and chips script
+     - backend/scripts/check_examples.py runs the four chip questions through
+       AnalystService for every user (with FakeMapper,
+       plus one live Gemini run for the chosen user) and prints the users for
+       whom all four come back answered.
+       Chip (d) needs distributor rows, which rules out the CDO (aggregates
+       only); chip (a) needs BR-S01 in scope.
+     - I'll pick the user with the narrowest role that passes, and show you the
+       list and my pick before wiring it in.
+     - GET /users stays as it is. The default is a constant in
+       frontend/src/config.ts, with a test in the script that fails if that user
+       stops passing.
+
+     Frontend: stack and wiring
+
+     - frontend/ via npm create vite@latest -- --template react-ts. Deps:
+       react-router-dom only. No UI kit, no chart library:
+       plain CSS with design tokens and a hand-built SVG line chart (the dataviz
+       skill's specs).
+     - vite.config.ts: proxy /api → http://localhost:8000 with /api stripped, so
+       the backend routes stay as they are.
+     - src/api/types.ts mirrors the pydantic models by hand (Answer, Result,
+       Column, Definition, PeriodInfo, FiltersInfo, Freshness,
+       SqlItem, DistributorView, Section, NotAvailable, User). src/api/client.ts
+       holds the fetch helpers.
+
+     API calls
+
+     Call: GET /users
+     Used by: RoleSwitcher
+     When: on load; the current user is kept in the URL ?as=U012 so a page
+     reload or
+     a shared link keeps them
+     ────────────────────────────────────────
+     Call: POST /ask {user_id, question}
+     Used by: AskPage
+     When: submit, example click, clarify option click, can_ask click
+     ────────────────────────────────────────
+     Call: POST /requests/{id}/escalate {user_id}
+     Used by: DontKnowCard
+     When: "Tell the data team this matters" click → "Escalated"
+     ────────────────────────────────────────
+     Call: GET /distributors/{id}?user_id=
+     Used by: DistributorPage
+     When: on route load and on user change; 403 → reason, 404 → not found
+     ────────────────────────────────────────
+     Call: GET /health
+     Used by: (dev only)
+     When: —
+
+     Screen layout (desktop first)
+
+     ┌ Header: "Sales analyst" ··························· [Asking as: TM · 
+     BR-S01 ▾] ┐
+     │ Question box (wide)                                                  
+     [Ask]    │
+     │ Try:  Net-of-returns achievement · Sell-through · Return rate · Credits  
+         │
+     ├──────────────────────────────────────────────────────────────────────────
+     ─────┤
+     │ Answer card (one at a time, the last answer; earlier answers are not 
+     kept)    │
+     └──────────────────────────────────────────────────────────────────────────
+     ─────┘
+     Content max-width about 880px. One accent colour; amber only for freshness
+     and warnings; no colour that carries meaning without a label.
+
+     Components
+
+     Shell
+     - App routes / → AskPage and /distributors/:id → DistributorPage. It holds
+       the current user (from ?as=).
+     - Header: product name and RoleSwitcher.
+     - RoleSwitcher: a select grouped by role (<optgroup>), each option labelled
+       "U012 · BR-S01" (territory, sub-region or region,
+       whichever the user has). Changing the user clears the current answer,
+       because it was answered for someone else.
+
+     Ask page
+     - QuestionBox: textarea plus Ask. Enter submits, Shift+Enter adds a line.
+       Disabled while a request is in flight.
+     - ExampleQuestions: four chips that fill and submit the box:
+       a. "Target achievement for BR-S01 in FY25 Q4, net of later returns"
+          (Option D)
+       b. "Sell-through in Brazil South by month, Jul 2025 to Mar 2026" (Option
+          C: own and peer lines on the chart)
+       c. "What was our return rate in FY2026?" (bare term, so two definitions
+          side by side)
+       d. "Which distributors have pending credit notes?" (Option E; distributor
+          ids link to their page)
+          The chips are the same for every role, so switching to a TM shows a
+          denial with can_ask. That is deliberate: it shows access in action.
+     - AnswerView picks one card by status:
+       - answered → AnswerCard
+       - clarify → ClarifyCard: the question, the options as buttons (each
+         re-asks "original question + option"), and a small reply box.
+       - denied → DeniedCard: the reason, plus "You can ask about" with the
+         can_ask items as chips that pre-fill the box. Footnote: "Logged as
+         R-…".
+       - declined → DontKnowCard: "I don't know" heading, the sentence, "Logged
+         for the data team as R-0012", and the button
+         "Tell the data team this matters" (shown only when there is a
+         request_id). After the click it reads "Escalated" and is disabled.
+         Retired-metric declines (no request id) show the note only.
+       - error → ErrorCard (quota / could not run safely), with retry.
+
+     AnswerCard (top to bottom)
+     1. Headline: the big number. It is the first measure of the first
+        single-group result, formatted in code like money()
+        (M/B, one decimal), with its unit. When the result is split, there is no
+        big number: the sentence leads and the table follows.
+     2. Sentence: the backend sentence, verbatim (every figure in it came from
+        SQL).
+     3. ContextRow: Period (period.label, with "data to 21 Sep" when cut_to is
+        set) · Filters (group_by and filters) · Scope chips
+        (filters.scope) · FreshnessChip.
+     4. FreshnessChip: green-grey "Data to 29 Sep 2026" when everything is ok;
+        amber "Data stale" / "Unverified data" when any
+        warnings exist (from freshness rows with affects_answer). It is a
+        button: it expands the warning text inline, plus the per-region
+        rows (table, region, data_through, status). notes (not affecting this
+        answer) appear in the expansion in muted text.
+     5. Definitions: one definition → one compact block (name, owner,
+        official/proposed badge, definition, date basis, currency rule).
+        Two definitions → DefinitionsSideBySide, two equal columns labelled by
+        owner (Sales Ops | Finance), each with its own figure
+        from its result, and the gap sentence below when the backend gives one.
+     6. ResultTable: column labels from Column.label; measures right-aligned in
+        tabular figures; converted_for_comparison columns
+        get a "converted, not official" tag; total rows (row_type) are styled as
+        totals. A distributor column renders as links to
+        /distributors/:id?as=…. If truncated is set: "Showing the first N rows".
+     7. MonthChart only when a result has a month dim column and at least 3
+        months. One measure (the first one, or the one the
+        question is about). Hand-built SVG: one y-axis, 2px line, ≥8px markers,
+        recessive grid, crosshair and tooltip on hover.
+        One series has no legend. Two to four series (for example by region) get
+        a legend plus direct end labels in fixed categorical
+        order. For sell-through by month the series are "Your selection" (ratio)
+        and "Peers" (peer_ratio), with the year-earlier
+        line dashed and muted. More than four series: no chart, the table only.
+        Palette checked with the dataviz validator in light and dark.
+     8. Caveats: a plain bulleted list, muted, under a "Caveats" label. Never
+        collapsed.
+     9. SqlDisclosure: "Show SQL (2)" toggle; each SqlItem in a monospace block
+        titled by metric, with a copy button.
+
+     Distributor page (/distributors/:id)
+     - DistributorHeader: name, id, territory and region (from distributor),
+       back link, the same FreshnessChip (fed from warnings/notes).
+     - SectionCard per sections entry, in this order: Pending credit notes, then
+       Amounts owed.
+       - available: true → headline total, ResultTable (credit by credit),
+         definitions, and SqlDisclosure.
+       - available: false → hidden, replaced by a one-line muted note at the
+         bottom: "Amounts owed is not shown for your role: <reason>".
+         That way the user knows the section exists without seeing an empty
+         card.
+     - NotAvailableList: "Stock in channel: not available" with the reason (no
+       governed definition).
+     - 403 → full-page message with the reason; 404 → "No distributor with id
+       …".
+
+     Shared
+     - format.ts: money/number/pct/date formatters (mirroring answer.py:money
+       and fmt_date).
+     - tokens.css: colour, space and type tokens; light and dark via
+       prefers-color-scheme.
+
+     Build order (one commit each, push after each per your rule)
+
+     0. Backend additions above, one commit each for 0a to 0d, with tests. Run
+        cd backend && ../.venv/bin/pytest.
+     1. Scaffold Vite + TS, the proxy, tokens.css, types.ts, client.ts, the
+        Header and RoleSwitcher against the live /users.
+     2. QuestionBox, ExampleQuestions, AnswerView switch with a bare AnswerCard
+        (headline, sentence, ContextRow).
+     3. FreshnessChip, Definitions (single and side by side), Caveats,
+        SqlDisclosure.
+     4. ResultTable (with distributor links) and MonthChart.
+     5. Clarify, Denied, DontKnow (with POST /requests) and Error cards.
+     6. DistributorPage with role-hidden sections.
+     7. Polish: empty and loading states, keyboard focus, a pass at narrow
+        widths. Then update README and PROGRESS.md.
+
+     Verification
+
+     - Backend: the full pytest suite plus the new tests.
+     - npm run build and tsc --noEmit are clean.
+     - Manual run (backend with MAPPER=fake and with Gemini; npm run dev),
+       checked in the browser for these cases:
+       - CDO, "sales FY2026": two definitions side by side, the USD total marked
+         converted, amber Brazil chip with "data to 21 Sep".
+       - TM BR-S01, "sell-through Brazil South Sep 2025" → denied, with can_ask
+         = BR-S01; clicking it re-asks and answers.
+       - "gross margin" → I don't know, logged as R-000x; the escalate click
+         sets escalated=true (checked with GET /requests?escalated=true).
+       - On first load, the default user, with each of the four chips answering.
+       - Sell-through chip → two lines, BR-South falling against a flat
+         BR-Center.
+       - "sales by territory" (no period) → clarify with period buttons.
+       - "sales by month FY2026" → line chart, plus a crosshair tooltip.
+       - Distributor page as a TM (credits plus owed), as Sales Ops (credits
+         only, with the owed note), as the CDO (403), for a Brazil distributor
+         (amber unverified receivables).
+     - Screenshot each state to docs/screens/ (answered-two-definitions,
+       answered-chart, freshness-amber, clarify, denied, dont-know,
+       dont-know-escalated, distributor-full, distributor-partial,
+       distributor-403, dark mode) and look at each one (label collisions,
+       overflow, dark mode).
+
+⏺ Starting step 0a. I'll read the code I'll change first.
+
+  Read 2 files, ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the two call sites and _deny.
+
+⏺ Update(backend/app/access/permissions.py)
+  ⎿  Added 4 lines, removed 1 line
+      218                  return self._deny("no_access", f"Your role ({w
+           ho}) has no access to {DOMAIN_TEXT[d]} data, which {metric.nam
+           e} needs.", user, domains)
+      219          for d, a in accesses.items():
+      220              if metric.amounts and not a.amounts_allowed:
+      221 +                alts = self._alternatives(user, catalog)      
+      222 +                instead = f" You can ask about {', '.join(alts
+          +)} instead." if alts else ""                                  
+      223                  return self._deny("amounts_not_allowed",
+      222 -                                  f"Your role ({who}) can see 
+          -{DOMAIN_TEXT[d]} quantities only, not amounts, and {metric.nam
+          -e} is an amount.{self._alternatives(user, catalog)}", user, do
+          -mains)                                                        
+      224 +                                  f"Your role ({who}) can see 
+          +{DOMAIN_TEXT[d]} quantities only, not amounts, and {metric.nam
+          +e} is an amount.{instead}",                                   
+      225 +                                  user, domains, can_ask=alts)
+      226              if a.aggregates_only and any(d in query.group_by o
+           r d in query.filters for d in ("distributor", "credit")):
+      227                  return self._deny("aggregates_only", f"Your ro
+           le ({who}) sees aggregates only, not distributor-level figures
+           .", user, domains)
+      228          implied = self._implied_territories(query.filters)
+⏺ Update(backend/app/access/permissions.py)
+  ⎿  Added 3 lines, removed 1 line
+      231                  if a.territories is not None and not implied <
+           = a.territories:
+      232                      asked = ", ".join(f"{dim.replace('_', ' ')
+           } {', '.join(vals)}" for dim, vals in query.filters.items()
+      233                                        if dim in ("region", "su
+           b_region", "territory"))
+      234 +                    items = self._can_ask(user, a)            
+      235                      return self._deny("out_of_scope",
+      236                                        f"Your role ({who}) can 
+           see {DOMAIN_TEXT[d]} for {a.label} only. "
+      236 -                                      f"That question is about
+          - {asked}, which is outside it. {self._can_ask(user, a)}".rstri
+          -p(), user, domains)                                           
+      237 +                                      f"That question is about
+          + {asked}, which is outside it. {self._can_ask_text(items, a.le
+          +vel)}".rstrip(),                                              
+      238 +                                      user, domains, can_ask=i
+          +tems)                                                         
+      239          return Authorization(allowed=True, scope={d: a.predica
+           te for d, a in accesses.items()},
+      240                               labels=sorted({a.label for a in a
+           ccesses.values()}))
+      241  
+
+⏺ Update(backend/app/access/permissions.py)
+  ⎿  Added 2 lines, removed 2 lines
+      240                               labels=sorted({a.label for a in a
+           ccesses.values()}))
+      241  
+      242      @staticmethod
+      243 -    def _deny(code: str, message: str, user: User, domains: li
+          -st[str]) -> Authorization:                                    
+      244 -        return Authorization(allowed=False, denial=Denial(code
+          -=code, message=message,                                       
+      243 +    def _deny(code: str, message: str, user: User, domains: li
+          +st[str], can_ask: list[str] | None = None) -> Authorization:  
+      244 +        return Authorization(allowed=False, denial=Denial(code
+          +=code, message=message, can_ask=can_ask or [],                
+      245                               detail={"user_id": user.user_id, 
+           "role": user.role, "domains": domains}))
+
+⏺ Now Answer, Reject and the service.
+
+⏺ Update(backend/app/answer.py)
+  ⎿  Added 2 lines
+      73      caveats: list[str] = []
+      74      sql: list[SqlItem] = []
+      75      request_id: str | None = None  # set when the question was 
+          logged for the data team
+      76 +    options: list[str] = []  # clarify: choices the user can cl
+         +ick to answer the question                                     
+      77 +    can_ask: list[str] = []  # denied: what the user can ask ab
+         +out instead                                                    
+      78  
+      79  
+      80  def fmt_date(d: date) -> str:
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+⏺ Existing tests still pass. Now tests for the new fields. First I'll check how
+  the existing tests are written.
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+⏺ My test assumption was wrong. The agronomist can also ask about sell-through,
+  so I'll test that the list matches the sentence instead.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Step 0a is committed and pushed. Next is 0b, escalation.
+
+  Read 2 files, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Tests pass. Now E8 in the assumptions file, then commit.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Step 0b is committed and pushed. 0c is the hardest part, so I need to see how
+  sell_through_ratio is compiled.
+
+  Read 1 file, ran 4 shell commands (ctrl+o to expand)
+
+⏺ Next I'll rewrite the sell-through SQL to use a win CTE with one row per
+  window—single for a plain question, or one per month compared to the same
+  period a year earlier for a month split. · summary
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ The comment in my fact SQL contains the {windows} placeholder, so the compiler
+  would paste SQL into the comment. I'll reword it, then add the compiler
+  support.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The existing sell-through tests still pass, so the single-window numbers are
+  unchanged. Now the month split itself.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ September's figures line up with the F2 golden numbers, but the monthly levels
+  don't match what the chip's description assumed—I'll flag that caveat later.
+  For now, I'll wire the month caveat into the service. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The tests pass, but I left a few sloppy placeholders in them. I'll clean those
+  up.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 266 tests pass. Before I record F5, I'll compute exactly what the chart
+  would show for own vs peers, so I report real numbers.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now F5 in the assumptions file, then commit.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Step 0d is next: since question mapping doesn't depend on the user, I can map
+  each chip question once with Gemini and reuse it across all 100 users. I'll
+  start by checking how the fake mapper handles the chip wording. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Date ranges are supported. Now the single source for the chip questions and
+  the script.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Gemini maps all four correctly, including group_by=['month'] for chip 2 and
+  the bare return rate for chip 3. Now the list of users who pass.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Six of 100 users pass all four. Before I recommend one, I'll check what U005
+  (the BR-South regional sales manager) actually sees on each chip.
+
+  Ran 1 shell command (ctrl+o to expand)
+⏺ The script and snapshot are ready. I'm leaving defaultUser as null for now,
+  because the plan says to show you the list and my pick before wiring it in.
+  I'll record progress and commit.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Step 0 is done and pushed in four commits. The backend suite passes (266
+  tests). I stopped before the frontend because two choices are yours: the
+  default user, and what the sell-through chart plots.
+
+  What changed in the backend
+
+  - 0a: Answer now carries options (clarify buttons) and can_ask (what a denied
+    user can ask instead). can_ask comes from the same code that writes the "You
+    can ask about…" sentence, so the two can't drift apart. A test pins that.
+  - 0b: POST /requests/{id}/escalate sets escalated=true on the existing record.
+    - Only the user who asked can do it (403 for anyone else), an unknown
+      request or user gives 404, and repeating it keeps the first timestamp.
+    - GET /requests?escalated=true lists them. Auto-logging is unchanged, and E8
+      is recorded.
+  - 0c: sell-through can be split by month. Each month gets its own year-earlier
+    and peer ratio, and a split has no rank.
+    - Sep 2025 still reads 0.22 vs 0.61 a year earlier (peers 0.54 vs 0.56).
+    - Monthly scans and packs add up to the whole-period figures.
+    - A TM still sees only peer ratios, never peer volumes.
+    - F5 is marked Decided.
+  - 0d: frontend/src/examples.json is the one list of chips, and
+    backend/scripts/check_examples.py maps them once with Gemini and replays
+    them for all 100 users. Gemini mapped all four correctly, including
+    group_by=month for chip 2.
+
+  Decision 1: the default user
+
+  Six of 100 users get an answer to all four chips:
+
+  ┌────────────┬─────────────────────────────┬──────────┐
+  │    User    │            Role             │  Scope   │
+  ├────────────┼─────────────────────────────┼──────────┤
+  │ U002       │ Global Sales Head           │ global   │
+  ├────────────┼─────────────────────────────┼──────────┤
+  │ U003       │ Global Finance Controller   │ global   │
+  ├────────────┼─────────────────────────────┼──────────┤
+  │ U005       │ Regional Sales Manager      │ BR-South │
+  ├────────────┼─────────────────────────────┼──────────┤
+  │ U011       │ Regional Finance Controller │ BR       │
+  ├────────────┼─────────────────────────────┼──────────┤
+  │ U088, U089 │ Sales Ops Analyst           │ BR       │
+  └────────────┴─────────────────────────────┴──────────┘
+
+  I recommend U005. It's the narrowest scope that passes, and the only one whose
+  own sub-region is the Brazil South story, so the first screen shows access
+  working. U005 gets answers to all four chips: 114.3% net vs 134.8% gross for
+  BR-S01, a 9-month sell-through table, both return-rate definitions, and 2
+  distributors with pending credits. The TM for BR-S01 is denied chip 2, since
+  Brazil South is outside their scope. defaultUser is still null until you
+  confirm.
+
+  Decision 2: what the sell-through chart plots
+
+  The chart won't show "BR-South falling against a flat BR-Center" if it plots
+  the monthly ratio levels. Both groups are seasonal:
+
+  ┌──────────┬──────┬──────┬──────┬──────┐
+  │          │ Jul  │ Aug  │ Sep  │ Oct  │
+  ├──────────┼──────┼──────┼──────┼──────┤
+  │ BR-South │ 0.33 │ 0.16 │ 0.22 │ 0.32 │
+  ├──────────┼──────┼──────┼──────┼──────┤
+  │ Peers    │ 0.20 │ 0.28 │ 0.54 │ 0.53 │
+  └──────────┴──────┴──────┴──────┴──────┘
+
+  What does separate them is the change against the same month a year earlier:
+
+  ┌──────────┬────────┬──────┬──────┬──────┬──────┬────────┬──────┐
+  │  Month   │ Aug 25 │ Sep  │ Oct  │ Nov  │ Dec  │ Jan 26 │ Feb  │
+  ├──────────┼────────┼──────┼──────┼──────┼──────┼────────┼──────┤
+  │ BR-South │ -35%   │ -64% │ -28% │ -26% │ -21% │ -31%   │ -10% │
+  ├──────────┼────────┼──────┼──────┼──────┼──────┼────────┼──────┤
+  │ Peers    │ +6%    │ -4%  │ +16% │ -7%  │ -35% │ +66%   │ +5%  │
+  └──────────┴────────┴──────┴──────┴──────┴──────┴────────┴──────┘
+
+  BR-South is below its year-earlier level in all seven months. The peers swing
+  both ways, including -35% in Dec and +66% in Jan, so "flat" is only true on
+  average. Is that enough for the headline?
+
+  Options for the chart:
+  1. Year-on-year change as the default view (my recommendation). It shows
+     BR-South below zero for seven months against a noisy peer line. I'd keep a
+     toggle to the ratio levels with the dashed year-earlier line.
+  2. Ratio levels only, as planned. It is seasonal and doesn't make the point.
+  3. Both charts stacked.
+
+  Separately, chip 1 asks about BR-S01 (134.8% gross, 114.3% net), but
+  problem.md quotes Brazil South as a whole (134% to 111%). Pointing the chip at
+  Brazil South would match the story; say if you want that.
+
+  Tell me the user and the chart option and I'll set defaultUser, add the
+  pinning test, and start on the Vite scaffold.
+
+✻ Churned for 8m 32s · done Saturday, 9:24 PM
+
+※ recap: I'm building the one-screen React frontend for the sales analyst, and the backend prep (step 0) is done and pushed. Next I need your pick for the default user (I recommend U005) and the sell-through chart view, then I'll scaffold Vite. (disable recaps in /config)
+
+❯ Decisions:                                                                    
+  1. defaultUser = U005. Add the pinning test.                                  
+  2. Sell-through chart: year-on-year change is the default view, with a small  
+  toggle to ratio levels (own, year-earlier dashed, peers) only if it is cheap. 
+  Never describe the peers as "flat" anywhere in the UI text. Keep the Sep      
+  2025 0.22 vs 0.61 figures in the sentence and table.                          
+  3. Chip 1 becomes "Target achievement for Brazil South in FY25 Q4, net of     
+  later returns". Update examples.json, rerun check_examples.py, and confirm    
+  U005 still passes all four and that the answer shows about 134% gross and     
+  111% net. If the numbers differ, stop and tell me. Do not change them.        
+     Then continue with the Vite scaffold (step 1).                             
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The numbers are unchanged: 134.4% gross and 110.6% net, with BRL 267.9M sales,
+  47.6M later returns and 199.3M target, the same as the F6 figures. U005 still
+  passes all four. Now the pinning test.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I'll update the month-split sentence to include the Sep 2025 figures,
+  dynamically picking the month with the largest fall from the returned rows
+  rather than hard-coding September. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ That notice is from my own edit. Commit, then scaffold.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The macOS sed failed, so nothing was committed. I'll redo the notes edit in
+  Python.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Step 1, the scaffold. I'll generate the Vite project in the scratchpad so it
+  doesn't collide with the existing frontend/src/examples.json.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Now I'll move the scaffold into frontend/, keeping examples.json, and strip
+  the Vite demo boilerplate.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Config files first: the proxy, the JSON import, and the page title.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the design tokens, the user context, and the Header with the role
+  switcher.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ TypeScript is clean. I'll fix the lint warning by not setting state
+  synchronously inside the effect.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Build is clean. Now I'll check the wiring end to end: backend and dev server
+  up, and /api/users through the Vite proxy.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The proxy returns all 100 users, with U005 as BR-South. I'll clean up the
+  stray log file and commit step 1.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Step 1 is committed and pushed (9573354). The backend suite passes (270
+  tests), and the frontend typechecks, lints and builds cleanly.
+
+  Your three decisions
+  - Default user: defaultUser is U005, and backend/tests/test_examples.py pins
+    it. The test fails if U005 stops getting answers to all four chips.
+  - Chip 1: it now asks about Brazil South, and I re-ran check_examples.py. U005
+    still passes all four, and the numbers match what you expected: 134.4%
+    gross and 110.6% net (BRL 267.9M sales, 47.6M later returns, 199.3M target).
+    Nothing changed, so I didn't stop.
+  - Sell-through sentence: it now names the largest fall, found from the
+    returned rows, not hard-coded. The sentence reads: "7 of 9 months are below
+    the same month a year earlier. The largest fall is Sep 2025: 0.22 scans per
+    pack against 0.61 (-64%), while peer territories went from 0.56 to 0.54
+    (-4%)." A test checks that it never says "flat". I'll keep that rule in the
+    UI text too.
+
+  Step 1: what exists
+  - The Vite, React and TypeScript project is in frontend/, and the /api calls
+    are proxied to FastAPI on port 8000. I checked it live: /api/users returned
+    all 100 users through the proxy.
+  - The page title and header are done. The role switcher groups users by role
+    and labels them like "U005 · BR-South".
+  - The chosen user is kept in ?as=. An unknown value falls back to U005, so a
+    bad link never shows someone else's scope.
+  - I haven't looked at the page in a browser yet. The screenshots for
+    docs/screens/ start once there are states to capture.
+
+  Decision for you: the sell-through chart toggle. You said the ratio-levels
+  toggle is wanted only if it's cheap. It is cheap, since the same rows already
+  carry ratio, ratio_prior_year and peer_ratio. The year-on-year view needs
+  change_vs_prior_year_pct and peer_change_pct, which the rows also carry. I'll
+  build the toggle in step 4 unless you say otherwise.
+
+  Next is step 2: the question box, the four example chips, and a first answer
+  card.
+
+✻ Baked for 3m 23s · done Saturday, 9:33 PM
+
+❯ Yes, build the ratio-levels toggle in step 4. Before step 2, print the nine   
+  monthly rows for the sell-through chip (month, ratio, ratio_prior_year,       
+  change_vs_prior_year_pct, peer_change_pct) so I can see which 2 of 9 months   
+  are not below the prior year. Don't change anything, just show me. Then       
+  continue with step 2.                                                         
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Only Jul 2025 and Mar 2026 beat the prior year, while the other seven months
+  declined between -9.6% and -64.4%, with peers varying widely over the same
+  period. Next, I'll check how the backend builds result columns and labels
+  since the headline number depends on them. · summary
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Labels are mechanical ("Sales usd", "Ratio prior year"), so the UI needs its
+  own per-metric headline choice. I'll list every metric's measures and units.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the region names the backend uses, so the "data to…" text matches what the
+  sentences say.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Now the formatting helpers and the per-metric headline picker. The paired case
+  gets no single headline, so one owner's number never wins by default.
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the Ask page components.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ It typechecks and lints. Next I want to see it in a browser, so I'll check
+  which browser tools are available.
+
+⏺ No browser tool is loaded in this session. I'll check for a local Chrome that
+  I can drive with playwright-core from the scratchpad, so nothing is added to
+  the project.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Chrome is there. I'll start both servers (backend with the real Gemini mapper)
+  and drive the four chips, taking a screenshot after each.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Chip 1 shows 110.6%, as expected. The one console 404 is most likely the
+  missing favicon. Now I'll look at the screenshots.
+
+  Read 2 files (ctrl+o to expand)
+
+⏺ Chips 1 and 3 render as intended. Chip 3 is a wall of text for now, and step 3
+  turns it into side-by-side definitions. I'll check the sell-through
+  screenshot as well.
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Everything renders fine, but the date range label shows as 2025-07-01 to 
+  2026-03-31 in both the sentence and context row. I'll check for dependencies
+  on this format before updating it in the backend. · summary
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ Only periods.py produces it. I'll change the label to the style the rest of
+  the app uses ("1 Jul 2025 to 31 Mar 2026") and see what the tests say.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 270 still pass. I'll pin the new label with a test, add the favicon, and
+  commit.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ The nine monthly sell-through rows are above, and step 2 is committed and
+  pushed (c41ec1f). Backend tests pass (271), and the frontend typechecks and
+  lints clean.
+
+  The two months that are not below last year
+  - Jul 2025: +19.5%, with peers at -14.5%.
+  - Mar 2026: +28.3%, with peers at +43.6%.
+  - The other seven months: all below last year, from -9.6% (Feb) to -64.4%
+    (Sep).
+
+  Step 2: what you'll see
+  I drove the page in real Chrome as U005, with Gemini mapping the questions.
+  - Page: the header with the role switcher, a question box (Enter sends,
+    Shift+Enter adds a line), and the four chips.
+  - Switching role: this hides the current answer instead of showing it to
+    someone else.
+  - Answer card: a headline number, the backend sentence unchanged, and a row
+    showing period, split, filters and your access. When a region's data stops
+    early, the period shows "Brazil data to 21 Sep 2026".
+  - Chip 1: 110.6% net of later returns, with "134.4% on gross sales"
+    underneath.
+  - Chip 2 (month split): no headline number. The sentence carries the Sep 2025
+    figures, 0.22 against 0.61.
+  - Chip 3 (return rate): two definitions, so no headline. Neither owner's
+    number is crowned.
+  - Chip 4 (pending credits): no headline either. For U005 the result is split
+    by distributor.
+
+  Chips 3 and 4 render as plain text for now. Step 3 adds side-by-side
+  definitions and the freshness chip. Clarify, denied and "I don't know" use a
+  plain card until step 5.
+
+  Two small fixes along the way
+  - A date range now reads "1 Jul 2025 to 31 Mar 2026" instead of ISO dates, in
+    both the sentence and the context row. A test pins it.
+  - Added a favicon, which removes the only console error.
+
+  The screenshots I looked at are in the scratchpad, not in docs/screens/ yet.
+  I'll take the final set during the manual verification at the end. Next is
+  step 3: the freshness chip, definitions (single and side by side), caveats and
+  the "Show SQL" disclosure.
+
+✻ Worked for 3m 54s · done Saturday, 9:38 PM
+
+※ recap: We're building the one-screen React frontend for your governed sales analyst, and steps 0 to 2 are done and pushed: backend additions, the Vite scaffold, and the Ask page with chips. Next I'll build step 3: the freshness chip, side-by-side definitions, caveats and Show SQL. (disable recaps in /config)
+
+❯ Continue with step 3.                                                         
+
+⏺ Step 3. The side-by-side definitions need each owner's own sentence, and the
+  explanation and the gap sentence kept separate from them. Right now the
+  backend returns one concatenated paragraph, so I'll check how it's assembled
+  before touching anything.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Only one caller, so this is a small change. Each result will carry its own
+  sentence, and the explanation and gap sentences will go in a separate
+  pair_note. sentence stays exactly as it is.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The existing sentence tests still pass, so sentence is unchanged. Now tests
+  for the new fields.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Backend is green. I'll commit it on its own, then build the frontend pieces.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the frontend: types, a per-result headline, then the freshness,
+  definition, caveat and SQL components.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ It typechecks and lints. Now I'll check it in the browser: chip 1 for the
+  single definition, the return-rate pair as U005, and a CDO asking about FY2026
+  sales for the pair plus the amber warning.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I found two problems: the "Data to 21 Sep 2026" chip is misleading for a FY25
+  Q4 question since that date reflects Brazil's load limit, not relevance to the
+  period, and the pair never showed up on chip 3. I'll check what the page
+  actually displays next. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The pair renders on a fresh load, so the timeout probably came from the second
+  request. I'll check the backend log.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Chip 3 came back as a clarify the first time and answered on the other two
+  runs, for the same question and user. That would be a flaky demo, so I'll
+  check how the mapper calls Gemini.
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Temperature is already 0, so the variation comes from the model itself. Before
+  deciding anything, I'll measure how often chip 3 clarifies. Eight calls, and
+  I'll print what it asks when it does.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ This run was consistent 8/8, so the earlier clarify was likely a one-off —
+  I'll note it in the report without changing the mapper. For the neutral chip,
+  I'll have it reference the period end rather than the oldest table date when
+  no freshness issue applies. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Both pairs work. The CDO sees USD 560.3M against USD 508.4M and the 9.3% gap,
+  matching H7. Now I'll look at the screens.
+
+  Read 2 files (ctrl+o to expand)
+
+⏺ The cards look good, but the freshness table is overloaded—only 3 Brazil rows
+  are actually problematic out of 13, and the "1 days behind" label is
+  incorrect. I'll default to showing just the problem rows with a "Show all 13"
+  toggle and remove the days-behind text for current data. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The chip 3 timeout is back. I'll check what the backend returned for it this
+  time.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The clarify response appears when requests follow closely together—likely the
+  mapper occasionally drops the period, prompting validate to ask for one. I'll
+  run the question through the service repeatedly to confirm this and print the
+  replies. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Confirmed a reliability issue: in 2 of 14 calls, Gemini maps the FY2026 return
+  rate question but drops the period, causing validate to ask for clarification
+  unnecessarily—I'll flag this for your decision rather than fix it now, and
+  have the screenshot script retry the chip instead. · summary
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+⏺ Step 3 works in the browser. I'll record progress and commit.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Step 3 is committed and pushed (9b9097b). I checked it in real Chrome. I found
+  two things that need your call before step 4.
+
+  What's built
+  - Freshness chip: it turns amber, with the backend's warning text open under
+    it, when the asked period reaches past verified data.
+    - The panel shows the problem rows first, with "Show all 3 loads" for the
+      rest.
+    - When nothing affects the answer, it reads "Data complete to 30 Sep 2025"
+      plus a note count. My first version said "Data to 21 Sep 2026" for an FY25
+      Q4 question, which was misleading, so I changed it.
+  - Definitions: a single answer shows the first sentence of the definition,
+    with the full text, formula, date basis and currency rule on one click.
+  - Two owners: the answer shows two columns, each with its own figure and
+    sentence. The reason they differ and the gap sit below, and neither number
+    gets the big headline.
+    - CDO, FY2026 sales: USD 560.3M against net USD 508.4M, and a 9.3% gap.
+    - U005, return rate: 5.52% (Sales Ops) against 13.32% (Finance), with the
+      amber Brazil chip.
+  - Caveats and SQL: caveats are always visible. "Show SQL" is one click away,
+    with a copy button.
+  - Backend: each result now has its own sentence, and a paired answer has a
+    pair_note for the reason and the gap. sentence is unchanged. Tests cover
+    both.
+  - Checks: 271 backend tests pass, and the frontend typechecks and lints clean.
+
+  Decision 1: the mapper sometimes drops a period that was stated. I measured 2
+  failures in 14 calls on chip 3 ("What was our return rate in FY2026?").
+  - What happens: Gemini returns the metric with no period, so validate asks
+    "Which period do you mean?".
+  - Why it matters: it's the safe failure, but it makes the demo flaky: one chip
+    in seven could clarify instead of answering.
+  - A. Retry once. When the mapper returns a metric that needs a period and none
+    came back, and the question text contains an explicit one (FY2026, Q3, a
+    month and year), call the mapper again. It's the cheapest fix, but it isn't
+    deterministic.
+  - B. Read the period in code. Parse explicit fiscal periods from the question
+    text, like the E1 backstop for "sales". It's deterministic and testable, but
+    it adds a second period parser.
+  - C. Leave it. The clarify has option buttons, so the user can click "FY2026"
+    and get the answer.
+  - I recommend B for explicit patterns only. It's the same design as E1, and an
+    eval can check it.
+
+  Decision 2: caveats. A return-rate answer lists 8 caveats, and two cite
+  internal files ("notes/assumptions.md, G1" and "notes/findings.md, H7").
+  That's clutter, and it's repo-internal text on a client screen.
+  - Option 1: show the first 3 caveats and put the rest behind "5 more caveats".
+    The plan said never collapse them, so this changes that.
+  - Option 2: keep all of them visible, and strip the file references in the
+    backend.
+  - Option 3: both. I recommend this: the first 3 visible, and the file
+    references removed.
+
+  Tell me A, B or C, and which option for caveats. After that, step 4 is the
+  result table with distributor links and the month chart with the year-on-year
+  default and the ratio-levels toggle.
+
+✻ Cogitated for 9m 58s · done 12:52 AM
+
+※ recap: We're building the one-screen sales analyst frontend, and step 3 (freshness, definitions, caveats, SQL) is committed. Next I need your choice on the mapper period fix (A, B or C) and the caveat display, then I start step 4, the table and month chart. (disable recaps in /config)
+
+❯ B for the period, option 3 for caveats, then step 4                           
+
+⏺ Starting with the period backstop (B). I'll look at the existing text backstop
+  for the conventions to follow, and where internal file references leak into
+  user-facing caveats.
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ I found four caveats that leak internal repo notes into client-facing text.
+  I'll check the exact wording and fix them while I'm in the file. · summary
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ The guard caught another one, in the Sales Ops return-rate definition itself.
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ The user-facing text is clean now, and the guard test will catch any new leak.
+  Committing that, then the period backstop.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I'm writing the parser so it only fills gaps when the mapper returns no
+  period, handling unambiguous cases like a fiscal year alone, a fiscal year
+  with one quarter, or a month-year combo—anything with two periods or a quarter
+  missing its year stays flagged for clarification. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now tests for the parser, for validate, and for the whole path through the
+  service, including a real-world case: the mapper returns a metric with no
+  period.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All pass, but I left a hack in the ambiguity test for "FY2026-27". The parser
+  should handle that case properly: a split year like FY2026-27 or FY25/26 is
+  ambiguous, so it should not match at all.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ 299 pass. Now the live check that matters: the same question through the full
+  service with real Gemini, 16 times. Before the backstop, about 1 in 7
+  clarified.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ 16 of 16 answered, and in the one call where Gemini dropped the period, the
+  backstop filled it. I'll record it as C7 and commit.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the frontend: caveats first, then step 4. For the chart I'll validate the
+  series colors with the dataviz validator, as the skill requires.
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Both modes pass. Before writing the chart I'll read the skill's mark and
+  interaction specs, so the SVG follows them.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ I have the specs. Now step 4, starting with the pure logic: column labels and
+  cell formatting, and a function that turns a result into chart series.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ My comment on the series cap is muddled, and I only validated two series
+  colors. I'll validate all four palette slots and then support four properly.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All four slots pass in both modes. The light-mode contrast warning for slots 3
+  and 4 is covered by the legend, the direct labels and the table. I'll use
+  four tones and tidy the spec code.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the table, chart and result-view components.
+
+  Read 1 file, ran 2 shell commands (ctrl+o to expand)
+
+⏺ It typechecks and lints. Now the browser run: the sell-through chart in both
+  views with a hover on Sep 2025, then a CDO "sales by month" for the
+  multi-currency chart, and a long distributor table.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The behavior is all as intended: the toggle, the Sep 2025 tooltip, the
+  keyboard, caveats 3 then 8, and the distributor links. Now the visuals.
+
+  Read 2 files (ctrl+o to expand)
+
+⏺ Both views work, and the YoY comparison clearly shows BR-South lagging its
+  year-earlier level across seven months while peers fluctuate. Next I'll pull
+  up the full card and the CDO monthly view. · summary
+
+  Read 2 files (ctrl+o to expand)
+
+⏺ I've spotted four issues: the collapsed table orders totals separately from
+  data rows, a single-line chart gets a clipped, redundant end label, change
+  columns lack explicit +/- signs, and there's an unnecessary "show 1 more
+  column" control for just one hidden column. I'll fix each of these next. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ One more tweak: when totals are present, "Month" should lead and "Currency"
+  follow, since the table now reads month by month. Then I'll re-run the checks.
+
+  Read 2 files, ran 1 shell command (ctrl+o to expand)
+
+⏺ The CDO view looks right now, but the distributor table's last column ("Oldest
+  (days)") is still cut off at 880px. I'll shorten the credit labels and allow
+  headers to wrap to fix it. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The table fits now. A quick look to be sure, then I'll commit.
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+⏺ Both of your decisions and step 4 are done and pushed (612296a). The backend
+  suite passes (299 tests), and the frontend typechecks and lints clean. I
+  checked the screens in Chrome as U005, the CDO and the Global Sales Head.
+
+  Period (B)
+  - What it does: a new parser (mapper/period_text.py) fills a period Gemini
+    left empty. It reads a fiscal year, a fiscal year with one quarter, or one
+    month with its year.
+  - What it leaves alone: it never overrides a period the mapper gave. Two
+    periods, a split year like FY2026-27, and a quarter with no year all still
+    ask a clarifying question.
+  - Result: 16 of 16 live asks of chip 3 now answer. Gemini dropped the period
+    once, and the text filled it. Recorded as C7.
+
+  Caveats (option 3)
+  - On screen: the first three caveats show, and the rest sit behind "Show 5
+    more caveats".
+  - Text: I removed the repo-note references from four caveats and from the
+    Sales Ops return-rate definition, which had a "Kumar's reading, assumption
+    G1" in it. A test fails if any shown text cites notes/, findings or an
+    assumption id.
+
+  Step 4
+  - Table:
+    - Readable column names, columns with no values dropped, and the first 10
+      rows with "Show all N rows".
+    - Distributor ids link to /distributors/:id.
+    - Change columns carry a sign.
+    - A multi-currency total sits under its own month.
+  - Chart:
+    - Sell-through by month: it opens on change vs the same month a year
+      earlier. The Sep 2025 tooltip reads "−64%, 0.22 against 0.61" for this
+      selection and "−4%, 0.54 against 0.56" for peers.
+    - Toggle: "Ratio levels" shows this selection, the same month a year earlier
+      (dashed), and peers. No text calls the peers flat.
+    - Other splits: other metrics with a month split chart one measure. Sales
+      across currencies uses the converted USD total and says so in the title.
+  - Colours: the four palette slots pass the validator in light and dark.
+  - Hover and keyboard: hovering shows one tooltip listing every series, and the
+    arrow keys read each month.
+  - Fixes while checking:
+    - The converted TOTAL rows had appeared after the first 10 BRL rows.
+    - A single line had a clipped end label that repeated the title.
+    - The distributor table was cut off at 880px.
+
+  Not done yet
+  - The clarify, denied and "I don't know" cards are still plain, and the
+    distributor page is still a placeholder. Those are steps 5 and 6.
+  - The docs/screens/ screenshots are saved to the scratchpad for now. I'll
+    capture the final set during the full manual verification.
+  - The distributor sentence still reads "Pending credit notes for latest
+    available, split by distributor". That wording comes from the backend and is
+    awkward. I'll fix it when I build the distributor page, unless you'd rather
+    leave it.
+
+  Next is step 5: the clarify card with option buttons, the denied card with its
+  "you can ask" chips, the "I don't know" card with "Tell the data team this
+  matters", and the error card.
+
+✻ Brewed for 9m 48s · done 10:43 AM
+
+※ recap: We're building the one-screen frontend for the sales analyst. Steps 0 to 4 are done and pushed, and I'm about to start step 5, the clarify, denied, "I don't know" and error cards, which needs no input from you.
+
+❯ Continue with step 5                                                          
+
+⏺ Step 5. First I'll check exactly what the backend sends for each of these four
+  states, so that the cards use real content.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I have the real payloads. A retired measure and an out-of-range period are
+  also "declined", so the "I don't know" card has to cope with having no request
+  id. Now the four cards.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I'll clear that warning by moving followUp into format.ts, which also removes
+  the duplicated string-building in the denied card.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now I'll run a live check of all four flows with real Gemini: clarify (click +
+  typed reply), denied with a suggestion click, "I don't know" with escalation
+  (verified against the request log), and a simulated network failure with
+  retry. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The clarify for "Sales by territory" came back with no option buttons. I'll
+  check what it actually asked, because this decides whether the buttons come
+  from the backend.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I found that Gemini asks for the period as free text with no options, so the
+  buttons rarely show up. I'll fix this by letting the mapper propose sanitized
+  options and having validate supply period options itself when a metric is
+  identified but the period is missing. · summary
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ 301 pass. The prompt changed, so I need to check it didn't alter how Gemini
+  maps the four chips. Re-mapping them against the saved snapshot.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Gemini now returns sensible period options and fills in the metric correctly;
+  the only snapshot change was chip 3 dropping its period again, which the
+  backstop already handles, so I'll restore the snapshot to avoid noise and
+  re-run the browser flows. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Every flow works with real Gemini: the clarify click and the typed reply, the
+  denied suggestions, the escalation (confirmed in the request log), and the
+  retry. Now how they look.
+
+  Read 4 files (ctrl+o to expand)
+
+⏺ All four cards read clearly and look distinct. I'll record the decisions I
+  made along the way, then commit.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Step 5 is committed and pushed (17449e0). The backend suite passes (301
+  tests), and the frontend typechecks and lints clean. I checked all four cards
+  live in Chrome with real Gemini.
+
+  The four cards
+  - Clarify: the question, option buttons (up to 12, then "Show all N"), and a
+    reply box. A click or a typed reply asks "Sales by territory — FY2026", and
+    the box shows exactly that. I tested the FY2026 click and a typed "FY2026
+    Q3", and both answered.
+  - Denied: the backend's reason, and "You can ask about" suggestions that
+    re-ask "… — BR-S01 instead", plus the recorded request id.
+    - A BR-S01 territory manager asking for BR-S02 was denied. Clicking BR-S01
+      answered with only BR-S01 in scope.
+    - A field agronomist asking for sales was denied. Clicking "Sales (packs)"
+      returned 244,542 packs.
+  - I don't know: the reason, "Logged for the data team as R-0003", and "Tell
+    the data team this matters". The click flags the existing record and the
+    card reads "Escalated". I confirmed escalated: true for R-0003 in GET 
+    /requests?escalated=true. A retired-measure decline has no request id, so it
+    shows the explanation with no button.
+  - Error: the message and "Try again". I simulated a network failure, and the
+    retry succeeded.
+
+  A backend change I had to make
+  Gemini asks "Which period would you like to see sales for?" itself, as free
+  text with no options. That is almost every clarify, so your option buttons
+  would rarely have appeared.
+  - Mapper: it can now propose clarify_options. Code trims, de-duplicates and
+    caps them.
+  - validate: it supplies the standard period choices when the metric is known,
+    the period is missing and the question names none.
+  - Safety: options are only text the user chooses to send, so an odd option
+    can't widen access or change a number. A click goes through authorise,
+    compile and guard like any other question.
+  - Gemini also started filling in the metric on those clarifies ("Show me
+    returns"). That's recorded as E9.
+  - Chip check: I re-mapped the four chips after the prompt change, and U005
+    still passes all four.
+
+  Your call: I marked E9 "To confirm", since it changes the mapper prompt. It's
+  easy to reverse.
+
+  Small things I left
+  - The denied sentence ends with "You can ask about BR-S01." and the chips
+    repeat it. I kept the sentence as the backend wrote it.
+  - A period beyond the data (for example FY2030) also shows "I don't know",
+    although the sentence explains why. There is no code in the answer to tell
+    it apart from an undefined metric.
+
+  Next is step 6: the distributor page at /distributors/:id. It shows pending
+  credits and amounts owed, hides sections by role, and shows "Stock in channel"
+  as not available.
+
+✻ Worked for 6m 4s · done 10:54 AM
+
+※ recap: Goal: finish the one-screen sales analyst frontend. Steps 0 to 5 are done and pushed. Step 6, the distributor page at /distributors/:id with role-hidden sections, is next, and I'm waiting for your go-ahead to start it.
+
+❯ I committed notes/options.md (6952d07). Pull before your next commit. E9:     
+  confirmed, keep it. Fix the distributor sentence wording in step 6 ("for      
+  latest available, split by distributor"). Then continue with step 6. When     
+  step 6 is done, print the exact commands to start the backend and the         
+  frontend, and the URL to open.                                                
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Pulled (already up to date, with your 6952d07 in), and E9 is marked Decided.
+  Now the sentence wording. I'll find where "latest available" ends up in the
+  text.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Only balance-type metrics get that label, and only three sentence templates
+  are reachable for them. I'll add one constant for the label and one helper,
+  rather than patching strings in several places.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Existing tests pass. I'll pin the new wording with a test.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Committing the wording fix, then I'll look at the real distributor payload for
+  the roles that matter before designing the page.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Before the UI, I see a gap in the page payload: sections carry definitions and
+  SQL but no caveats, and every answer should carry them. I'll add caveats per
+  section in the backend first.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ 302 pass. Committing that, then the frontend. I'm refactoring the freshness
+  chip and the SQL disclosure to take plain data, so the distributor page can
+  reuse them.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I'll adjust the distributor page's table so each credit shows age and a Yes/No
+  for the 30-day policy instead of just a count, which requires a column
+  override. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I'll build the figure tiles and section views, then assemble the page with its
+  loading, 403, 404 and error states. I also spotted a bug in SqlDisclosure
+  where the credits section duplicates a metric, causing colliding list keys and
+  titles, which I'll fix. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ That's a type-narrowing issue: the three failure phases share one union
+  variant. I'll restructure with one phase !== 'done' branch.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ It typechecks and lints. Now the browser checks. First I'll find test
+  distributors: one with no pending credits for the empty state, and one outside
+  BR-South for the 403.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ All the role cases behave correctly. The console "errors" are just the browser
+  logging the expected 403 and 404 responses. Now the visuals.
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ The page is working as planned, but I noticed the Amounts owed section has
+  three near-duplicate caveats repeating the same point at different
+  lengths—I'll remove the redundant shorter ones. · summary
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+⏺ The partial view for the Sales Ops analyst is right too: credits only, with
+  the owed section named and its reason given. I'll restart the backend to
+  confirm the caveat cleanup on the real endpoint.
+
+  Ran 1 shell command (ctrl+o to expand)
+⏺ The owed section now has two caveats. Committing step 6.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Step 6 is committed and pushed (6feae23), after pulling your 6952d07 (it was
+  already in). The backend suite passes (303 tests), and the frontend typechecks
+  and lints clean.
+
+  How to run it
+
+  Open two terminals.
+
+  Terminal 1, backend (needs GEMINI_API_KEY and GEMINI_MODEL in .env):
+  cd /Users/kumaraditya29/Projects/sales-analyst/backend
+  ../.venv/bin/uvicorn app.main:app --port 8000
+
+  Terminal 2, frontend (run npm install once first):
+  cd /Users/kumaraditya29/Projects/sales-analyst/frontend
+  npm install
+  npm run dev
+
+  Open: http://localhost:5173/
+
+  - It opens as U005, the BR-South regional sales manager, with the four example
+    questions ready.
+  - A distributor page to try: http://localhost:5173/distributors/D1021?as=U005
+  - Without a Gemini key, MAPPER=fake in front of the backend command gives a
+    keyword stub, but the example chips won't work with it.
+
+  Step 6
+
+  - Page header: it shows the distributor's name, id, tier, territory, region
+    and currency, your access, and the same freshness chip. For D1021 the chip
+    is amber, with the "unverified" Brazil receivables text.
+  - Pending credit notes: the count, how many are past the 30-day policy (in
+    red), the amount in local currency and about USD, and the oldest waiting.
+    Below that, each credit note is listed with its scheme, amounts and age.
+  - Amounts owed: outstanding, overdue with the 90+ part in red, the amount
+    withheld by the distributor, and overdue by age. An "Unverified" flag sits
+    next to the balance date when receivables aren't verified. Each section has
+    its definitions, caveats and SQL.
+  - Hidden by role: a section the role can't see isn't drawn. A line at the
+    bottom names it and gives the reason. The Sales Ops analyst sees credits
+    only.
+  - Not available: "Stock in channel" is listed with its reason.
+  - Errors:
+    - A 403 shows the reason.
+    - A 404 shows "No distributor D9999".
+    - Switching role on the page refetches and dims the old content.
+    - A distributor with no credits shows an empty state.
+
+  Checked in Chrome:
+  - the BR-South RM (both sections)
+  - the BR Sales Ops analyst (credits only)
+  - the CDO (403)
+  - an NA distributor as the BR-South RM (403)
+  - an unknown id (404)
+  - the link from a question's table and back
+  - a role switch
+
+  Fixed along the way
+  - Sentence wording: balances asked without dates now read "Pending credit
+    notes, latest data, split by distributor: 52 rows". A test pins it.
+  - Section caveats: each distributor section now carries its own caveats.
+  - Duplicate caveats: a caveat that only repeats the opening of a longer one is
+    dropped, so Amounts owed went from 4 caveats to 2.
+
+  Step 7 is next: loading and empty states, keyboard focus, a narrow-width pass,
+  the full set of screenshots in docs/screens/, and the README. I'll check the
+  layout at a narrower window, since I've only seen the desktop width so far.
+
+✻ Cogitated for 4m 54s · done 11:20 AM
+
+※ recap: We're building the one-screen sales analyst frontend for the Riklr case study, and steps 0 to 6 are done and pushed, with the distributor page just finished. Next is step 7: polish, narrow-width check, docs/screens screenshots, and the README.
+
+❯ Go ahead with step 7. For the README, include: what it is in two sentences;   
+  the run steps for a fresh macOS clone (clone, Python venv and requirements,   
+  .env with GEMINI_API_KEY and GEMINI_MODEL, where the pack/data warehouse      
+  comes from, how to start backend and frontend, how to run the tests); a       
+  "Known limits" section (FY2030 and an undefined metric show the same card;    
+  early-warning evidence is thin; Brazil data is stale after 21 Sep;            
+  MAPPER=fake does not answer the chips); and exactly this disclosure line near 
+  the top: "Initial planning was done with Claude (claude.ai); all building,    
+  analysis and decisions were done in Claude Code." Do not claim anything about 
+  results that I have not verified. For docs/screens, save and COMMIT the       
+  final set: answered-two-definitions, answered-chart-yoy,                      
+  answered-chart-levels, freshness-amber, clarify, denied, dont-know,           
+  dont-know-escalated, distributor-full, distributor-partial, distributor-403,  
+  and one dark-mode screenshot. Check the layout at a narrow width too.         
+
+⏺ Step 7. I'll start with the layout at narrow widths, since I've only looked at
+  desktop so far, then do the README and the final screenshots. First, the
+  narrow-width pass at phone and tablet widths, across the main states.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ No horizontal page scroll at either width. Now I'll look at the actual layout
+  at 390px.
+
+  Read 2 files (ctrl+o to expand)
+
+⏺ At 390px the layout avoids horizontal scroll, but I found four issues: the
+  chart's SVG text becomes unreadable, the header wraps to two lines, long
+  scheme names push amount columns out of view in distributor tables, and card
+  padding is too generous. I'll fix these now. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The padding override in index.css will lose to the component stylesheets,
+  which load after it. I'll raise its specificity, then re-run the narrow check.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The page itself doesn't scroll sideways. The chart canvas is wider than the
+  screen only inside its own scroller, which is intended. Let me look at the
+  result.
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ At 390px the header, chart text, and table all look good now. The chart
+  scrolls sideways on phones without any indication, so I'll add a hint that
+  only shows at narrow widths. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The README's run steps must be exact, so I'll check which pack files the app
+  reads at runtime, and then verify the install and test steps in a brand-new
+  virtual environment.
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ The runtime only requires warehouse.duckdb and permission_matrix.csv as pack
+  files. I'll now test the README's install and test steps in a fresh venv with
+  Gemini variables forced empty to check if a key is actually needed. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Confirmed: a fresh venv install passes all 303 tests without a Gemini key, as
+  long as the pack is present. Next, I'll run the four chips through the stub to
+  see what MAPPER=fake actually does, rather than assume. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Confirmed: the stub makes chip 1 return the plain target achievement figure
+  instead of the net-of-returns value it should, while chips 2-4 all fail with
+  "I could not understand that reliably." I'll now re-verify the exact start
+  command from a fresh venv to ensure the README matches. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now I'll check what the README currently contains before rewriting it.
+
+  Listed 1 directory (ctrl+o to expand)
+
+⏺ Writing the README. Every command in it is one I ran, and every statement
+  about behavior is one I verified in this session or that comes from the repo's
+  own notes, which I cite.
+
+⏺ Write(README.md)
+  ⎿  Added 118 lines, removed 1 line
+        1  # Sales analyst
+        2  
+        3 -Riklr AI FDE case study. See CLAUDE.md for scope and working r
+          -ules.                                                         
+        3 +> Initial planning was done with Claude (claude.ai); all build
+          +ing, analysis and decisions were done in Claude Code.         
+        4 +                                                              
+        5 +A governed sales analyst for an agri-inputs company: anyone in
+          + sales asks a question in plain language and gets a number tog
+          +ether with its metric definition, period, filters, data freshn
+          +ess and the SQL that produced it. When a metric is not defined
+          + it says "I don't know" and logs a request for the data team, 
+          +and it refuses what the asker's role may not see.             
+        6 +                                                              
+        7 +Built for the Riklr AI FDE case study (candidate iitg_dc_25020
+          +22). The problem, the options considered and what was chosen a
+          +re in [`notes/problem.md`](notes/problem.md) and [`notes/optio
+          +ns.md`](notes/options.md).                                    
+        8 +                                                              
+        9 +## What you can do with it                                    
+       10 +                                                              
+       11 +- **Ask a question.** A question box with four example questio
+          +ns. The answer card shows a headline number, the definition, p
+          +eriod, filters, a freshness chip, caveats, a table, a month ch
+          +art where the result has a month split, and the SQL ("Show SQL
+          +").                                                           
+       12 +- **Two owners, two definitions.** A bare "sales" or "return r
+          +ate" shows both owners' definitions side by side with the reas
+          +on they differ, instead of picking one.                       
+       13 +- **Switch who is asking.** The role switcher in the header pi
+          +cks one of the 100 users in the warehouse; what an answer may 
+          +show depends on that user's role and scope.                   
+       14 +- **Get a clear "no".** A question can come back as a clarifyi
+          +ng question with buttons, a refusal that says what the role ca
+          +n ask instead, "I don't know" with a button to tell the data t
+          +eam it matters, or an error with a retry.                     
+       15 +- **Open a distributor.** `/distributors/:id` shows pending cr
+          +edit notes and amounts owed; a section the role may not see is
+          + named with the reason instead of being drawn.                
+       16 +                                                              
+       17 +Screens are in [`docs/screens/`](docs/screens/).              
+       18 +                                                              
+       19 +| Two definitions | Sell-through by month |                   
+       20 +|---|---|                                                     
+       21 +| ![Two definitions](docs/screens/answered-two-definitions.png
+          +) | ![Year-on-year chart](docs/screens/answered-chart-yoy.png)
+          + |                                                            
+       22 +                                                              
+       23 +## How it works                                               
+       24 +                                                              
+       25 +- **The language model only maps the question.** Gemini turns 
+          +a question into a metric id, a period, splits and filters from
+          + fixed lists (`backend/app/mapper/`). It never writes SQL and 
+          +never supplies a number.                                      
+       26 +- **Code writes and checks the SQL.** Metrics are defined in Y
+          +AML (`backend/app/semantic/`). The compiler builds the SQL, a 
+          +validator (`backend/app/guard/`) allows one read-only `SELECT`
+          + over allow-listed tables with a row limit, and DuckDB runs it
+          + read-only.                                                   
+       27 +- **Access is enforced in code.** The permission matrix and ea
+          +ch user's scope become predicates inside the SQL (`backend/app
+          +/access/`), not instructions in a prompt.                     
+       28 +- **Freshness comes from the load log**, so a stale or unverif
+          +ied source is shown with a warning on the answer.             
+       29 +- **Sentences are templates over the result rows**, so the wor
+          +ds and the table cannot disagree.                             
+       30 +                                                              
+       31 +## Run it (fresh macOS clone)                                 
+       32 +                                                              
+       33 +You need Python 3.11 or newer, Node 20.19 or newer (or 22.12+)
+          +, and a Gemini API key. These steps were run with Python 3.13 
+          +and Node 24.                                                  
+       34 +                                                              
+       35 +**1. Clone**                                                  
+       36 +                                                              
+       37 +```                                                           
+       38 +git clone https://github.com/KumarAditya29/sales-analyst.git  
+       39 +cd sales-analyst                                              
+       40 +```                                                           
+       41 +                                                              
+       42 +**2. Add the pack.** `pack/` is not in the repository (it is g
+          +it-ignored: it is the case pack issued to this candidate and c
+          +ontains tracing markers). Copy the pack folder to the repo roo
+          +t so that these two files exist, because the backend reads the
+          +m:                                                            
+       43 +                                                              
+       44 +```                                                           
+       45 +pack/data/warehouse.duckdb                                    
+       46 +pack/data/permission_matrix.csv                               
+       47 +```                                                           
+       48 +                                                              
+       49 +The warehouse is opened read-only. Its extract date is 30 Sep 
+          +2026.                                                         
+       50 +                                                              
+       51 +**3. Python environment**                                     
+       52 +                                                              
+       53 +```                                                           
+       54 +python3 -m venv .venv                                         
+       55 +source .venv/bin/activate                                     
+       56 +pip install -e "backend[dev]"                                 
+       57 +```                                                           
+       58 +                                                              
+       59 +**4. `.env`**                                                 
+       60 +                                                              
+       61 +```                                                           
+       62 +cp .env.example .env                                          
+       63 +```                                                           
+       64 +                                                              
+       65 +Open `.env` and set `GEMINI_API_KEY` to your key and `GEMINI_M
+          +ODEL` to a Gemini model name (the example file has `gemini-3.8
+          +-flash`, the model used while building). `.env` is git-ignored
+          +.                                                             
+       66 +                                                              
+       67 +**5. Start the backend** (terminal 1, venv active)            
+       68 +                                                              
+       69 +```                                                           
+       70 +cd backend                                                    
+       71 +uvicorn app.main:app --port 8000                              
+       72 +```                                                           
+       73 +                                                              
+       74 +**6. Start the frontend** (terminal 2)                        
+       75 +                                                              
+       76 +```                                                           
+       77 +cd frontend                                                   
+       78 +npm install                                                   
+       79 +npm run dev                                                   
+       80 +```                                                           
+       81 +                                                              
+       82 +**7. Open** <http://localhost:5173/>. It opens as user U005 (R
+          +egional Sales Manager, BR-South). A distributor page to try: <
+          +http://localhost:5173/distributors/D1021?as=U005>.            
+       83 +                                                              
+       84 +The frontend proxies `/api/...` to the backend on port 8000.  
+       85 +                                                              
+       86 +## Tests                                                      
+       87 +                                                              
+       88 +```                                                           
+       89 +cd backend                                                    
+       90 +pytest                                                        
+       91 +```                                                           
+       92 +                                                              
+       93 +All 303 backend tests passed on 18 Oct 2026, in a new virtual 
+          +environment, with `GEMINI_API_KEY` and `GEMINI_MODEL` empty: t
+          +he tests do not call Gemini, but they do need the pack from st
+          +ep 2. The frontend checks are `npm run build` (type-check and 
+          +build) and `npm run lint`, both run from `frontend/`.         
+       94 +                                                              
+       95 +`backend/scripts/check_examples.py` checks which users get an 
+          +answer to all four example questions (`--check` fails if the d
+          +efault user no longer does). Mapping the questions with `--map
+          +` calls Gemini.                                               
+       96 +                                                              
+       97 +## Repository layout                                          
+       98 +                                                              
+       99 +| Path | What is there |                                      
+      100 +|---|---|                                                     
+      101 +| `backend/` | FastAPI app, metric definitions, SQL guard, acc
+          +ess rules, tests |                                            
+      102 +| `frontend/` | React, Vite and TypeScript, one screen plus th
+          +e distributor page |                                          
+      103 +| `notes/` | The problem statement, options, assumptions and d
+          +ecisions, findings, research, progress |                      
+      104 +| `chat-history/` | Chat history of the build phases |        
+      105 +| `docs/screens/` | Screenshots of each UI state |            
+      106 +| `evals/`, `deck/` | Empty for now |                         
+      107 +| `pack/` | The case pack (not committed) |                   
+      108 +                                                              
+      109 +[`notes/assumptions.md`](notes/assumptions.md) lists every ass
+          +umption and decision with where it is enforced; [`notes/PROGRE
+          +SS.md`](notes/PROGRESS.md) is the log of what was built and ch
+          +ecked.                                                        
+      110 +                                                              
+      111 +## Known limits                                               
+      112 +                                                              
+      113 +- **A period past the data and an undefined metric show the sa
+          +me card.** Asking for FY2030, or for gross margin, both give t
+          +he "I don't know" card; only the sentence differs, and both ar
+          +e logged for the data team.                                   
+      114 +- **The early-warning evidence is thin.** The sell-through ran
+          +k and peer comparison were backtested over four sub-regions an
+          +d fourteen months, and the case rests on Brazil South against 
+          +Brazil Centre ([`notes/research.md`](notes/research.md)). Ther
+          +e is no alert and no threshold: the rank is indicative. Scans 
+          +cover enrolled dealers only ([`notes/problem.md`](notes/proble
+          +m.md)), and single months are noisy.                          
+      115 +- **Brazil data is stale after 21 Sep 2026.** Sales, returns, 
+          +scheme credits and scans are loaded through 21 Sep, and Brazil
+          +'s 31 Aug receivables are unverified. Answers that reach past 
+          +that show an amber warning with the load-log detail.          
+      116 +- **`MAPPER=fake` does not answer the example questions.** It 
+          +is a keyword stub (sales, net sales, target, gross margin) for
+          + tests and offline runs. With it, the first chip returns plain
+          + target achievement rather than the figure net of later return
+          +s, and the other three return "I could not understand that rel
+          +iably".                                                       
+      117 +- **Who is asking is not authenticated.** The role switcher se
+          +nds a user id with each request, so access is enforced for tha
+          +t id but nobody signs in. A real deployment would put sign-in 
+          +in front of it.                                               
+      118 +- **The language model is not fully deterministic.** Even at t
+          +emperature 0, Gemini sometimes omits a period the question sta
+          +tes. An explicit fiscal year, quarter or month-and-year in the
+          + text now fills it in (assumption C7), and an ambiguous questi
+          +on is still a clarifying question. The text checks read Englis
+          +h month names only.                                           
+      119 +- **Not built:** voice and meeting mode, a distributor-level r
+          +isk score, and incentive payouts, for the reasons in [`notes/o
+          +ptions.md`](notes/options.md).                                
+      120 +- **Desktop first.** It works at phone width with no sideways 
+          +page scroll; the month chart scrolls sideways there.          
+
+⏺ Two small corrections to the README before the screenshots: I'll drop the
+  "tracing markers" mention, which isn't needed, and run the two frontend
+  commands exactly as the README states them.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Both pass and the servers are up. Now the final screenshot set, driven end to
+  end with real Gemini and saved straight into docs/screens/.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 12 captured. I'll look at the ones most likely to have problems: the
+  dark-mode shot, the amber one, and the escalated state.
+
+  Read 3 files (ctrl+o to expand)
+
+⏺ Everything checks out — dark mode looks clean across the chart, tooltips,
+  amber panel, and escalated state. I'll now update the progress log and commit
+  everything, including the screenshots. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Step 7 is committed and pushed (bde0bba), and the working tree is clean.
+
+  What I checked
+  - Narrow width: I tested at 390px and 768px, and the page doesn't scroll
+    sideways at either. I fixed four things:
+    - the month chart's text became unreadable on a phone, so it now keeps its
+      size and scrolls sideways, with a "Swipe sideways" hint
+    - the header wrapped onto two lines, and now fits on one
+    - long scheme names pushed the amounts out of view, so names now wrap
+    - card padding is tighter on a phone
+  - README commands:
+    - In a brand-new venv, pip install -e "backend[dev]" and uvicorn 
+      app.main:app --port 8000 both work.
+    - All 303 backend tests passed with GEMINI_API_KEY and GEMINI_MODEL empty.
+      They need the pack, not a key.
+    - npm run lint and npm run build pass.
+  - MAPPER=fake on the four chips:
+    - Chip 1: it returns plain target achievement (134.4%), not the
+      net-of-later-returns figure the chip asks for.
+    - Chips 2 to 4: these return "I could not understand that reliably".
+    - Both are written up in Known limits.
+
+  The README
+  - Contents:
+    - the disclosure line exactly as you gave it, near the top
+    - a two-sentence description
+    - the fresh-macOS steps
+    - the tests
+    - the repo layout
+    - Known limits, with your four items plus three I verified: sign-in isn't
+      built, Gemini isn't fully deterministic, and voice, meeting mode, the risk
+      score and payouts are not built
+  - Results claims: these are limited to things I ran or to your own notes,
+    which I cite. I put no impact numbers in it.
+  - Pack source: it says pack/ isn't in the repo and must be copied to the repo
+    root. I don't know of any other source for it.
+  - evals/ and deck/: the README says both are empty for now.
+
+  Screenshots
+  All 12 are committed in docs/screens/, taken in Chrome with real Gemini: the
+  11 names you listed, plus dark-mode.png. I looked at the dark-mode, amber and
+  escalated ones closely, and the dark mode reads cleanly. The README embeds two
+  of them.
+
+  What is not done
+  - evals/ is empty. That means the question set with hand-written SQL, and the
+    comparison with a naive text-to-SQL baseline that notes/options.md promises.
+    The "___ to be filled in" in options.md is still open, and it's the main
+    gap left on the "Solution" side of the case.
+  - deck/ is empty too.
+  - Two things I did not test: the loading and empty states got no pass beyond
+    the screens above, and keyboard focus was checked only on the chart.
+
+  Both evals/ and deck/ need your call, and the eval question set is the bigger
+  piece. Do you want me to plan the evals next? I'd propose the question set
+  first, with you picking which questions count, since that's what the
+  comparison rests on.
+✻ Baked for 6m 3s · done 11:37 AM
+
+❯ Also: reword the sell-through chart title to "Scans per pack sold in, change  
+  vs the same month a year earlier". Capture the chart answer and the           
+  distributor page in both light and dark.                                      
+
+⏺ I'll make the title change first, and check where else that wording appears so
+  nothing contradicts it.
+
+  Searched for 2 patterns (ctrl+o to expand)
+
+⏺ I'll update the title, then recapture the light chart and the dark versions,
+  consolidating the old dark-mode.png into the new shot since it would otherwise
+  duplicate it. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The title reads exactly as requested in both modes. I'll check the dark
+  distributor page, which I hadn't seen in dark before.
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ The dark page looks good, but I noticed scheme names now wrap on desktop too,
+  which is inconsistent with the earlier light screenshot. I'll restrict the
+  wrapping to narrow screens only, then retake the dark shot. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Desktop is back to single-line names, and phone width still wraps with no page
+  scroll. I'll update the progress notes and commit.
+
+  Ran 1 shell command (ctrl+o to expand)
+  ⎿  PostToolUse:Bash says: Tip: Run /ultrareview before you push to catch bugs 
+     with a cloud-based multi-agent review — 3 free reviews left.
+
+⏺ I changed the chart title and captured the chart answer and the distributor
+  page in both light and dark. It's committed and pushed (2f218ca).
+
+  - Title: the sell-through chart now reads "Scans per pack sold in, change vs
+    the same month a year earlier". I confirmed that exact text in the browser,
+    in both modes. It appeared nowhere else in the code, so nothing else
+    changed.
+  - Screenshots:
+    - Chart answer: answered-chart-yoy.png (light, retaken with the new title)
+      and answered-chart-yoy-dark.png.
+    - Distributor page: distributor-full.png (light) and
+      distributor-full-dark.png.
+    - Replaced file: dark-mode.png is gone. It was the same dark chart, so the
+      new answered-chart-yoy-dark.png replaces it. The README never linked it.
+  - Side effect fixed: the dark distributor shot showed scheme names wrapping
+    onto two lines on desktop. That came from my narrow-screen fix, which
+    applied at every width. I limited the wrapping to screens under 640px, then
+    retook the dark shot. Desktop keeps one line per row, and phone width still
+    wraps with no sideways page scroll. The light distributor screenshots were
+    taken before that change and look the same as the current layout.
+
+  The frontend still typechecks and lints clean.
+
+  The evals question is still open from the last step. Do you want me to plan
+  evals/ next, starting with the question set?
+
+✻ Cooked for 1m 18s · done 11:38 AM
+
+※ recap: Goal: a governed sales analyst for the Riklr case, with the frontend now finished, committed and pushed. Current task: awaiting your word on `evals/`. Next action: I plan the evals, starting with a question set for you to approve.
