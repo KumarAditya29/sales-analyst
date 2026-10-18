@@ -7,13 +7,16 @@ outline.md, notes/*.md or evals/results.md.
 """
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
 from pptx.util import Emu, Inches, Pt
+from lxml import etree
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +31,15 @@ TINT = RGBColor(0xE3, 0xF3, 0xF1)
 RULE = RGBColor(0xD5, 0xDB, 0xE1)
 HEAD = RGBColor(0xF1, 0xF4, 0xF6)
 FONT = "Arial"
+
+# Crops are made at build time into a temp dir; docs/screens is never modified.
+CROPS = {
+    "answered-chart-yoy.png": (222, 240, 1058, 722),       # sentence + chart with axis
+    "answered-chart-levels.png": (216, 230, 1064, 1619),   # answer card only
+    "answered-two-definitions.png": (216, 230, 1064, 1448),
+    "denied.png": (216, 230, 1064, 472),
+}
+CROP_DIR = Path(tempfile.mkdtemp(prefix="deck-crops-"))
 
 # ---------------------------------------------------------------- content
 ROW_A_SHORT = (
@@ -132,26 +144,43 @@ def add_title(slide, text, size=30, top=0.45, height=1.35, width=12.2):
     return t
 
 
-def add_bullets(slide, items, left, top, width, height, size=20, mark="\u2022  "):
+def add_bullets(slide, items, left, top, width, height, size=20, bullet=True):
     tb = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     tf = tb.text_frame
     tf.word_wrap = True
+    indent = Emu(int(Pt(size) * 0.9))
     for i, item in enumerate(items):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.space_after = Pt(12)
         r = p.add_run()
-        r.text = "•  " + item
+        r.text = item
         style(r, size)
+        pPr = p._p.get_or_add_pPr()
+        if bullet:
+            pPr.set("marL", str(int(indent)))
+            pPr.set("indent", str(-int(indent)))
+            clr = etree.SubElement(pPr, qn("a:buClr"))
+            etree.SubElement(clr, qn("a:srgbClr")).set("val", "0F766E")
+            etree.SubElement(pPr, qn("a:buFont")).set("typeface", "Arial")
+            etree.SubElement(pPr, qn("a:buChar")).set("char", "\u2022")
+        else:
+            pPr.set("marL", "0")
+            pPr.set("indent", "0")
+            etree.SubElement(pPr, qn("a:buNone"))
     return tb
 
 
 def add_picture_fit(slide, name, left, top, max_w, max_h):
     path = SCREENS / name
     with Image.open(path) as im:
+        if name in CROPS:
+            im = im.crop(CROPS[name])
+            path = CROP_DIR / name
+            im.save(path)
         w, h = im.size
     scale = min(max_w / w, max_h / h)
     pw, ph = w * scale, h * scale
-    x = left + (max_w - pw) / 2
+    x = left
     pic = slide.shapes.add_picture(str(path), Inches(x), Inches(top), Inches(pw), Inches(ph))
     pic.line.color.rgb = RULE
     pic.line.width = Pt(0.75)
@@ -219,12 +248,12 @@ def build():
         if n == 1:
             accent_rule(s)
             add_title(s, spec["title"], size=40, top=2.2, height=2.2, width=11.5)
-            add_bullets(s, spec["bullets"], 0.55, 4.7, 11.5, 1.0, size=18, mark="")
+            add_bullets(s, spec["bullets"], 0.55, 4.7, 11.5, 1.0, size=18, bullet=False)
             body[n] += spec["bullets"]
         elif n == 2:
             add_title(s, spec["title"], size=28)
-            add_bullets(s, spec["bullets"], 0.55, 2.2, 5.0, 4.5, size=18)
-            add_picture_fit(s, spec["image"], 5.9, 2.0, 6.9, 4.9)
+            add_bullets(s, spec["bullets"], 0.55, 2.0, 3.7, 4.8, size=16)
+            add_picture_fit(s, spec["image"], 4.5, 1.9, 8.3, 5.2)
             body[n] += spec["bullets"]
         elif n in (3, 4, 9):
             add_title(s, spec["title"])
@@ -261,15 +290,22 @@ def build():
             body[n] += spec["boxes"] + spec["bullets"]
         elif n == 7:
             add_title(s, spec["title"], height=0.9)
-            w, gap = 3.95, 0.25
-            for i, (name, cap) in enumerate(spec["images"]):
-                x = 0.55 + i * (w + gap)
-                add_picture_fit(s, name, x, 1.6, w, 4.9)
-                cb = s.shapes.add_textbox(Inches(x), Inches(6.65), Inches(w), Inches(0.4))
+            top, max_h, gap = 1.45, 5.3, 0.3
+            x = 0.55
+            for name, cap in spec["images"]:
+                if name == "denied.png":
+                    max_w = 13.333 - 0.55 - x
+                    pic = add_picture_fit(s, name, x, top, max_w, max_h)
+                else:
+                    pic = add_picture_fit(s, name, x, top, 99, max_h)
+                px, pw = Emu(pic.left).inches, Emu(pic.width).inches
+                cb = s.shapes.add_textbox(Inches(px), Emu(pic.top + pic.height + Inches(0.08)),
+                                          Inches(pw), Inches(0.4))
                 cb.text_frame.text = cap
                 cb.text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
                 style(cb.text_frame.paragraphs[0].runs[0], 14, color=MUTED)
                 body[n].append(cap)
+                x = px + pw + gap
         elif n == 8:
             add_title(s, spec["title"])
             add_table(s, EVAL_TABLE, [5.6, 3.3, 3.0], 0.55, 1.7, 15)
