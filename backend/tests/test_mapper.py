@@ -88,3 +88,22 @@ def test_pending_credits_are_only_known_as_at_the_extract_date():
     assert isinstance(ok, Plan)
     old = validate(MapperOutput(kind="metric", metric_ids=["credits_pending"], period=PeriodSpec(type="month", year=2026, month=3)), cat, known)
     assert isinstance(old, Reject) and old.status == "clarify" and "only known as at today's data" in old.message and old.log_reason is None
+
+
+def test_a_clarify_from_the_model_carries_its_cleaned_options():
+    out = MapperOutput(kind="clarify", clarify_question="Which metric?", clarify_options=["Sales", " Net  sales ", "Sales", "", "x" * 60, "a", "b", "c", "d", "e"])
+    r = validate(out, cat, known)
+    assert isinstance(r, Reject) and r.status == "clarify"
+    assert r.options == ["Sales", "Net sales", "a", "b", "c", "d"]  # trimmed, de-duplicated, short, at most six
+
+
+def test_a_clarify_about_a_missing_period_gets_the_standard_period_choices_when_the_model_gave_none():
+    out = MapperOutput(kind="clarify", metric_ids=["sales_gross"], clarify_question="Which period would you like to see sales for?")
+    assert validate(out, cat, known, "Sales by territory").options == ["FY2026", "FY2026 Q3", "Last month"]
+    # the question already names a period, a period was given, or the metric is a balance: those choices would be wrong
+    assert validate(out, cat, known, "Sales by territory FY2026").options == []
+    given = out.model_copy(update={"period": Q})
+    assert validate(given, cat, known).options == []
+    balance = out.model_copy(update={"metric_ids": ["overdue"]})
+    assert validate(balance, cat, known).options == []
+    assert validate(MapperOutput(kind="clarify", clarify_question="Which?"), cat, known).options == []

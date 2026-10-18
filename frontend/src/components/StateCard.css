@@ -1,0 +1,135 @@
+/* The four non-answer cards share one frame: an icon and a kicker, then the words, then what the person can do. */
+.scard {
+  padding: var(--s5);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+}
+
+.scard-clarify {
+  border-left-color: var(--accent);
+}
+
+.scard-denied {
+  border-left-color: var(--ink-3);
+}
+
+.scard-unknown {
+  border-style: dashed;
+  border-left-style: solid;
+  border-left-color: var(--warn-edge);
+}
+
+.scard-error {
+  border-left-color: var(--bad-edge);
+}
+
+.scard-kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.scard-kicker svg {
+  flex: none;
+}
+
+.scard-title {
+  margin-top: var(--s2);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.scard-text {
+  margin-top: var(--s2);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.scard-sub {
+  margin-top: var(--s4);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.scard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.scard-choice {
+  padding: 6px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent-ink);
+  font-size: 14px;
+}
+
+.scard-choice:hover {
+  background: var(--accent-wash);
+}
+
+.scard-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--accent-ink);
+  text-decoration: underline;
+}
+
+.scard-primary {
+  padding: 7px 16px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.scard-primary:disabled {
+  background: var(--hairline);
+  color: var(--ink-2);
+  cursor: default;
+}
+
+.scard-note {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.scard-reply {
+  display: flex;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.scard-reply input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.scard-reply button {
+  padding: 6px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.scard-reply button:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}

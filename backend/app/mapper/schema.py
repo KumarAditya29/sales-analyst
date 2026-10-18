@@ -20,5 +20,6 @@ class MapperOutput(BaseModel):
     group_by: list[str] = []
     filters: list[Filter] = []
     clarify_question: str | None = None
+    clarify_options: list[str] = []  # 2 to 5 short answers the user can click; the system re-asks through the full pipeline
     requested_concept: str | None = None
     unsupported_reason: str | None = None

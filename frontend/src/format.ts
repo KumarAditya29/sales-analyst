@@ -38,3 +38,6 @@ export const money = (v: number, ccy: string) => `${ccy} ${compact(v)}`
 export const pct = (v: number, digits = 1) => `${v.toFixed(digits)}%`
 export const signedPct = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(0)}%`
 export const count = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 })
+
+/** The question with the person's choice added, in words the mapper can read: the box shows exactly what was asked. */
+export const followUp = (question: string, choice: string) => `${question.trim().replace(/[?.\s]+$/, '')} — ${choice}`

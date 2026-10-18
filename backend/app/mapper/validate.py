@@ -33,11 +33,28 @@ class Reject(BaseModel):
 
 
 PERIOD_OPTIONS = ["FY2026", "FY2026 Q3", "Last month"]
+MAX_OPTIONS, MAX_OPTION_LEN = 6, 40
+
+
+def clean_options(options: list[str]) -> list[str]:
+    """The model's suggested answers are only text the user may click and the system re-asks: keep them short and few."""
+    seen: list[str] = []
+    for o in options:
+        o = " ".join(o.split())
+        if o and len(o) <= MAX_OPTION_LEN and o not in seen:
+            seen.append(o)
+    return seen[:MAX_OPTIONS]
 
 
 def validate(out: MapperOutput, catalog: Catalog, known: KnownValues, question: str | None = None) -> Plan | Reject:
     if out.kind == "clarify":
-        return Reject(status="clarify", message=out.clarify_question or "Could you say a bit more about what you want to know?")
+        options = clean_options(out.clarify_options)
+        ids = [i for i in out.metric_ids if i in catalog.metrics and not catalog.metrics[i].deprecated]
+        # the metric is known and no period was given anywhere: the missing piece is the period, so offer the standard choices
+        if not options and ids and out.period is None and not all(catalog.metrics[i].point_in_time for i in ids) \
+                and not (question and explicit_period(question)):
+            options = PERIOD_OPTIONS
+        return Reject(status="clarify", message=out.clarify_question or "Could you say a bit more about what you want to know?", options=options)
     if out.kind == "unsupported":
         concept = out.requested_concept or "this measure"
         return Reject(status="declined", log_reason="undefined_metric", concept=concept,

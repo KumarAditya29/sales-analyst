@@ -6,14 +6,6 @@
   animation: pulse 1.4s ease-in-out infinite;
 }
 
-.ask-error {
-  padding: var(--s3) var(--s4);
-  background: var(--bad-bg);
-  border-left: 3px solid var(--bad-edge);
-  border-radius: var(--radius-sm);
-  color: var(--bad-ink);
-}
-
 @keyframes pulse {
   50% {
     opacity: 0.45;
