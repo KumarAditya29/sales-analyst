@@ -1,4 +1,3 @@
-cat > notes/impact.md << 'EOF'
 # Impact
 
 What this analyst changes, in numbers. Each figure says where it came from. Where I am estimating, I say so.
@@ -56,4 +55,3 @@ The CDO plans to roll it out to half the territories and compare sales. That com
 ## What this does not cover
 
 Voice, meeting mode and Marathi or Portuguese answers are not built. The interface is English. They were the CDO's main demo wish and the field's real need, and I cut them on purpose to get one trustworthy answer first.
-EOF
