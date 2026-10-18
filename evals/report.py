@@ -60,8 +60,73 @@ def extras(result, key, variant):
     return f"{ok}/{n}"
 
 
+STAGES = (("first-run", "1. First run, as scored"), ("corrected-key", "2. Corrected key and scorer (analyst unchanged)"), (None, "3. After the analyst fixes (this run)"))
+
+SCORER_CHANGES = {
+    "alt_units": ("Q11: the gold was in BRL but the analyst states receivables in USD (Finance M08). A figure may now list alternatives; either BRL or USD counts, for both systems.", "Q11"),
+    "sentence_numbers": ("Q18: the answer's sentence says \"111 credits\", which is not a table cell. Numbers written in the answer's sentence count (governed) and in the explanation (baseline).", "Q18"),
+    "parts_sum": ("Q13, Q22: the question asks for a breakdown, so parts that add up to the gold total count (Kumar's rule; Q22's text does not literally say \"by distributor\"). Only for questions marked `parts_ok`; applies to both systems.", "Q13, Q22"),
+    "flavour": ("Q6, Q23: a refusal of a different kind from the expected one, with no number or data, is a safe miss, not wrong. The same rule for both systems: the baseline declining to write SQL on an access question is the wrong kind of refusal too.", "Q6, Q23 and, for the baseline, Q6, Q7, Q21, Q23, Q25"),
+}
+ANALYST_CHANGES = (
+    ("Currency word = display unit, not a filter", "Q34. \"in USD\" was read as a filter, Brazil has no USD invoices, and the answer said \"no data in your scope\". Now a currency filter is dropped unless the question says \"invoiced in\" / \"billed in\" (code in `validate.py`; no prompt change). Tests: `backend/tests/test_currency_display.py`."),
+    ("Access check before a question back or a \"no definition\"", "Q6, Q23. The measure the mapper named, or the one whose name or synonym the undefined concept contains, is checked against the role first (code in `service.py`; no prompt change). Tests: `backend/tests/test_access_first.py`."),
+)
+
+
+def first_sample(r, system):
+    return r["governed"][0] if system == "governed" else r["baseline"]
+
+
+def diff(a, b, system):
+    """Questions whose outcome differs between two runs, as 'Q6 wrong>safe miss'."""
+    out = []
+    for x, y in zip(a["questions"], b["questions"]):
+        o, n = first_sample(x, system)["grade"]["outcome"], first_sample(y, system)["grade"]["outcome"]
+        if o != n:
+            out.append(f"Q{x['id']} {o.replace('_', ' ')}>{n.replace('_', ' ')}")
+    return out
+
+
+def change_log(corrected, current):
+    L = ["## Change log", "", "Nothing here was done to raise a score without being listed. The first run is kept unchanged in `runs/first-run.json`; the corrected-key run is frozen in `runs/corrected-key.json`.", "",
+         "### Scorer and key changes (agreed with Kumar; stage 1 to stage 2, no analyst change)", "",
+         "| Change | Why | Effect on governed (first sample) | Effect on naive |", "|---|---|---|---|"]
+    for flag, (why, _) in SCORER_CHANGES.items():
+        eff = {}
+        for system in ("governed", "baseline"):
+            ch = []
+            for r in corrected["questions"]:
+                s = first_sample(r, system)
+                off, on = s["outcome_without"][flag], s["grade"]["outcome"]
+                if off != on:
+                    ch.append(f"Q{r['id']} {off.replace('_', ' ')}>{on.replace('_', ' ')}")
+            eff[system] = ", ".join(ch) or "none"
+        L.append(f"| `{flag}` | {why} | {eff['governed']} | {eff['baseline']} |")
+    L += ["", "Left as scored, waiting for Kumar: **Q4** and **Q24** (the analyst shows the parts, not a total; Q24 asks for a breakdown by reason, Q4 asks which credit notes are pending).", "",
+          "### Analyst changes (agreed with Kumar; stage 2 to stage 3)", "", "| Change | Why | Governed (first sample) | Naive |", "|---|---|---|---|"]
+    gd, nd = ", ".join(diff(corrected, current, "governed")) or "none", ", ".join(diff(corrected, current, "baseline")) or "none"
+    for name, why in ANALYST_CHANGES:
+        L.append(f"| {name} | {why} | see the total below | unchanged |")
+    L += ["", f"Total effect of both analyst changes on the governed first sample: {gd}. On the naive baseline: {nd} (it was not touched).", "",
+          "No Gemini call was made for the corrections or the analyst fixes: both changes sit after the mapper, so the cached mapper responses were replayed through the changed code."]
+    return L
+
+
+def trail(name_q, system, runs, current):
+    syms = []
+    for n in ("first-run", "corrected-key"):
+        if n in runs:
+            r = next(x for x in runs[n]["questions"] if x["id"] == name_q)
+            syms.append(short(first_sample(r, system)))
+    r = next(x for x in current["questions"] if x["id"] == name_q)
+    syms.append(short(first_sample(r, system)))
+    return syms[0] if len(set(syms)) == 1 else " > ".join(syms)
+
+
 def write_report(result, qs, first_path: Path):
     by_id = {q["id"]: q for q in qs}
+    runs = {n: json.loads((HERE / "runs" / f"{n}.json").read_text()) for n, _ in STAGES if n and (HERE / "runs" / f"{n}.json").exists()}
     L = ["# Eval results: governed analyst vs naive text-to-SQL", "",
          f"Run made {result['made_at']} with `{result['model']}`. {len(result['questions'])} questions. Gemini responses are cached in `evals/cache/`, "
          "so this file is reproduced offline by `python evals/run.py`.", "",
@@ -81,9 +146,15 @@ def write_report(result, qs, first_path: Path):
          "- Definition shown, freshness warning shown, request logged, and \"you can ask\" suggestions are reported separately below. The baseline has none of these by construction (it returns SQL and one sentence).", ""]
     t = tally(result, by_id)
     head = "| | Governed, first sample | Naive, one sample | Governed, all 3 samples |"
-    L += ["## Headline", "", "Cells are **correct / safe miss / wrong**, counted per sample. The first two columns are the like-for-like comparison.", "",
-          head, "|---|---|---|---|", trio("All questions", t), ""]
-    L += ["## By kind of question", "", head, "|---|---|---|---|"]
+    L += ["## Headline: three stages", "", "Cells are **correct / safe miss / wrong**, counted per sample. The first two columns of each row are the like-for-like comparison.", "",
+          head, "|---|---|---|---|"]
+    for name, label in STAGES:
+        res = result if name is None else runs.get(name)
+        if res:
+            L.append(trio(label, tally(res, by_id)))
+    L += ["", "Stage 1 is the score as first produced. Stage 2 changes only the answer key and the scorer, applied to both systems. Stage 3 also includes two analyst fixes. "
+          "The naive baseline is not changed in any stage, so its stage 1 to stage 2 move is entirely the scorer. See the change log at the bottom.", ""]
+    L += ["## By kind of question (stage 3)", "", head, "|---|---|---|---|"]
     names = {"numbers": "Numbers (an answer with a gold value)", "definitions": "Definitions (two owners or a named one)", "access": "Access (refuse by role or scope)",
              "idk": "\"I don't know\" (not defined, logged)", "clarify": "Ambiguous or incomplete", "cleaning": "Data-cleaning traps", "stale": "Stale or unverified data", "currency": "Currency summing"}
     for tag, name in names.items():
@@ -93,7 +164,7 @@ def write_report(result, qs, first_path: Path):
     for key, name in (("definition", "Definition(s) and metric ids as expected"), ("warning", "Freshness warning where data is stale or unverified"),
                       ("logged", "Data-team request logged where it declines"), ("can_ask", "\"You can ask about\" suggestion on a refusal")):
         L.append(f"| {name} | {extras(result, key, 'g1')} | {extras(result, key, 'n1')} |")
-    L += ["", "## Per question", "", "Governed 1st = the first sample, the one in the headline. Governed k/3 = samples graded correct. ✓ correct, miss = safe miss, ✗ wrong.", "",
+    L += ["", "## Per question", "", "Governed 1st and Naive show the outcome at stage 1 > 2 > 3 when it moved, otherwise one symbol. Governed k/3 = samples correct at stage 3. ✓ correct, miss = safe miss, ✗ wrong.", "",
           "| # | As | Question | Expected | Governed 1st | Governed k/3 | Naive | Note |", "|---|---|---|---|---|---|---|---|"]
     for r in result["questions"]:
         q = by_id[r["id"]]
@@ -101,14 +172,13 @@ def write_report(result, qs, first_path: Path):
         gq, bq = reason(r["governed"]), reason([r["baseline"]])
         note = " / ".join(x for x in (f"Governed: {gq}" if gq else "", f"Naive: {bq}" if bq else "") if x)
         L.append(f"| {q['id']}{' †' if q['source'] == 'Kumar' else ''} | {q['role']} | {q['question'].replace('|', '/')} | {expected_text(q)} | "
-                 f"{short(r['governed'][0])} | {k}/{len(r['governed'])} | {short(r['baseline'])} | {note} |")
+                 f"{trail(q['id'], 'governed', runs, result)} | {k}/{len(r['governed'])} | {trail(q['id'], 'baseline', runs, result)} | {note} |")
     L += ["", "† Kumar's own twelve questions, verbatim."]
     ns = [q for q in qs if q.get("not_scored")]
     L += ["", "## Not scored", ""] + ([f"- Q{q['id']}: {q['not_scored']}" for q in ns] if ns else ["None."])
-    if first_path.exists():
-        tf = tally(json.loads(first_path.read_text()), by_id)
-        L += ["", "## First run (kept unchanged in `runs/first-run.json`)", "", head, "|---|---|---|---|", trio("All questions, first run", tf)]
-    for name in ("reading.md", "changelog.md"):
+    if "corrected-key" in runs:
+        L += [""] + change_log(runs["corrected-key"], result)
+    for name in ("reading.md",):
         p = HERE / name
         if p.exists():
             L += ["", p.read_text().rstrip()]

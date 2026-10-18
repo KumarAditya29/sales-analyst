@@ -16,7 +16,7 @@ from app.guard.sql_guard import GuardError, validate as guard_validate
 from app.mapper.gemini import MapperError
 from app.mapper.bare import bare_status
 from app.mapper.known_values import KnownValues, load_known_values
-from app.mapper.validate import Plan, Reject, unsupported_dims, validate
+from app.mapper.validate import FILTER_DIMS, Plan, Reject, unsupported_dims, validate
 from app.semantic.catalog import Catalog, load_catalog
 from app.semantic.compiler import CompileError, MetricQuery, compile_query
 from app.semantic.periods import AS_OF, DATA_START, LATEST_LABEL, ResolvedPeriod, fiscal_quarter_of, fiscal_year_of, quarter_range
@@ -74,9 +74,35 @@ class AnalystService:
 
         plan = validate(out, self.catalog, self.known, question)
         if isinstance(plan, Reject):
+            denied = self._denied_first(user, question, out)
+            if denied:
+                return denied
             rid = self._log(user, question, plan.log_reason, {"concept": plan.concept, "mapper": out.model_dump(exclude_none=True)}) if plan.log_reason else None
             return self._bare(user, question, plan.status, plan.message, request_id=rid, options=plan.options)
         return self._answer(user, question, plan)
+
+    def _denied_first(self, user, question: str, out) -> A.Answer | None:
+        """Access comes before every question back and every "no definition": a role that may not see the measure, or the place,
+        is told so at once instead of being asked for a period or told the measure is undefined. The measure is the one the mapper
+        named, or the one whose name or synonym the concept it could not define contains."""
+        ids = [i for i in out.metric_ids if i in self.catalog.metrics and not self.catalog.metrics[i].deprecated]
+        if not ids and out.requested_concept:
+            concept = out.requested_concept.lower()
+            ids = [m.id for m in self.catalog.metrics.values()
+                   if not m.deprecated and any(s.lower() in concept for s in [m.name, *m.synonyms])]
+        filters: dict[str, list[str]] = {}
+        for f in out.filters:
+            valid = {v.lower(): v for v in self.known.valid(f.dim)} if f.dim in FILTER_DIMS else {}
+            filters.setdefault(f.dim, []).extend(valid[v.strip().lower()] for v in f.values if v.strip().lower() in valid)
+        for mid in ids:
+            m = self.catalog.metrics[mid]
+            q = MetricQuery(metric_id=mid, start=DATA_START, end=AS_OF, group_by=[g for g in out.group_by if g in m.dims],
+                            filters={d: v for d, v in filters.items() if v and d in m.dims})
+            auth = self.policy.authorize(user, q, self.catalog)
+            if not auth.allowed:
+                rid = self._log(user, question, "denied", {**auth.denial.detail, "code": auth.denial.code, "metric": mid})
+                return self._bare(user, question, "denied", auth.denial.message, request_id=rid, can_ask=auth.denial.can_ask)
+        return None
 
     # ---- the answer ---------------------------------------------------------------------------------------
     def _with_pairs(self, plan: Plan, question: str) -> list[MetricQuery]:
@@ -96,7 +122,7 @@ class AnalystService:
     def _answer(self, user, question: str, plan: Plan) -> A.Answer:
         queries = self._with_pairs(plan, question)
         primary_ids = {q.metric_id for q in plan.queries}
-        caveats: list[str] = []
+        caveats: list[str] = list(plan.notes)
         runnable: list[tuple[MetricQuery, dict[str, str], list[str]]] = []
         for q in queries:
             m = self.catalog.metrics[q.metric_id]

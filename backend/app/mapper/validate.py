@@ -1,5 +1,6 @@
 """Turn the mapper's output into queries the compiler accepts, or into a clarification or a decline.
 Nothing the LLM says reaches SQL without passing through here."""
+import re
 from typing import Literal
 
 from pydantic import BaseModel
@@ -14,10 +15,15 @@ from app.semantic.periods import AS_OF, DATA_START, LATEST_LABEL, PeriodError, R
 FILTER_DIMS = ("region", "sub_region", "territory", "currency")
 
 
+# A currency word names the unit the user wants amounts in, not a set of invoices to keep. Only "invoiced in" / "billed in" is a filter.
+INVOICED_IN = re.compile(r"\b(invoiced|billed)\s+in\b", re.I)
+
+
 class Plan(BaseModel):
     queries: list[MetricQuery]
     period: ResolvedPeriod
     bare_concept: bool = False
+    notes: list[str] = []  # shown as caveats: things this validation changed about the question
 
 
 def unsupported_dims(metric, group_by: list[str], filters: dict[str, list[str]]) -> list[str]:
@@ -107,6 +113,13 @@ def validate(out: MapperOutput, catalog: Catalog, known: KnownValues, question: 
             values.append(hit)
         filters.setdefault(f.dim, []).extend(values)
 
+    notes: list[str] = []
+    if "currency" in filters and not (question and INVOICED_IN.search(question)):
+        shown = [c for c in filters.pop("currency") if c != "USD"]  # USD is always shown: every currency split carries a USD total
+        if shown:
+            notes.append(f"Amounts are shown in each currency's own units and in USD; I can't show them in {', '.join(shown)}. "
+                         f"Say \"invoiced in {shown[0]}\" to keep only what was invoiced in that currency.")
+
     for mid in ids:
         m = catalog.metrics[mid]
         bad = unsupported_dims(m, out.group_by, filters)
@@ -119,4 +132,5 @@ def validate(out: MapperOutput, catalog: Catalog, known: KnownValues, question: 
         queries=[MetricQuery(metric_id=i, start=period.start, end=period.end, group_by=out.group_by, filters=filters) for i in ids],
         period=period,
         bare_concept=out.bare_concept,
+        notes=notes,
     )
