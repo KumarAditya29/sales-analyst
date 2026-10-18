@@ -72,7 +72,7 @@ class AnalystService:
             rid = self._log(user, question, "mapper_error", {"error": str(e)})
             return self._bare(user, question, "error", "I could not understand that reliably, so I won't guess. I've noted it for the data team.", request_id=rid)
 
-        plan = validate(out, self.catalog, self.known)
+        plan = validate(out, self.catalog, self.known, question)
         if isinstance(plan, Reject):
             rid = self._log(user, question, plan.log_reason, {"concept": plan.concept, "mapper": out.model_dump(exclude_none=True)}) if plan.log_reason else None
             return self._bare(user, question, plan.status, plan.message, request_id=rid, options=plan.options)

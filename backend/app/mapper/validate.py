@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.mapper.known_values import KnownValues
+from app.mapper.period_text import explicit_period
 from app.mapper.schema import MapperOutput
 from app.semantic.catalog import Catalog
 from app.semantic.compiler import MetricQuery
@@ -34,7 +35,7 @@ class Reject(BaseModel):
 PERIOD_OPTIONS = ["FY2026", "FY2026 Q3", "Last month"]
 
 
-def validate(out: MapperOutput, catalog: Catalog, known: KnownValues) -> Plan | Reject:
+def validate(out: MapperOutput, catalog: Catalog, known: KnownValues, question: str | None = None) -> Plan | Reject:
     if out.kind == "clarify":
         return Reject(status="clarify", message=out.clarify_question or "Could you say a bit more about what you want to know?")
     if out.kind == "unsupported":
@@ -53,15 +54,16 @@ def validate(out: MapperOutput, catalog: Catalog, known: KnownValues) -> Plan | 
     if retired:  # explain, never answer
         return Reject(status="declined", message=retired.deprecated_note or f"{retired.name} is retired.", concept=retired.name)
 
-    if out.period is None and all(catalog.metrics[i].point_in_time for i in ids):
+    spec = out.period or (explicit_period(question) if question else None)  # fills a gap the model left; never overrides it
+    if spec is None and all(catalog.metrics[i].point_in_time for i in ids):
         period = ResolvedPeriod(start=DATA_START, end=AS_OF, label="latest available")  # a balance: the latest snapshot
-    elif out.period is None:
+    elif spec is None:
         return Reject(status="clarify", message="Which period do you mean (for example FY2026 Q1, or last month)?",
                       options=PERIOD_OPTIONS)
     else:
         period = None
     try:
-        period = period or resolve(out.period)
+        period = period or resolve(spec)
     except PeriodError as e:
         if e.code == "period_unavailable":
             return Reject(status="declined", log_reason="period_unavailable", concept=e.message, message=e.message)
