@@ -19,7 +19,7 @@ from app.mapper.known_values import KnownValues, load_known_values
 from app.mapper.validate import Plan, Reject, unsupported_dims, validate
 from app.semantic.catalog import Catalog, load_catalog
 from app.semantic.compiler import CompileError, MetricQuery, compile_query
-from app.semantic.periods import AS_OF, DATA_START, ResolvedPeriod, fiscal_quarter_of, fiscal_year_of, quarter_range
+from app.semantic.periods import AS_OF, DATA_START, LATEST_LABEL, ResolvedPeriod, fiscal_quarter_of, fiscal_year_of, quarter_range
 
 TOTAL_LABEL = "TOTAL (USD, converted)"
 
@@ -200,7 +200,7 @@ class AnalystService:
         info = self.policy.dist_info.get(distributor_id)
         if info is None:
             raise UnknownDistributor(distributor_id)
-        period = ResolvedPeriod(start=DATA_START, end=AS_OF, label="latest available")
+        period = ResolvedPeriod(start=DATA_START, end=AS_OF, label=LATEST_LABEL)
         con = db.connect()
         sections: dict[str, A.Section] = {}
         used: list[MetricQuery] = []

@@ -10,6 +10,7 @@ from app.config import EXTRACT_DATE
 
 AS_OF = date.fromisoformat(EXTRACT_DATE)
 DATA_START = date(2024, 7, 1)
+LATEST_LABEL = "latest available"  # the period of a balance asked with no dates: the latest snapshot
 Q_MONTHS = {1: (10, -1), 2: (1, 0), 3: (4, 0), 4: (7, 0)}  # quarter -> (start month, year offset from FY)
 
 Relative = Literal[

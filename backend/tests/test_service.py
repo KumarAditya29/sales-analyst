@@ -242,3 +242,12 @@ def test_a_single_answer_has_its_own_sentence_and_no_pair_note(shared, tmp_path)
     svc = make(shared, tmp_path, {q: metric(["net_sales"], FY26)})
     a = svc.ask(uid(svc, "Chief Digital Officer"), q)
     assert a.pair_note is None and a.results[0].sentence and a.results[0].sentence in a.sentence
+
+
+def test_a_balance_asked_without_dates_never_reads_for_latest_available(shared, tmp_path):
+    q = "which distributors have pending credit notes"
+    svc = make(shared, tmp_path, {q: MapperOutput(kind="metric", metric_ids=["credits_pending"], group_by=["distributor"])})
+    a = svc.ask(uid(svc, "Global Sales Head"), q)
+    assert a.status == "answered" and a.period.label == "latest available"  # the label stays for the period chip
+    assert a.sentence.startswith("Pending credit notes, latest data, split by distributor: 52 rows (see the table).")
+    assert "for latest available" not in a.sentence

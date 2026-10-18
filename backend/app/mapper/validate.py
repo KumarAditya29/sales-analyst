@@ -9,7 +9,7 @@ from app.mapper.period_text import explicit_period
 from app.mapper.schema import MapperOutput
 from app.semantic.catalog import Catalog
 from app.semantic.compiler import MetricQuery
-from app.semantic.periods import AS_OF, DATA_START, PeriodError, ResolvedPeriod, resolve
+from app.semantic.periods import AS_OF, DATA_START, LATEST_LABEL, PeriodError, ResolvedPeriod, resolve
 
 FILTER_DIMS = ("region", "sub_region", "territory", "currency")
 
@@ -73,7 +73,7 @@ def validate(out: MapperOutput, catalog: Catalog, known: KnownValues, question: 
 
     spec = out.period or (explicit_period(question) if question else None)  # fills a gap the model left; never overrides it
     if spec is None and all(catalog.metrics[i].point_in_time for i in ids):
-        period = ResolvedPeriod(start=DATA_START, end=AS_OF, label="latest available")  # a balance: the latest snapshot
+        period = ResolvedPeriod(start=DATA_START, end=AS_OF, label=LATEST_LABEL)  # a balance: the latest snapshot
     elif spec is None:
         return Reject(status="clarify", message="Which period do you mean (for example FY2026 Q1, or last month)?",
                       options=PERIOD_OPTIONS)

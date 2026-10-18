@@ -6,7 +6,7 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 from app.freshness import REGION_NAMES, Freshness
-from app.semantic.periods import AS_OF
+from app.semantic.periods import AS_OF, LATEST_LABEL
 
 Status = Literal["answered", "clarify", "declined", "denied", "error"]
 
@@ -101,6 +101,11 @@ def cut_text(cut_to: dict[str, date]) -> str:
     return " " + "; ".join(parts) + "."
 
 
+def _for(period_label: str) -> str:
+    """" for FY2026", or ", latest data" for a balance asked without dates ("for latest available" reads as a mistake)."""
+    return ", latest data" if period_label == LATEST_LABEL else f" for {period_label}"
+
+
 def _split(rows: list[dict], dims: list[str]):
     """Data rows only, and whether the result is a single group (no dimension other than currency)."""
     data = [r for r in rows if r.get("row_type", "data") == "data"]
@@ -124,7 +129,7 @@ def _sell_through_by_month(data: list[dict], period_label: str) -> str:
 def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str], period_label: str) -> str:
     data, single = _split(rows, dims)
     if not data and metric_id not in ("overdue", "receivables_outstanding", "disputed", "return_rate_season"):
-        return f"{name} for {period_label}: no data in your scope for this period."
+        return f"{name}{_for(period_label)}: no data in your scope" + ("." if period_label == LATEST_LABEL else " for this period.")
     if metric_id == "sell_through_ratio":
         if dims == ["month"]:
             return _sell_through_by_month(data, period_label)
@@ -161,7 +166,7 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
                 f"({rt:,.0f} packs returned of {o:,.0f} ordered in a season).{tail}")
     if not single:
         shown = [d for d in dims if d != "currency"]
-        return f"{name} for {period_label}, split by {', '.join(shown)}: {len(data)} rows (see the table)."
+        return f"{name}{_for(period_label)}, split by {', '.join(shown)}: {len(data)} rows (see the table)."
     if metric_id == "sales_gross":
         local = "; ".join(money(r["sales_local"], r["currency"]) for r in data)
         s = f"Sales (gross, Sales Ops) for {period_label}: {local}."
@@ -228,7 +233,7 @@ def metric_sentence(metric_id: str, name: str, rows: list[dict], dims: list[str]
                 parts.append(f"{r['achievement_pct']:.1f}% (sales {money(r['sales_local'], r['currency'])} "
                              f"against target {money(r['target_local'], r['currency'])})")
         return f"Target achievement for {period_label}: " + "; ".join(parts) + "."
-    return f"{name} for {period_label}: {len(data)} rows."
+    return f"{name}{_for(period_label)}: {len(data)} rows."
 
 
 def gap_sentence(sales_rows: list[dict], net_rows: list[dict]) -> str | None:
