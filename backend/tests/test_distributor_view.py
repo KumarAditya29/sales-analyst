@@ -54,7 +54,9 @@ def test_tm_sees_both_sections_for_a_distributor_in_their_territory(svc):
     assert v.warnings == []  # India is fresh
     # every section carries the caveats of the metrics it ran (a balance at a month end; credits as at the extract date), without repeats
     assert any("month end" in c for c in owed.caveats) and any("extract date" in c for c in credits.caveats)
-    assert len(owed.caveats) == len(set(owed.caveats)) and len(credits.caveats) == len(set(credits.caveats))
+    for c in (*owed.caveats, *credits.caveats):  # no caveat only repeats the start of another
+        assert not any(o != c and o.startswith(c) for o in (*owed.caveats, *credits.caveats)), c
+    assert sum("A balance at a month end" in c for c in owed.caveats) == 1
 
 
 def test_brazil_distributor_shows_the_freshness_problems(svc):

@@ -104,6 +104,7 @@ export interface Section {
   reason: string | null
   results: Result[]
   definitions: Definition[]
+  caveats: string[]
   sql: SqlItem[]
 }
 

@@ -26,10 +26,10 @@ export function AnswerCard({ answer }: { answer: Answer }) {
         <ResultView key={r.metric_id} result={r} titled={answer.results.length > 1} />
       ))}
       <ContextRow answer={answer} />
-      <Freshness answer={answer} />
+      <Freshness freshness={answer.freshness} warnings={answer.warnings} notes={answer.notes} periodEnd={answer.period?.end} />
       {!paired && answer.definitions[0] && <SingleDefinition d={answer.definitions[0]} />}
       <Caveats items={answer.caveats} />
-      <SqlDisclosure answer={answer} />
+      <SqlDisclosure sql={answer.sql} names={Object.fromEntries(answer.results.map((r) => [r.metric_id, r.name]))} />
     </article>
   )
 }

@@ -156,7 +156,7 @@ class AnalystService:
             status="answered", question=question, user_id=user.user_id, role=user.role, sentence=sentence, results=results,
             definitions=definitions, period=A.PeriodInfo(label=label, start=plan.period.start, end=plan.period.end, cut_to=cut),
             filters=A.FiltersInfo(group_by=used[0].group_by, filters=used[0].filters, scope=scope_labels),
-            freshness=fresh, warnings=warnings, notes=notes, caveats=caveats, sql=sql_items,
+            freshness=fresh, warnings=warnings, notes=notes, caveats=A.drop_repeats(caveats), sql=sql_items,
             pair_note=" ".join(extras) if len(results) > 1 and extras else None,
         )
 
@@ -234,7 +234,7 @@ class AnalystService:
                 section_caveats.extend(c for c in self.catalog.metrics[q.metric_id].caveats if c not in section_caveats)
                 labels |= set(auth.labels)
                 used.append(q)
-            sections[key] = A.Section(title=title, available=True, results=results, definitions=defs, caveats=section_caveats, sql=sqls)
+            sections[key] = A.Section(title=title, available=True, results=results, definitions=defs, caveats=A.drop_repeats(section_caveats), sql=sqls)
         if not any(s.available for s in sections.values()):
             raise ViewDenied(first_reason or "No access.")
         fresh = freshness_for(con, tables_for(self.catalog, [q.metric_id for q in used]), {info["region"]}, period.end)

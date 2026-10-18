@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Answer, Freshness as F } from '../api/types'
+import type { Freshness as F } from '../api/types'
 import { REGION_NAMES, fmtDate } from '../format'
 import './Freshness.css'
 
@@ -14,27 +14,37 @@ const TABLE_NAMES: Record<string, string> = {
 }
 const STATUS_TEXT: Record<F['status'], string> = { ok: 'Current', stale: 'Stale', unverified: 'Unverified' }
 
-function chipLabel(answer: Answer): { text: string; amber: boolean } {
-  const hit = answer.freshness.filter((f) => f.affects_answer)
-  if (hit.length || answer.warnings.length) {
+interface Props {
+  freshness: F[]
+  warnings: string[]
+  notes: string[]
+  periodEnd?: string // the end of the period asked; without it the chip says how far the data is loaded
+}
+
+function chipLabel({ freshness, warnings, notes, periodEnd }: Props): { text: string; amber: boolean } {
+  const hit = freshness.filter((f) => f.affects_answer)
+  if (hit.length || warnings.length) {
     const stale = hit.some((f) => f.status === 'stale')
     const unverified = hit.some((f) => f.status === 'unverified')
     return { amber: true, text: stale && unverified ? 'Stale and unverified data' : unverified ? 'Unverified data' : 'Data stale' }
   }
   // nothing affects this answer, so the loaded data covers the whole period asked
-  const notes = answer.notes.length ? ` · ${answer.notes.length} note${answer.notes.length > 1 ? 's' : ''}` : ''
-  return { amber: false, text: (answer.period ? `Data complete to ${fmtDate(answer.period.end)}` : 'Data checked') + notes }
+  const through = freshness.map((f) => f.data_through).filter((d): d is string => !!d).sort()
+  const tail = notes.length ? ` · ${notes.length} note${notes.length > 1 ? 's' : ''}` : ''
+  const head = periodEnd ? `Data complete to ${fmtDate(periodEnd)}` : through.length ? `Data to ${fmtDate(through[0])}` : 'Data checked'
+  return { amber: false, text: head + tail }
 }
 
 /** The freshness chip. It turns amber, with the backend's warning text open under it, when the asked period reaches past verified data. */
-export function Freshness({ answer }: { answer: Answer }) {
-  const { text, amber } = chipLabel(answer)
+export function Freshness(props: Props) {
+  const { freshness, warnings, notes } = props
+  const { text, amber } = chipLabel(props)
   const [open, setOpen] = useState(amber)
   const [showAll, setShowAll] = useState(false)
-  if (!answer.freshness.length) return null
+  if (!freshness.length) return null
   // lead with the loads that are a problem; the healthy ones are one click away
-  const problems = answer.freshness.filter((f) => f.status !== 'ok')
-  const rows = showAll || !problems.length ? answer.freshness : problems
+  const problems = freshness.filter((f) => f.status !== 'ok')
+  const rows = showAll || !problems.length ? freshness : problems
   return (
     <div className="fresh">
       <button type="button" className={amber ? 'chip chip-amber' : 'chip'} aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -48,10 +58,10 @@ export function Freshness({ answer }: { answer: Answer }) {
       </button>
       {open && (
         <div className={amber ? 'fresh-panel fresh-panel-amber' : 'fresh-panel'}>
-          {answer.warnings.map((w) => (
+          {warnings.map((w) => (
             <p key={w} className="fresh-warning">{w}</p>
           ))}
-          {answer.notes.map((n) => (
+          {notes.map((n) => (
             <p key={n} className="fresh-note">{n}</p>
           ))}
           <table>
@@ -71,7 +81,7 @@ export function Freshness({ answer }: { answer: Answer }) {
           </table>
           {problems.length > 0 && (
             <button type="button" className="fresh-toggle" onClick={() => setShowAll(!showAll)}>
-              {showAll ? 'Show only the problems' : `Show all ${answer.freshness.length} loads`}
+              {showAll ? 'Show only the problems' : `Show all ${freshness.length} loads`}
             </button>
           )}
         </div>

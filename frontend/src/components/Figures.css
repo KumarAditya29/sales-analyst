@@ -1,0 +1,39 @@
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--s4);
+  margin: var(--s4) 0 0;
+}
+
+.figure dt {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.figure dd {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.figure-prefix {
+  margin-right: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+
+.figure dd.figure-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+
+.figure-alert dd:not(.figure-sub) {
+  color: var(--bad-ink);
+}

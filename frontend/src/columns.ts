@@ -29,7 +29,12 @@ const PRIMARY: Record<string, string[]> = {
   credit_issue_days: ['credits_issued', 'median_days', 'pct_within_30_days'],
 }
 
+const DIM_LABELS: Record<string, string> = {
+  credit: 'Credit note', sub_region: 'Sub-region', scheme_type: 'Scheme type', territory: 'Territory', distributor: 'Distributor',
+}
+
 export const labelOf = (c: Column) => LABELS[c.name] ?? c.label
+export const dimLabel = (c: Column) => DIM_LABELS[c.name] ?? c.label
 
 const dataRows = (rows: Row[]) => rows.filter((r) => r.row_type !== 'total')
 
@@ -40,10 +45,14 @@ export interface TableColumns {
 }
 
 /** Which columns to show. Measure columns with no value in any row are always dropped. */
-export function tableColumns(result: Result, showAll: boolean): TableColumns {
+export function tableColumns(result: Result, showAll: boolean, only?: string[]): TableColumns {
   const hasTotals = result.rows.some((r) => r.row_type === 'total')
   const dims = result.columns.filter((c) => c.kind === 'dim').sort((a, b) => (hasTotals ? Number(a.name === 'currency') - Number(b.name === 'currency') : 0))
   const filled = result.columns.filter((c) => c.kind === 'measure' && result.rows.some((r) => r[c.name] != null))
+  if (only) {  // the caller names the columns and their order
+    const named = only.map((n) => filled.find((c) => c.name === n)).filter((c): c is Column => !!c)
+    return { dims, measures: named, hiddenCount: 0 }
+  }
   const primary = PRIMARY[result.metric_id]
   const picked = primary && !showAll ? filled.filter((c) => primary.includes(c.name)) : filled
   const chosen = filled.length - picked.length <= 1 ? filled : picked // one held-back column is not worth a control

@@ -251,3 +251,9 @@ def test_a_balance_asked_without_dates_never_reads_for_latest_available(shared, 
     assert a.status == "answered" and a.period.label == "latest available"  # the label stays for the period chip
     assert a.sentence.startswith("Pending credit notes, latest data, split by distributor: 52 rows (see the table).")
     assert "for latest available" not in a.sentence
+
+
+def test_a_caveat_that_only_repeats_the_start_of_a_longer_one_is_dropped():
+    from app.answer import drop_repeats
+    assert drop_repeats(["A balance, not a flow.", "A balance, not a flow. Never added.", "Other.", "Other."]) == ["A balance, not a flow. Never added.", "Other."]
+    assert drop_repeats([]) == []

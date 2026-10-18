@@ -114,3 +114,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+.deflist {
+  margin-top: var(--s4);
+  font-size: 13px;
+}
+
+.deflist > summary {
+  cursor: pointer;
+  color: var(--accent-ink);
+}

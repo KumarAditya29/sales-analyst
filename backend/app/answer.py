@@ -106,6 +106,13 @@ def _for(period_label: str) -> str:
     return ", latest data" if period_label == LATEST_LABEL else f" for {period_label}"
 
 
+def drop_repeats(items: list[str]) -> list[str]:
+    """A caveat that only repeats the opening of a longer one adds nothing ("A balance at a month end, not a flow." said by
+    three metrics that each add their own tail), so keep the longer."""
+    unique = list(dict.fromkeys(items))
+    return [c for c in unique if not any(o != c and o.startswith(c) for o in unique)]
+
+
 def _split(rows: list[dict], dims: list[str]):
     """Data rows only, and whether the result is a single group (no dimension other than currency)."""
     data = [r for r in rows if r.get("row_type", "data") == "data"]

@@ -1,0 +1,41 @@
+.dsec {
+  margin-top: var(--s5);
+  padding: var(--s5);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+}
+
+.dsec header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+}
+
+.dsec h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.dsec-sub {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.dsec-flag {
+  color: var(--warn-ink);
+  font-weight: 600;
+}
+
+.dsec-empty {
+  margin-top: var(--s4);
+  color: var(--ink-2);
+}
+
+.dsec-h3 {
+  margin-top: var(--s5);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}

@@ -5,6 +5,8 @@ import type { User } from './api/types'
 import { Header } from './components/Header'
 import { DEFAULT_USER } from './config'
 import { AskPage } from './pages/AskPage'
+import { DistributorPage } from './pages/DistributorPage'
+import './components/StateCard.css'
 import { UserContext } from './user'
 
 function Shell({ users }: { users: User[] }) {
@@ -32,7 +34,7 @@ function Shell({ users }: { users: User[] }) {
       <main className="page">
         <Routes>
           <Route path="/" element={<AskPage />} />
-          <Route path="/distributors/:id" element={<p className="muted">Distributor page.</p>} />
+          <Route path="/distributors/:id" element={<DistributorPage />} />
         </Routes>
       </main>
     </UserContext.Provider>

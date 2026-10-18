@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Result } from '../api/types'
-import { dimText, labelOf, measureText, readingOrder, tableColumns } from '../columns'
+import { dimLabel, dimText, labelOf, measureText, readingOrder, tableColumns } from '../columns'
 import { count } from '../format'
 import { useUser } from '../user'
 import './ResultTable.css'
@@ -9,14 +9,16 @@ import './ResultTable.css'
 const FIRST_ROWS = 10
 
 /** Every number behind the headline and the chart. Distributor ids open that distributor's page. */
-export function ResultTable({ result }: { result: Result }) {
+export function ResultTable({ result, columns }: { result: Result; columns?: string[] }) {
   const { user } = useUser()
   const [allColumns, setAllColumns] = useState(false)
   const [allRows, setAllRows] = useState(false)
-  const { dims, measures, hiddenCount } = tableColumns(result, allColumns)
+  const { dims, measures, hiddenCount } = tableColumns(result, allColumns, columns)
   const ordered = readingOrder(result)
   const rows = allRows ? ordered : ordered.slice(0, FIRST_ROWS)
-  const canExpandColumns = hiddenCount > 0 || allColumns
+  const canExpandColumns = !columns && (hiddenCount > 0 || allColumns)
+  // listed credit by credit, "past the 30-day policy" is a yes or no, not a count of one
+  const perCredit = dims.some((d) => d.name === 'credit')
 
   return (
     <div className="rtable">
@@ -25,11 +27,11 @@ export function ResultTable({ result }: { result: Result }) {
           <thead>
             <tr>
               {dims.map((c) => (
-                <th key={c.name} scope="col">{c.label}</th>
+                <th key={c.name} scope="col">{dimLabel(c)}</th>
               ))}
               {measures.map((c) => (
                 <th key={c.name} scope="col" className="num">
-                  {labelOf(c)}
+                  {perCredit && c.name === 'past_policy_credits' ? 'Past 30-day policy' : labelOf(c)}
                   {c.converted_for_comparison && <span className="rtable-tag">converted</span>}
                 </th>
               ))}
@@ -49,7 +51,7 @@ export function ResultTable({ result }: { result: Result }) {
                 ))}
                 {measures.map((c) => (
                   <td key={c.name} className="num" title={typeof r[c.name] === 'number' ? String(r[c.name]) : undefined}>
-                    {measureText(c, r[c.name])}
+                    {perCredit && c.name === 'past_policy_credits' ? (r[c.name] ? 'Yes' : 'No') : measureText(c, r[c.name])}
                   </td>
                 ))}
               </tr>

@@ -6,11 +6,11 @@ import './Definitions.css'
 /** The first sentence of a definition, so the card says what the number means without the whole paragraph. */
 const firstSentence = (text: string) => text.split(/(?<=\.)\s+(?=[A-Z])/)[0]
 
-function Badge({ official }: { official: boolean }) {
+export function Badge({ official }: { official: boolean }) {
   return <span className={official ? 'badge badge-official' : 'badge'}>{official ? 'Official' : 'Proposed'}</span>
 }
 
-function DefinitionBody({ d }: { d: Definition }) {
+export function DefinitionBody({ d }: { d: Definition }) {
   return (
     <>
       <p className="def-text">{firstSentence(d.definition)}</p>
@@ -68,5 +68,25 @@ export function DefinitionsSideBySide({ answer }: { answer: Answer }) {
       </div>
       {answer.pair_note && <p className="pair-note">{answer.pair_note}</p>}
     </div>
+  )
+}
+
+/** Several definitions behind one control, for a section that ran more than one metric. */
+export function DefinitionList({ items }: { items: Definition[] }) {
+  if (!items.length) return null
+  return (
+    <details className="deflist">
+      <summary>Definitions ({items.length})</summary>
+      {items.map((d) => (
+        <section key={d.id} className="def">
+          <div className="def-head">
+            <strong>{d.name}</strong>
+            <span className="def-owner">{d.owner}</span>
+            <Badge official={d.official} />
+          </div>
+          <DefinitionBody d={d} />
+        </section>
+      ))}
+    </details>
   )
 }
