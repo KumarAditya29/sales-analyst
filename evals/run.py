@@ -1,7 +1,7 @@
 """Run the eval. Replays from cache by default (no Gemini calls); --live fills missing cache entries.
 
     python evals/run.py --cost-check            6 live baseline calls + 2 governed calls: measured tokens, estimated cost of the full run
-    python evals/run.py --live [--only 1,2]     fill the cache (3 samples per question, per system), resumable, stops cleanly on a 429
+    python evals/run.py --live [--only 1,2]     fill the cache (governed 3 samples, baseline 1 per question), resumable, stops cleanly on a 429
     python evals/run.py                         replay offline, score, write evals/runs/<time>.json and evals/results.md
 """
 import argparse
@@ -30,7 +30,7 @@ from governed import CachedMapper  # noqa: E402
 from llm_cache import Cache, NotCached  # noqa: E402
 
 QS = yaml.safe_load((HERE / "questions.yaml").read_text())["questions"]
-SAMPLES = 3
+SAMPLES = {"governed": 3, "baseline": 1}  # Kumar, option 1: the baseline is temperature 0 and cost ~80% of the run, so it gets one sample
 SYSTEMS = ("governed", "baseline")
 
 
@@ -88,15 +88,16 @@ def cost_check(args):
         print(f"governed Q{qid}: {u}")
         time.sleep(args.pause)
     avg = lambda L, k: sum(u[k] for u in L) / len(L)
-    n_q, n_s = len(pick(None)), SAMPLES
+    n_q = len(pick(None))
     summary = {"model": bl.model, "baseline_avg": {k: avg(bu, k) for k in ("prompt", "output", "total")},
-               "governed_avg": {k: avg(gu, k) for k in ("prompt", "output", "total")}, "calls_each": n_q * n_s}
+               "governed_avg": {k: avg(gu, k) for k in ("prompt", "output", "total")}, "calls": {s: n_q * n for s, n in SAMPLES.items()}}
     # Thinking tokens are billed as output and are not in "output": billable output = total - prompt.
     bill = lambda a: a["total"] - a["prompt"]
     summary["billable_output_per_call"] = {"baseline": bill(summary["baseline_avg"]), "governed": bill(summary["governed_avg"])}
+    nb, ng = n_q * SAMPLES["baseline"], n_q * SAMPLES["governed"]
     summary["full_run_tokens"] = {
-        "input": n_q * n_s * (summary["baseline_avg"]["prompt"] + summary["governed_avg"]["prompt"]),
-        "output": n_q * n_s * (bill(summary["baseline_avg"]) + bill(summary["governed_avg"]))}
+        "input": nb * summary["baseline_avg"]["prompt"] + ng * summary["governed_avg"]["prompt"],
+        "output": nb * bill(summary["baseline_avg"]) + ng * bill(summary["governed_avg"])}
     PRICE_IN, PRICE_OUT = 0.75, 3.75  # USD per 1M tokens, gemini-3.8-flash paid standard tier to 31 Dec 2026 (ai.google.dev/gemini-api/docs/pricing, read 18 Oct 2026)
     ft = summary["full_run_tokens"]
     summary["price_usd_per_m"] = {"input": PRICE_IN, "output": PRICE_OUT}
@@ -113,8 +114,10 @@ def live(args):
     done = 0
     try:
         for q in todo:
-            for k in range(SAMPLES):
+            for k in range(max(SAMPLES.values())):
                 for name in args.systems.split(","):
+                    if k >= SAMPLES[name]:
+                        continue
                     key = (bl.cache.key(bl.model, bl.prompt, B.contents_for(us[q["user_id"]], q["question"]), k) if name == "baseline"
                            else mp.cache.key(mp.model, mp.prompt, q["question"], k))
                     cache = bl.cache if name == "baseline" else mp.cache
@@ -150,14 +153,12 @@ def replay(args):
         if q.get("gold"):
             cols, rows = run_gold(q["gold"])
             gold = S.gold_figures(cols, rows, q)
-        rec = {"id": q["id"], "samples": []}
-        for k in range(SAMPLES):
-            s = {}
+        rec = {"id": q["id"], "governed": []}
+        for k in range(SAMPLES["governed"]):
             g = governed_record(svc, mp, q, k)
-            s["governed"] = {**g, "grade": {"outcome": "missing"} if g["status"] == "missing" else S.grade_governed(q, g, gold)}
-            b = baseline_record(bl, us[q["user_id"]], q, k)
-            s["baseline"] = {**b, "grade": {"outcome": "missing"} if b["status"] == "missing" else S.grade_baseline(q, b, gold)}
-            rec["samples"].append(s)
+            rec["governed"].append({**g, "grade": {"outcome": "missing"} if g["status"] == "missing" else S.grade_governed(q, g, gold)})
+        b = baseline_record(bl, us[q["user_id"]], q, 0)
+        rec["baseline"] = {**b, "grade": {"outcome": "missing"} if b["status"] == "missing" else S.grade_baseline(q, b, gold)}
         out["questions"].append(rec)
     return out
 
@@ -179,7 +180,7 @@ def main():
     (HERE / "runs").mkdir(exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     (HERE / "runs" / f"{stamp}.json").write_text(json.dumps(result, indent=1, default=str))
-    missing = sum(s[sys_]["grade"]["outcome"] == "missing" for r in result["questions"] for s in r["samples"] for sys_ in SYSTEMS)
+    missing = sum(x["grade"]["outcome"] == "missing" for r in result["questions"] for x in r["governed"] + [r["baseline"]])
     first = HERE / "runs" / "first-run.json"
     if not first.exists() and not args.only and not missing:
         first.write_text(json.dumps(result, indent=1, default=str))

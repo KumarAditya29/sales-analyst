@@ -10,18 +10,21 @@
   "output": 153.0,
   "total": 3381.5
  },
- "calls_each": 123,
+ "calls": {
+  "governed": 123,
+  "baseline": 41
+ },
  "billable_output_per_call": {
   "baseline": 4999.166666666666,
   "governed": 381.5
  },
  "full_run_tokens": {
-  "input": 784863.0,
-  "output": 661821.9999999999
+  "input": 507621.0,
+  "output": 251890.3333333333
  },
  "price_usd_per_m": {
   "input": 0.75,
   "output": 3.75
  },
- "estimated_cost_usd": 3.07
+ "estimated_cost_usd": 1.33
 }
