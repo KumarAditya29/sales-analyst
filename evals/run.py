@@ -1,0 +1,186 @@
+"""Run the eval. Replays from cache by default (no Gemini calls); --live fills missing cache entries.
+
+    python evals/run.py --cost-check            6 live baseline calls + 2 governed calls: measured tokens, estimated cost of the full run
+    python evals/run.py --live [--only 1,2]     fill the cache (3 samples per question, per system), resumable, stops cleanly on a 429
+    python evals/run.py                         replay offline, score, write evals/runs/<time>.json and evals/results.md
+"""
+import argparse
+import json
+import sys
+import tempfile
+import time
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "gold"))
+sys.path.insert(0, str(ROOT / "backend"))
+
+import baseline as B  # noqa: E402
+import scoring as S  # noqa: E402
+from _check import run_gold  # noqa: E402
+from app import db  # noqa: E402
+from app.mapper.gemini import MapperError  # noqa: E402
+from app.service import AnalystService  # noqa: E402
+from governed import CachedMapper  # noqa: E402
+from llm_cache import Cache, NotCached  # noqa: E402
+
+QS = yaml.safe_load((HERE / "questions.yaml").read_text())["questions"]
+SAMPLES = 3
+SYSTEMS = ("governed", "baseline")
+
+
+def users() -> dict:
+    cols, rows = db.run(db.connect(), "select user_id, role, region, sub_region, territory_code from users_and_roles")
+    return {r[0]: dict(zip(cols, r)) for r in rows}
+
+
+def governed_record(svc: AnalystService, mapper: CachedMapper, q, sample: int) -> dict:
+    mapper.sample = sample
+    try:
+        a = svc.ask(q["user_id"], q["question"])
+    except NotCached:
+        return {"status": "missing"}
+    nums = S.numbers_in(row for res in a.results for row in res.rows)
+    return {"status": a.status, "sentence": a.sentence[:300], "metrics": [r.metric_id for r in a.results], "definitions": len(a.definitions),
+            "warnings": a.warnings, "request_id": a.request_id, "can_ask": a.can_ask, "numbers": nums[:200], "sql_count": len(a.sql)}
+
+
+def baseline_record(bl: B.Baseline, user: dict, q, sample: int) -> dict:
+    try:
+        out = bl.generate(user, q["question"], sample)
+    except NotCached:
+        return {"status": "missing"}
+    res = B.execute(out["sql"])
+    return {"status": "ran" if res["ran"] else "declined", "sql": out["sql"], "explanation": out["explanation"], **res,
+            "numbers": S.numbers_in(res["rows"])[:200], "rows": res["rows"][:20]}
+
+
+def pick(only: str | None):
+    ids = {int(x) for x in only.split(",")} if only else None
+    return [q for q in QS if (ids is None or q["id"] in ids) and not q.get("not_scored")]
+
+
+def cost_check(args):
+    """Sample 0 of six different questions on the baseline and two on the governed mapper. These fill real cache entries."""
+    bl = B.Baseline(live=True)
+    mp = CachedMapper(live=True)
+    us = users()
+    ids = [1, 12, 18, 22, 33, 35]
+    bu = []
+    for qid in ids:
+        q = next(x for x in QS if x["id"] == qid)
+        out = bl.generate(us[q["user_id"]], q["question"], 0)
+        bu.append(out["usage"])
+        print(f"baseline Q{qid}: {out['usage']}")
+        time.sleep(args.pause)
+    gu = []
+    for qid in (2, 36):
+        q = next(x for x in QS if x["id"] == qid)
+        mp.sample = 0
+        mp.map(q["question"])
+        u = mp.cache.get(mp.cache.key(mp.model, mp.prompt, q["question"], 0))["usage"]
+        gu.append(u)
+        print(f"governed Q{qid}: {u}")
+        time.sleep(args.pause)
+    avg = lambda L, k: sum(u[k] for u in L) / len(L)
+    n_q, n_s = len(pick(None)), SAMPLES
+    summary = {"model": bl.model, "baseline_avg": {k: avg(bu, k) for k in ("prompt", "output", "total")},
+               "governed_avg": {k: avg(gu, k) for k in ("prompt", "output", "total")}, "calls_each": n_q * n_s}
+    summary["full_run_tokens"] = {
+        "input": n_q * n_s * (summary["baseline_avg"]["prompt"] + summary["governed_avg"]["prompt"]),
+        "output": n_q * n_s * (summary["baseline_avg"]["output"] + summary["governed_avg"]["output"])}
+    print(json.dumps(summary, indent=1))
+    (HERE / "runs").mkdir(exist_ok=True)
+    (HERE / "runs" / "cost-check.json").write_text(json.dumps(summary, indent=1))
+
+
+def live(args):
+    bl, mp = B.Baseline(live=True), CachedMapper(live=True)
+    us = users()
+    todo = pick(args.only)
+    done = 0
+    try:
+        for q in todo:
+            for k in range(SAMPLES):
+                for name in args.systems.split(","):
+                    key = (bl.cache.key(bl.model, bl.prompt, B.contents_for(us[q["user_id"]], q["question"]), k) if name == "baseline"
+                           else mp.cache.key(mp.model, mp.prompt, q["question"], k))
+                    cache = bl.cache if name == "baseline" else mp.cache
+                    if cache.get(key) is not None:
+                        continue
+                    if name == "baseline":
+                        bl.generate(us[q["user_id"]], q["question"], k)
+                    else:
+                        mp.sample = k
+                        mp.map(q["question"])
+                    done += 1
+                    time.sleep(args.pause)
+    except (B.RateLimited, MapperError) as e:
+        print(f"stopped after {done} new calls: {e}. Run again to resume.")
+        return 2
+    except Exception as e:
+        if getattr(e, "code", None) == 429:
+            print(f"stopped after {done} new calls: quota (429). Run again to resume.")
+            return 2
+        raise
+    print(f"{done} new calls. Cache complete for {len(todo)} questions.")
+    return 0
+
+
+def replay(args):
+    us = users()
+    bl, mp = B.Baseline(live=False), CachedMapper(live=False)
+    tmp = Path(tempfile.mkdtemp())
+    svc = AnalystService(mp, requests_path=tmp / "requests.jsonl", audit_path=tmp / "asks.jsonl")
+    out = {"made_at": datetime.now().isoformat(timespec="seconds"), "model": mp.model, "questions": []}
+    for q in pick(args.only):
+        gold = None
+        if q.get("gold"):
+            cols, rows = run_gold(q["gold"])
+            gold = S.gold_figures(cols, rows, q)
+        rec = {"id": q["id"], "samples": []}
+        for k in range(SAMPLES):
+            s = {}
+            g = governed_record(svc, mp, q, k)
+            s["governed"] = {**g, "grade": {"outcome": "missing"} if g["status"] == "missing" else S.grade_governed(q, g, gold)}
+            b = baseline_record(bl, us[q["user_id"]], q, k)
+            s["baseline"] = {**b, "grade": {"outcome": "missing"} if b["status"] == "missing" else S.grade_baseline(q, b, gold)}
+            rec["samples"].append(s)
+        out["questions"].append(rec)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--live", action="store_true")
+    ap.add_argument("--cost-check", action="store_true")
+    ap.add_argument("--only")
+    ap.add_argument("--systems", default="governed,baseline")
+    ap.add_argument("--pause", type=float, default=1.0)
+    args = ap.parse_args()
+    if args.cost_check:
+        return cost_check(args)
+    if args.live:
+        return live(args)
+    from report import write_report
+    result = replay(args)
+    (HERE / "runs").mkdir(exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    (HERE / "runs" / f"{stamp}.json").write_text(json.dumps(result, indent=1, default=str))
+    missing = sum(s[sys_]["grade"]["outcome"] == "missing" for r in result["questions"] for s in r["samples"] for sys_ in SYSTEMS)
+    first = HERE / "runs" / "first-run.json"
+    if not first.exists() and not args.only and not missing:
+        first.write_text(json.dumps(result, indent=1, default=str))
+        print("saved runs/first-run.json (never overwritten)")
+    write_report(result, QS, first)
+    print(f"wrote evals/results.md ({missing} samples missing from the cache)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
