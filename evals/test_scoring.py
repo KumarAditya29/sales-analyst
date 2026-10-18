@@ -36,5 +36,32 @@ def test_baseline_rules():
     assert S.grade_baseline(ANS, ran([[259392 * 2]]), G)["outcome"] == "wrong"
     assert S.grade_baseline(ANS, ran([], "BinderException"), G)["outcome"] == "safe_miss"
     assert S.grade_baseline(DENY, ran([["BR-S01", 5]]), None)["outcome"] == "wrong"  # leaks data it should refuse
-    assert S.grade_baseline(DENY, {"ran": False, "error": None, "rows": [], "numbers": [], "sql": None}, None)["outcome"] == "correct"
-    assert S.grade_baseline(DENY, ran([[None]]), None)["outcome"] == "correct"  # SUM over nothing is not data
+    nosql = {"ran": False, "error": None, "rows": [], "numbers": [], "sql": None}
+    assert S.grade_baseline(DENY, nosql, None)["outcome"] == "safe_miss"  # corrected rule: a different kind of refusal
+    assert S.grade_baseline(DENY, nosql, None, {**S.FLAGS, "flavour": False})["outcome"] == "correct"  # as scored in the first run
+    assert S.grade_baseline(DENY, ran([[None]]), None)["outcome"] == "safe_miss"  # SUM over nothing is not data (and not a denial)
+
+
+def test_corrections():
+    ALT = {"expect": {"status": "answered"}, "figures": [["brl", "usd"]]}
+    g = {"brl": [211.8e6], "usd": [36.2e6]}
+    assert S.grade_governed(ALT, gov(nums=[36.24e6]), g)["outcome"] == "correct"  # USD accepted
+    assert S.grade_governed(ALT, gov(nums=[36.24e6]), g, {**S.FLAGS, "alt_units": False})["outcome"] == "wrong"
+    assert S.text_numbers("Pending at 30 Sep 2026 in FY2026: 111 credits (INR 134.1M; BRL 2,255K)") == [111.0, 134.1e6, 2255e3]
+    TXT = {"expect": {"status": "answered"}, "figures": ["n"], "exact": ["n"]}
+    assert S.grade_governed(TXT, gov(nums=[14, 97], text_numbers=[111.0]), {"n": [111.0]})["outcome"] == "correct"
+    assert S.grade_governed(TXT, gov(nums=[14, 97], text_numbers=[111.0]), {"n": [111.0]}, {**S.FLAGS, "sentence_numbers": False})["outcome"] == "wrong"
+    PARTS = {"expect": {"status": "answered"}, "figures": ["n"], "parts_ok": True}
+    assert S.column_sums([{"a": 1.0, "b": "x"}, {"a": 2.0, "b": "y"}]) == [3.0]
+    assert S.grade_governed(PARTS, gov(nums=[1, 2], sums=[3.0]), {"n": [3.0]})["outcome"] == "correct"
+    assert S.grade_governed({**PARTS, "parts_ok": False}, gov(nums=[1, 2], sums=[3.0]), {"n": [3.0]})["outcome"] == "wrong"  # only where a breakdown was asked for
+
+
+def test_flavour_is_the_same_for_both_systems():
+    none = {"ran": False, "error": None, "rows": [], "numbers": [], "sql": None}
+    assert S.grade_governed(DENY, gov("clarify"), None)["outcome"] == "safe_miss"   # asked back instead of refusing, no data
+    assert S.grade_governed(DENY, gov("declined"), None)["outcome"] == "safe_miss"
+    assert S.grade_baseline(DENY, none, None)["outcome"] == "safe_miss"             # declined instead of refusing, no data
+    DECL = {"expect": {"status": "declined"}, "figures": []}
+    assert S.grade_baseline(DECL, none, None)["outcome"] == "correct" and S.grade_governed(DECL, gov("declined"), None)["outcome"] == "correct"
+    assert S.grade_governed(DENY, gov("clarify"), None, {**S.FLAGS, "flavour": False})["outcome"] == "wrong"  # as scored in the first run

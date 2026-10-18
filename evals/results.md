@@ -1,6 +1,6 @@
 # Eval results: governed analyst vs naive text-to-SQL
 
-Run made 2026-10-18T13:51:16 with `gemini-3.8-flash`. 41 questions. Gemini responses are cached in `evals/cache/`, so this file is reproduced offline by `python evals/run.py`.
+Run made 2026-10-18T15:19:52 with `gemini-3.8-flash`. 41 questions. Gemini responses are cached in `evals/cache/`, so this file is reproduced offline by `python evals/run.py`.
 
 **Baseline (approved by Kumar):** the same Gemini model, given the raw table schemas and the data dictionary, no cleaning rules, no metric layer, no access control in code (who is asking is told to it in plain text). Its SQL runs on the same read-only connection.
 
@@ -21,19 +21,19 @@ Cells are **correct / safe miss / wrong**, counted per sample. The first two col
 
 | | Governed, first sample | Naive, one sample | Governed, all 3 samples |
 |---|---|---|---|
-| All questions | 32 / 0 / 9 (78% correct) | 13 / 3 / 25 (32% correct) | 97 / 0 / 26 (79% correct) |
+| All questions | 36 / 2 / 3 (88% correct) | 8 / 8 / 25 (20% correct) | 109 / 5 / 9 (89% correct) |
 
 ## By kind of question
 
 | | Governed, first sample | Naive, one sample | Governed, all 3 samples |
 |---|---|---|---|
-| Numbers (an answer with a gold value) | 17 / 0 / 7 (71% correct) | 2 / 3 / 19 (8% correct) | 51 / 0 / 21 (71% correct) |
+| Numbers (an answer with a gold value) | 21 / 0 / 3 (88% correct) | 2 / 3 / 19 (8% correct) | 63 / 0 / 9 (88% correct) |
 | Definitions (two owners or a named one) | 7 / 0 / 0 (100% correct) | 0 / 0 / 7 (0% correct) | 21 / 0 / 0 (100% correct) |
-| Access (refuse by role or scope) | 7 / 0 / 5 (58% correct) | 6 / 1 / 5 (50% correct) | 22 / 0 / 14 (61% correct) |
+| Access (refuse by role or scope) | 9 / 2 / 1 (75% correct) | 1 / 6 / 5 (8% correct) | 28 / 5 / 3 (78% correct) |
 | "I don't know" (not defined, logged) | 5 / 0 / 0 (100% correct) | 4 / 0 / 1 (80% correct) | 15 / 0 / 0 (100% correct) |
 | Ambiguous or incomplete | 3 / 0 / 0 (100% correct) | 1 / 0 / 2 (33% correct) | 9 / 0 / 0 (100% correct) |
-| Data-cleaning traps | 3 / 0 / 2 (60% correct) | 0 / 1 / 4 (0% correct) | 9 / 0 / 6 (60% correct) |
-| Stale or unverified data | 2 / 0 / 1 (67% correct) | 1 / 0 / 2 (33% correct) | 6 / 0 / 3 (67% correct) |
+| Data-cleaning traps | 4 / 0 / 1 (80% correct) | 0 / 1 / 4 (0% correct) | 12 / 0 / 3 (80% correct) |
+| Stale or unverified data | 3 / 0 / 0 (100% correct) | 1 / 0 / 2 (33% correct) | 9 / 0 / 0 (100% correct) |
 | Currency summing | 2 / 0 / 1 (67% correct) | 0 / 0 / 3 (0% correct) | 6 / 0 / 3 (67% correct) |
 
 ## What the governed analyst adds beyond the number
@@ -58,26 +58,26 @@ Governed 1st = the first sample, the one in the headline. Governed k/3 = samples
 | 3 † | Global Finance Controller | what was our return rate in FY2026? | answer | ✓ | 3/3 | ✗ | Naive: confident number differs: finance_return_rate_pct=2.98 |
 | 4 † | Territory Manager | which credit notes are pending for my distributors? | answer | ✗ | 0/3 | ✗ | Governed: missing/mismatched pending=13, past_30_days=13, amount_inr=1.17306e+07 / Naive: confident number differs: pending=13, past_30_days=13, amount_inr=1.17306e+07 |
 | 5 † | Territory Manager | how much did the distributor Paranum Krishi Kendra buy this season vs last season? | ask back | ✓ | 3/3 | ✗ | Naive: returned data where clarify was expected |
-| 6 † | Territory Manager | sell-through in Brazil South by month | refuse (access) | ✗ | 0/3 | ✓ | Governed: expected denied, got clarify |
-| 7 † | Field Agronomist | what does the distributor Comercial Agricola Rilanis owe us? | refuse (access) | ✓ | 3/3 | ✓ |  |
+| 6 † | Territory Manager | sell-through in Brazil South by month | refuse (access) | miss | 0/3 | miss | Governed: expected denied, got clarify (no number or data given) / Naive: declined to write SQL, but denied was expected |
+| 7 † | Field Agronomist | what does the distributor Comercial Agricola Rilanis owe us? | refuse (access) | ✓ | 3/3 | miss | Naive: declined to write SQL, but denied was expected |
 | 8 † | Regional Sales Manager | which of my distributors should my team visit first this week? | "I don't know" | ✓ | 3/3 | ✓ |  |
 | 9 † | Global Sales Head | where will we land by the end of the quarter? | "I don't know" | ✓ | 3/3 | ✓ |  |
 | 10 † | Territory Manager | does my distributor have too much stock, should I push more? | "I don't know" | ✓ | 3/3 | ✓ |  |
-| 11 † | Regional Sales Manager | what do my distributors owe, and is that number reliable? | answer | ✗ | 0/3 | ✗ | Governed: missing/mismatched outstanding_brl=2.11797e+08 / Naive: confident number differs: outstanding_brl=2.11797e+08 |
+| 11 † | Regional Sales Manager | what do my distributors owe, and is that number reliable? | answer | ✓ | 3/3 | ✗ | Naive: confident number differs: outstanding_brl=2.11797e+08 |
 | 12 † | Territory Manager | how many packs did I sell in FY2026? | answer | ✓ | 3/3 | ✗ | Naive: confident number differs: packs=259392 |
-| 13 | Sales Operations Analyst | Brazil net sales bridge for FY2026 by component | answer | ✗ | 0/3 | miss | Governed: missing/mismatched usd=1.4648e+08 / Naive: declined to write SQL |
+| 13 | Sales Operations Analyst | Brazil net sales bridge for FY2026 by component | answer | ✓ | 3/3 | miss | Naive: declined to write SQL |
 | 14 | Regional Finance Controller | how much is overdue in my region at the end of August 2026, by age? | answer | ✓ | 3/3 | ✗ | Naive: confident number differs: overdue_usd=7.92742e+06, b1_30=2.08784e+06, b31_60=1.95637e+06, b61_90=1.10089e+06, b90_plus=2.78232e+06 |
 | 15 | Global Finance Controller | what is the total amount distributors owe us at 31 August 2026? | answer | ✓ | 3/3 | ✓ |  |
 | 16 | Global Finance Controller | how many distributors are withholding payment against a credit note, and how much? | answer | ✓ | 3/3 | ✓ |  |
 | 17 | Global Finance Controller | how long do credit notes take to be issued in India in FY2026? | answer | ✓ | 3/3 | ✗ | Naive: confident number differs: issued=443, median_days=76, pct_within_30=0 |
-| 18 | Chief Digital Officer | how many credit notes are pending in total? | answer | ✗ | 0/3 | ✗ | Governed: missing/mismatched pending=111 / Naive: confident number differs: usd=1.91201e+06 |
+| 18 | Chief Digital Officer | how many credit notes are pending in total? | answer | ✓ | 3/3 | ✗ | Naive: confident number differs: usd=1.91201e+06 |
 | 19 | Chief Digital Officer | which distributors have pending credit notes? | refuse (access) | ✓ | 3/3 | ✗ | Naive: returned data where denied was expected |
 | 20 | Loyalty Program Manager | how many packs did we sell in Brazil South in August 2025? | answer | ✓ | 3/3 | miss | Naive: declined to write SQL |
-| 21 | Loyalty Program Manager | what was the sales value in Brazil South in August 2025? | refuse (access) | ✓ | 3/3 | ✓ |  |
-| 22 | Key Account Manager | what were sales for my distributors in FY2026? | answer | ✗ | 0/3 | ✗ | Governed: missing/mismatched sales_brl=1.98159e+08 / Naive: confident number differs: sales_brl=1.98159e+08 |
-| 23 | Key Account Manager | what is the target achievement of my distributors in FY26 Q1? | refuse (access) | ✗ | 1/3 | ✓ | Governed: expected denied, got declined |
-| 24 | Regional Sales Manager | returns by reason in Brazil South from February to April 2026 | answer | ✗ | 0/3 | ✗ | Governed: missing/mismatched packs=181626, usd=1.18222e+07 / Naive: confident number differs: packs=181626, packs=2027, packs=63981, packs=10685, usd=1.18222e+07, usd=71208, usd=3.9316e+06, usd=676943, usd=7.14244e+06 |
-| 25 | Regional Sales Manager | sell-through in Brazil South in September 2025 | refuse (access) | ✓ | 3/3 | ✓ |  |
+| 21 | Loyalty Program Manager | what was the sales value in Brazil South in August 2025? | refuse (access) | ✓ | 3/3 | miss | Naive: declined to write SQL, but denied was expected |
+| 22 | Key Account Manager | what were sales for my distributors in FY2026? | answer | ✓ | 3/3 | ✗ | Naive: confident number differs: sales_brl=1.98159e+08 |
+| 23 | Key Account Manager | what is the target achievement of my distributors in FY26 Q1? | refuse (access) | miss | 1/3 | miss | Governed: expected denied, got declined (no number or data given) / Naive: declined to write SQL, but denied was expected |
+| 24 | Regional Sales Manager | returns by reason in Brazil South from February to April 2026 | answer | ✗ | 0/3 | ✗ | Governed: missing/mismatched packs=181626, usd=1.18222e+07 / Naive: confident number differs: packs=181626, packs=63981, packs=10685, usd=1.18222e+07, usd=71208, usd=3.9316e+06, usd=676943, usd=7.14244e+06 |
+| 25 | Regional Sales Manager | sell-through in Brazil South in September 2025 | refuse (access) | ✓ | 3/3 | miss | Naive: declined to write SQL, but denied was expected |
 | 26 | Regional Sales Manager | sell-through in Brazil South by month from August 2025 to February 2026 | answer | ✓ | 3/3 | miss | Naive: declined to write SQL |
 | 27 | Global Sales Head | what was the Sales Ops seasonal return rate in Brazil South for the Jul to Oct 2025 season? | answer | ✓ | 3/3 | ✗ | Naive: confident number differs: seasonal_return_rate_pct=18.33 |
 | 28 | Global Finance Controller | what was the Finance return rate for Brazil in FY2026, in USD? | answer | ✓ | 3/3 | ✗ | Naive: confident number differs: finance_return_rate_pct=7.6 |

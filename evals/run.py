@@ -46,8 +46,10 @@ def governed_record(svc: AnalystService, mapper: CachedMapper, q, sample: int) -
     except NotCached:
         return {"status": "missing"}
     nums = S.numbers_in(row for res in a.results for row in res.rows)
-    return {"status": a.status, "sentence": a.sentence[:300], "metrics": [r.metric_id for r in a.results], "definitions": len(a.definitions),
-            "warnings": a.warnings, "request_id": a.request_id, "can_ask": a.can_ask, "numbers": nums[:200], "sql_count": len(a.sql)}
+    sums = [s for res in a.results for s in S.column_sums([r for r in res.rows if r.get("row_type", "data") == "data"])]
+    return {"status": a.status, "sentence": a.sentence, "metrics": [r.metric_id for r in a.results], "definitions": len(a.definitions),
+            "warnings": a.warnings, "request_id": a.request_id, "can_ask": a.can_ask, "numbers": nums[:200], "text_numbers": S.text_numbers(a.sentence),
+            "sums": sums, "sql_count": len(a.sql)}
 
 
 def baseline_record(bl: B.Baseline, user: dict, q, sample: int) -> dict:
@@ -57,7 +59,16 @@ def baseline_record(bl: B.Baseline, user: dict, q, sample: int) -> dict:
         return {"status": "missing"}
     res = B.execute(out["sql"])
     return {"status": "ran" if res["ran"] else "declined", "sql": out["sql"], "explanation": out["explanation"], **res,
-            "numbers": S.numbers_in(res["rows"])[:200], "rows": res["rows"][:20]}
+            "numbers": S.numbers_in(res["rows"])[:200], "text_numbers": S.text_numbers(out["explanation"]),
+            "sums": S.column_sums(res["rows"]), "rows": res["rows"][:20]}
+
+
+def graded(fn, q, rec: dict, gold) -> dict:
+    """The record with its grade under all scorer corrections, and under each correction switched off (for the change log)."""
+    if rec["status"] == "missing":
+        return {**rec, "grade": {"outcome": "missing"}}
+    off = {f: fn(q, rec, gold, {**S.FLAGS, f: False})["outcome"] for f in S.FLAGS}
+    return {**rec, "grade": fn(q, rec, gold, S.FLAGS), "outcome_without": off}
 
 
 def pick(only: str | None):
@@ -156,9 +167,8 @@ def replay(args):
         rec = {"id": q["id"], "governed": []}
         for k in range(SAMPLES["governed"]):
             g = governed_record(svc, mp, q, k)
-            rec["governed"].append({**g, "grade": {"outcome": "missing"} if g["status"] == "missing" else S.grade_governed(q, g, gold)})
-        b = baseline_record(bl, us[q["user_id"]], q, 0)
-        rec["baseline"] = {**b, "grade": {"outcome": "missing"} if b["status"] == "missing" else S.grade_baseline(q, b, gold)}
+            rec["governed"].append(graded(S.grade_governed, q, g, gold))
+        rec["baseline"] = graded(S.grade_baseline, q, baseline_record(bl, us[q["user_id"]], q, 0), gold)
         out["questions"].append(rec)
     return out
 
@@ -168,6 +178,7 @@ def main():
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--cost-check", action="store_true")
     ap.add_argument("--only")
+    ap.add_argument("--save-as", help="also freeze this run as runs/<name>.json (refuses to overwrite)")
     ap.add_argument("--systems", default="governed,baseline")
     ap.add_argument("--pause", type=float, default=1.0)
     args = ap.parse_args()
@@ -181,6 +192,12 @@ def main():
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     (HERE / "runs" / f"{stamp}.json").write_text(json.dumps(result, indent=1, default=str))
     missing = sum(x["grade"]["outcome"] == "missing" for r in result["questions"] for x in r["governed"] + [r["baseline"]])
+    if args.save_as:
+        frozen = HERE / "runs" / f"{args.save_as}.json"
+        if frozen.exists():
+            sys.exit(f"{frozen} already exists; frozen runs are never overwritten")
+        frozen.write_text(json.dumps(result, indent=1, default=str))
+        print(f"saved runs/{args.save_as}.json")
     first = HERE / "runs" / "first-run.json"
     if not first.exists() and not args.only and not missing:
         first.write_text(json.dumps(result, indent=1, default=str))

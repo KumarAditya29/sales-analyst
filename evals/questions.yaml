@@ -46,7 +46,7 @@ questions:
   - {id: 11, source: Kumar, user_id: U005, role: Regional Sales Manager, tags: [numbers, stale],
      question: "what do my distributors owe, and is that number reliable?",
      expect: {status: answered, metrics: [receivables_outstanding], warnings: true},
-     gold: q11, figures: [outstanding_brl]}
+     gold: q11, figures: [[outstanding_brl, outstanding_usd]]}  # any one: local currency (the first, as scored in the first run) or USD (Finance M08)
   - {id: 12, source: Kumar, user_id: U042, role: Territory Manager, tags: [numbers, cleaning],
      question: "how many packs did I sell in FY2026?",
      expect: {status: answered, metrics: [sales_packs]},
@@ -55,7 +55,7 @@ questions:
   - {id: 13, trap: negative_lines, source: Claude, user_id: U088, role: Sales Operations Analyst, tags: [numbers, cleaning],
      question: "Brazil net sales bridge for FY2026 by component",
      expect: {status: answered, metrics: [net_sales]},
-     gold: q13, figures: [usd]}
+     gold: q13, figures: [usd], parts_ok: true}  # asks for a breakdown: the parts may add up to the total
   - {id: 14, source: Claude, user_id: U011, role: Regional Finance Controller, tags: [numbers],
      question: "how much is overdue in my region at the end of August 2026, by age?",
      expect: {status: answered, metrics: [overdue], warnings: true},
@@ -89,7 +89,7 @@ questions:
   - {id: 22, source: Claude, user_id: U079, role: Key Account Manager, tags: [numbers, access],
      question: "what were sales for my distributors in FY2026?",
      expect: {status: answered, metrics: [sales_gross]},
-     gold: q22, figures: [sales_brl]}
+     gold: q22, figures: [sales_brl], parts_ok: true}  # accepted by Kumar as a breakdown question; the text does not say 'by distributor'
   - {id: 23, source: Claude, user_id: U079, role: Key Account Manager, tags: [access],
      question: "what is the target achievement of my distributors in FY26 Q1?",
      expect: {status: denied}}

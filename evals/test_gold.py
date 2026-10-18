@@ -29,8 +29,9 @@ def one(name):
 def test_gold_runs_and_has_every_figure(q):
     cols, rows = run_gold(q["gold"])
     assert rows, "gold returned no rows"
-    assert set(q["figures"]) <= set(cols)
-    for c in q["figures"]:
+    flat = [c for item in q["figures"] for c in (item if isinstance(item, list) else [item])]
+    assert set(flat) <= set(cols)
+    for c in flat:
         assert any(r[cols.index(c)] is not None for r in rows), f"{c} is null"
 
 
@@ -48,6 +49,10 @@ def test_pinned_findings():
     r, _, _ = one("q27"); assert (r["returned_packs"], r["sold_packs"], r["seasonal_return_rate_pct"]) == (166990, 911108, 18.33)
     r, _, _ = one("q28"); assert r["finance_return_rate_pct"] == 7.6
     r, _, _ = one("q30"); assert (round(r["gross_pct"]), round(r["net_pct"])) == (105, 90)
+
+
+def test_q11_usd_matches_the_findings():
+    r, _, _ = one("q11"); assert abs(r["outstanding_brl"] / r["outstanding_usd"] - 5.84) < 0.1  # BRL per USD in Aug 2026, inside the data's range
 
 
 def test_traps_change_the_answer():

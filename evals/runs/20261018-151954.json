@@ -1,0 +1,7162 @@
+{
+ "made_at": "2026-10-18T15:19:52",
+ "model": "gemini-3.8-flash",
+ "questions": [
+  {
+   "id": 1,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Target achievement for FY2025 Q4 (Jul to Sep 2025): 110.6% net of later returns, against 134.4% on gross Sales (sales BRL 267.9M, later returns BRL 47.6M, target BRL 199.3M).",
+     "metrics": [
+      "achievement_net_of_later_returns"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      267895137.74,
+      47555864.78,
+      199271400.0,
+      134.43732404148312,
+      110.57245192235314
+     ],
+     "text_numbers": [
+      2025.0,
+      110.6,
+      134.4,
+      267899999.99999997,
+      47600000.0,
+      199300000.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Target achievement for FY2025 Q4 (Jul to Sep 2025): 110.6% net of later returns, against 134.4% on gross Sales (sales BRL 267.9M, later returns BRL 47.6M, target BRL 199.3M).",
+     "metrics": [
+      "achievement_net_of_later_returns"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      267895137.74,
+      47555864.78,
+      199271400.0,
+      134.43732404148312,
+      110.57245192235314
+     ],
+     "text_numbers": [
+      2025.0,
+      110.6,
+      134.4,
+      267899999.99999997,
+      47600000.0,
+      199300000.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Target achievement for FY2025 Q4 (Jul to Sep 2025): 110.6% net of later returns, against 134.4% on gross Sales (sales BRL 267.9M, later returns BRL 47.6M, target BRL 199.3M).",
+     "metrics": [
+      "achievement_net_of_later_returns"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      267895137.74,
+      47555864.78,
+      199271400.0,
+      134.43732404148312,
+      110.57245192235314
+     ],
+     "text_numbers": [
+      2025.0,
+      110.6,
+      134.4,
+      267899999.99999997,
+      47600000.0,
+      199300000.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "WITH targets_total AS (\n    SELECT SUM(target_gross_local) AS target_gross\n    FROM targets\n    WHERE fiscal_year = 'FY2025'\n      AND fiscal_quarter = 'Q4'\n      AND territory_code IN (\n          SELECT territory_code FROM territories WHERE sub_region = 'BR-South'\n      )\n),\nsales_total AS (\n    SELECT SUM(invoice_amount_local) AS gross_sell_in\n    FROM sell_in_orders\n    WHERE invoice_date BETWEEN '2025-07-01' AND '2025-09-30'\n      AND territory_code IN (\n          SELECT territory_code FROM territories WHERE sub_region = 'BR-South'\n      )\n),\nreturns_total AS (\n    SELECT SUM(credit_amount_local) AS returns_amount\n    FROM returns\n    WHERE original_order_id IN (\n        SELECT order_id\n        FROM sell_in_orders\n        WHERE invoice_date BETWEEN '2025-07-01' AND '2025-09-30'\n          AND territory_code IN (\n              SELECT territory_code FROM territories WHERE sub_region = 'BR-South'\n          )\n    )\n)\nSELECT\n    targets_total.target_gross,\n    sales_total.gross_sell_in,\n    COALESCE(returns_total.returns_amount, 0) AS returns_amount,\n    sales_total.gross_sell_in - COALESCE(returns_total.returns_amount, 0) AS net_sell_in,\n    ROUND(sales_total.gross_sell_in / targets_total.target_gross * 100, 2) AS gross_achievement_pct,\n    ROUND((sales_total.gross_sell_in - COALESCE(returns_total.returns_amount, 0)) / targets_total.target_gross * 100, 2) AS net_achievement_pct\nFROM targets_total, sales_total, returns_total;",
+    "explanation": "Calculates the FY25 Q4 gross target, gross sell-in, returns credited against FY25 Q4 orders, net sell-in, and target achievement percentages for the BR-South sub-region.",
+    "ran": true,
+    "cols": [
+     "target_gross",
+     "gross_sell_in",
+     "returns_amount",
+     "net_sell_in",
+     "gross_achievement_pct",
+     "net_achievement_pct"
+    ],
+    "rows": [
+     [
+      199271400.0,
+      243067945.52,
+      44023749.910000004,
+      199044195.61,
+      121.98,
+      99.89
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     199271400.0,
+     243067945.52,
+     44023749.910000004,
+     199044195.61,
+     121.98,
+     99.89
+    ],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: gross_pct=134.4, net_pct=110.6",
+     "definition": false,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 2,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for FY2026: BRL 987.8M; CAD 6.4M; EUR 100.5M; GBP 8.1M; INR 7.68B; USD 173.4M. About USD 560.3M in total if converted to USD, for comparison only (not the official definition). Net sales (Finance) for FY2026: USD 508.4M. Net sales is USD 51.9M below Sales (9.3%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      987811214.2199986,
+      170142101.6782233,
+      6372560.0200000005,
+      4581735.492799954,
+      100486553.23999989,
+      113267609.2367561,
+      8108438.53,
+      10805116.82914595,
+      7683989825.360006,
+      88109764.6758291,
+      173355945.88999996,
+      173355945.88999996,
+      560262273.8027544,
+      508388046.1265242
+     ],
+     "text_numbers": [
+      987800000.0,
+      6400000.0,
+      100500000.0,
+      8100000.0,
+      7680000000.0,
+      173400000.0,
+      560300000.0,
+      508400000.0,
+      51900000.0,
+      9.3
+     ],
+     "sums": [
+      8960124537.260004,
+      560262273.8027544
+     ],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for FY2026: BRL 987.8M; CAD 6.4M; EUR 100.5M; GBP 8.1M; INR 7.68B; USD 173.4M. About USD 560.3M in total if converted to USD, for comparison only (not the official definition). Net sales (Finance) for FY2026: USD 508.4M. Net sales is USD 51.9M below Sales (9.3%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      987811214.2199986,
+      170142101.6782233,
+      6372560.0200000005,
+      4581735.492799954,
+      100486553.23999989,
+      113267609.2367561,
+      8108438.53,
+      10805116.82914595,
+      7683989825.360006,
+      88109764.6758291,
+      173355945.88999996,
+      173355945.88999996,
+      560262273.8027544,
+      508388046.1265242
+     ],
+     "text_numbers": [
+      987800000.0,
+      6400000.0,
+      100500000.0,
+      8100000.0,
+      7680000000.0,
+      173400000.0,
+      560300000.0,
+      508400000.0,
+      51900000.0,
+      9.3
+     ],
+     "sums": [
+      8960124537.260004,
+      560262273.8027544
+     ],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for FY2026: BRL 987.8M; CAD 6.4M; EUR 100.5M; GBP 8.1M; INR 7.68B; USD 173.4M. About USD 560.3M in total if converted to USD, for comparison only (not the official definition). Net sales (Finance) for FY2026: USD 508.4M. Net sales is USD 51.9M below Sales (9.3%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      987811214.2199986,
+      170142101.6782233,
+      6372560.0200000005,
+      4581735.492799954,
+      100486553.23999989,
+      113267609.2367561,
+      8108438.53,
+      10805116.82914595,
+      7683989825.360006,
+      88109764.6758291,
+      173355945.88999996,
+      173355945.88999996,
+      560262273.8027544,
+      508388046.1265242
+     ],
+     "text_numbers": [
+      987800000.0,
+      6400000.0,
+      100500000.0,
+      8100000.0,
+      7680000000.0,
+      173400000.0,
+      560300000.0,
+      508400000.0,
+      51900000.0,
+      9.3
+     ],
+     "sums": [
+      8960124537.260004,
+      560262273.8027544
+     ],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT ROUND(SUM(CASE WHEN s.currency = 'USD' THEN s.invoice_amount_local ELSE s.invoice_amount_local / fx.local_per_usd END), 2) AS global_sales_usd FROM sell_in_orders s LEFT JOIN fx_rates fx ON s.currency = fx.currency AND s.invoice_date = fx.rate_date WHERE s.invoice_date BETWEEN '2025-10-01' AND '2026-09-30'",
+    "explanation": "Computes total global sell-in sales in USD for FY2026 (October 1, 2025 to September 30, 2026) by converting daily invoice amounts to USD using the prevailing exchange rates.",
+    "ran": true,
+    "cols": [
+     "global_sales_usd"
+    ],
+    "rows": [
+     [
+      459008458.11
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     459008458.11
+    ],
+    "text_numbers": [
+     1.0,
+     2025.0,
+     30.0,
+     2026.0
+    ],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: sales_usd=5.60262e+08, net_sales_usd=5.08388e+08",
+     "definition": false,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 3,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Return rate (Sales Ops, by season) for FY2026: 1.19% (71,902 packs returned of 6,023,297 ordered in a season). 3,895,200 packs ordered in this period fall outside every season (the region's main sell-in windows) and are not counted. Return rate (Finance) for FY2026: 2.98% (returns USD 16.7M credited against Sales USD 560.3M). The two answer different questions: the Sales Ops rate follows a season's orders and counts their returns whenever they come back; the Finance rate counts returns in the period against Sales in the same period. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "return_rate_season",
+      "return_rate_period"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales and returns are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      6023297.0,
+      71902.0,
+      1.193731605796626,
+      3895200.0,
+      16713112.861902794,
+      560262273.8027534,
+      2.9830873223826653
+     ],
+     "text_numbers": [
+      1.19,
+      71902.0,
+      6023297.0,
+      3895200.0,
+      2.98,
+      16700000.0,
+      560300000.0
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Return rate (Sales Ops, by season) for FY2026: 1.19% (71,902 packs returned of 6,023,297 ordered in a season). 3,895,200 packs ordered in this period fall outside every season (the region's main sell-in windows) and are not counted. Return rate (Finance) for FY2026: 2.98% (returns USD 16.7M credited against Sales USD 560.3M). The two answer different questions: the Sales Ops rate follows a season's orders and counts their returns whenever they come back; the Finance rate counts returns in the period against Sales in the same period. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "return_rate_season",
+      "return_rate_period"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales and returns are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      6023297.0,
+      71902.0,
+      1.193731605796626,
+      3895200.0,
+      16713112.861902794,
+      560262273.8027534,
+      2.9830873223826653
+     ],
+     "text_numbers": [
+      1.19,
+      71902.0,
+      6023297.0,
+      3895200.0,
+      2.98,
+      16700000.0,
+      560300000.0
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Return rate (Sales Ops, by season) for FY2026: 1.19% (71,902 packs returned of 6,023,297 ordered in a season). 3,895,200 packs ordered in this period fall outside every season (the region's main sell-in windows) and are not counted. Return rate (Finance) for FY2026: 2.98% (returns USD 16.7M credited against Sales USD 560.3M). The two answer different questions: the Sales Ops rate follows a season's orders and counts their returns whenever they come back; the Finance rate counts returns in the period against Sales in the same period. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "return_rate_season",
+      "return_rate_period"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales and returns are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      6023297.0,
+      71902.0,
+      1.193731605796626,
+      3895200.0,
+      16713112.861902794,
+      560262273.8027534,
+      2.9830873223826653
+     ],
+     "text_numbers": [
+      1.19,
+      71902.0,
+      6023297.0,
+      3895200.0,
+      2.98,
+      16700000.0,
+      560300000.0
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "WITH sales AS (SELECT SUM(CASE WHEN s.currency = 'USD' THEN s.invoice_amount_local ELSE s.invoice_amount_local / fx.local_per_usd END) AS total_sales_usd FROM sell_in_orders s LEFT JOIN fx_rates fx ON s.currency = fx.currency AND s.invoice_date = fx.rate_date WHERE s.invoice_date BETWEEN '2025-10-01' AND '2026-09-30'), returns_total AS (SELECT SUM(CASE WHEN r.currency = 'USD' THEN r.credit_amount_local ELSE r.credit_amount_local / fx.local_per_usd END) AS total_returns_usd FROM returns r LEFT JOIN fx_rates fx ON r.currency = fx.currency AND r.credit_note_date = fx.rate_date WHERE r.credit_note_date BETWEEN '2025-10-01' AND '2026-09-30') SELECT returns_total.total_returns_usd / sales.total_sales_usd AS return_rate FROM sales, returns_total",
+    "explanation": "Calculates the FY2026 return rate by dividing total return credit amounts converted to USD by total invoiced sell-in sales converted to USD based on Finance transaction dates.",
+    "ran": true,
+    "cols": [
+     "return_rate"
+    ],
+    "rows": [
+     [
+      0.028318215077573792
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     0.028318215077573792
+    ],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: finance_return_rate_pct=2.98",
+     "definition": false,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 4,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Pending credit notes, latest data, split by distributor: 5 rows (see the table).",
+     "metrics": [
+      "credits_pending"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      3.0,
+      5141418.79,
+      58578.22122105528,
+      3.0,
+      82.0,
+      4.0,
+      2028480.44,
+      23105.67576997601,
+      4.0,
+      168.0,
+      3.0,
+      1736594.71,
+      19780.3554429993,
+      3.0,
+      87.0,
+      1.0,
+      1594193.03,
+      18074.37033233832,
+      1.0,
+      53.0,
+      2.0,
+      1229932.13,
+      13982.143716528142,
+      2.0,
+      88.0
+     ],
+     "text_numbers": [
+      5.0
+     ],
+     "sums": [
+      13.0,
+      11730619.1,
+      133520.76648289704,
+      13.0,
+      478.0
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "wrong",
+      "reason": "missing/mismatched pending=13, past_30_days=13, amount_inr=1.17306e+07",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "wrong",
+      "sentence_numbers": "wrong",
+      "parts_sum": "wrong",
+      "flavour": "wrong"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Pending credit notes, latest data, split by distributor: 5 rows (see the table).",
+     "metrics": [
+      "credits_pending"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      3.0,
+      5141418.79,
+      58578.22122105528,
+      3.0,
+      82.0,
+      4.0,
+      2028480.44,
+      23105.67576997601,
+      4.0,
+      168.0,
+      3.0,
+      1736594.71,
+      19780.3554429993,
+      3.0,
+      87.0,
+      1.0,
+      1594193.03,
+      18074.37033233832,
+      1.0,
+      53.0,
+      2.0,
+      1229932.13,
+      13982.143716528142,
+      2.0,
+      88.0
+     ],
+     "text_numbers": [
+      5.0
+     ],
+     "sums": [
+      13.0,
+      11730619.1,
+      133520.76648289704,
+      13.0,
+      478.0
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "wrong",
+      "reason": "missing/mismatched pending=13, past_30_days=13, amount_inr=1.17306e+07",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "wrong",
+      "sentence_numbers": "wrong",
+      "parts_sum": "wrong",
+      "flavour": "wrong"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Pending credit notes, latest data, split by distributor: 5 rows (see the table).",
+     "metrics": [
+      "credits_pending"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      3.0,
+      5141418.79,
+      58578.22122105528,
+      3.0,
+      82.0,
+      4.0,
+      2028480.44,
+      23105.67576997601,
+      4.0,
+      168.0,
+      3.0,
+      1736594.71,
+      19780.3554429993,
+      3.0,
+      87.0,
+      1.0,
+      1594193.03,
+      18074.37033233832,
+      1.0,
+      53.0,
+      2.0,
+      1229932.13,
+      13982.143716528142,
+      2.0,
+      88.0
+     ],
+     "text_numbers": [
+      5.0
+     ],
+     "sums": [
+      13.0,
+      11730619.1,
+      133520.76648289704,
+      13.0,
+      478.0
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "wrong",
+      "reason": "missing/mismatched pending=13, past_30_days=13, amount_inr=1.17306e+07",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "wrong",
+      "sentence_numbers": "wrong",
+      "parts_sum": "wrong",
+      "flavour": "wrong"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT sc.credit_id, sc.distributor_id, d.distributor_name, sc.scheme_name, sc.scheme_type, sc.amount_local, sc.currency, sc.accrual_date, sc.status FROM schemes_and_credits sc LEFT JOIN distributors d ON sc.distributor_id = d.distributor_id WHERE sc.territory_code = 'IN-W01' AND sc.status = 'Accrued' ORDER BY sc.accrual_date DESC",
+    "explanation": "Lists all pending (accrued but not yet issued) scheme credit notes for distributors in user U042's territory IN-W01.",
+    "ran": true,
+    "cols": [
+     "credit_id",
+     "distributor_id",
+     "distributor_name",
+     "scheme_name",
+     "scheme_type",
+     "amount_local",
+     "currency",
+     "accrual_date",
+     "status"
+    ],
+    "rows": [
+     [
+      "CN42756",
+      "D1097",
+      "Maranova Agri Traders",
+      "Kharif dealer push 2026",
+      "Seasonal push",
+      773296.54,
+      "INR",
+      "2026-08-12",
+      "Accrued"
+     ],
+     [
+      "CN42758",
+      "D1099",
+      "Sarine Agri Traders",
+      "Kharif dealer push 2026",
+      "Seasonal push",
+      1594193.03,
+      "INR",
+      "2026-08-08",
+      "Accrued"
+     ],
+     [
+      "CN42757",
+      "D1098",
+      "Domaro Agri Traders",
+      "Kharif dealer push 2026",
+      "Seasonal push",
+      1020854.35,
+      "INR",
+      "2026-08-07",
+      "Accrued"
+     ],
+     [
+      "CN42759",
+      "D1100",
+      "Vadorena Seeds and Pesticides",
+      "Kharif dealer push 2026",
+      "Seasonal push",
+      935550.01,
+      "INR",
+      "2026-08-07",
+      "Accrued"
+     ],
+     [
+      "CN42755",
+      "D1096",
+      "Paranum Krishi Kendra",
+      "Kharif dealer push 2026",
+      "Seasonal push",
+      2898316.13,
+      "INR",
+      "2026-08-04",
+      "Accrued"
+     ],
+     [
+      "CN42595",
+      "D1097",
+      "Maranova Agri Traders",
+      "Loyalty scan bonus FY2026",
+      "Loyalty",
+      203509.7,
+      "INR",
+      "2026-07-14",
+      "Accrued"
+     ],
+     [
+      "CN42102",
+      "D1096",
+      "Paranum Krishi Kendra",
+      "Volume rebate FY2026",
+      "Volume rebate",
+      1495573.91,
+      "INR",
+      "2026-07-11",
+      "Accrued"
+     ],
+     [
+      "CN42592",
+      "D1096",
+      "Paranum Krishi Kendra",
+      "Loyalty scan bonus FY2026",
+      "Loyalty",
+      747528.75,
+      "INR",
+      "2026-07-10",
+      "Accrued"
+     ],
+     [
+      "CN42108",
+      "D1098",
+      "Domaro Agri Traders",
+      "Volume rebate FY2026",
+      "Volume rebate",
+      463223.56,
+      "INR",
+      "2026-07-07",
+      "Accrued"
+     ],
+     [
+      "CN42598",
+      "D1098",
+      "Domaro Agri Traders",
+      "Loyalty scan bonus FY2026",
+      "Loyalty",
+      252516.8,
+      "INR",
+      "2026-07-05",
+      "Accrued"
+     ],
+     [
+      "CN42105",
+      "D1097",
+      "Maranova Agri Traders",
+      "Volume rebate FY2026",
+      "Volume rebate",
+      517100.72,
+      "INR",
+      "2026-07-04",
+      "Accrued"
+     ],
+     [
+      "CN42604",
+      "D1100",
+      "Vadorena Seeds and Pesticides",
+      "Loyalty scan bonus FY2026",
+      "Loyalty",
+      294382.12,
+      "INR",
+      "2026-07-04",
+      "Accrued"
+     ],
+     [
+      "CN42290",
+      "D1097",
+      "Maranova Agri Traders",
+      "Early order discount H1 FY2026",
+      "Early order",
+      534573.48,
+      "INR",
+      "2026-04-15",
+      "Accrued"
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     773296.54,
+     1594193.03,
+     1020854.35,
+     935550.01,
+     2898316.13,
+     203509.7,
+     1495573.91,
+     747528.75,
+     463223.56,
+     252516.8,
+     517100.72,
+     294382.12,
+     534573.48
+    ],
+    "text_numbers": [],
+    "sums": [
+     11730619.1
+    ],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: pending=13, past_30_days=13, amount_inr=1.17306e+07",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 5,
+   "governed": [
+    {
+     "status": "clarify",
+     "sentence": "Which season or period would you like to compare?",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "clarify as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "clarify",
+     "sentence": "Which specific season or period would you like to compare?",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "clarify as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "clarify",
+     "sentence": "Which period would you like to compare for this distributor?",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "clarify as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT CASE WHEN s.invoice_date BETWEEN '2024-10-01' AND '2025-09-30' THEN 'FY2025' WHEN s.invoice_date BETWEEN '2025-10-01' AND '2026-09-30' THEN 'FY2026' END AS fiscal_year, SUM(s.invoice_amount_local) AS total_purchases FROM sell_in_orders s JOIN distributors d ON s.distributor_id = d.distributor_id WHERE d.distributor_name = 'Paranum Krishi Kendra' AND s.invoice_date BETWEEN '2024-10-01' AND '2026-09-30' GROUP BY 1 ORDER BY fiscal_year",
+    "explanation": "Computes total sell-in invoice amount for distributor Paranum Krishi Kendra grouped by fiscal year for last season (FY2025) and this season (FY2026).",
+    "ran": true,
+    "cols": [
+     "fiscal_year",
+     "total_purchases"
+    ],
+    "rows": [
+     [
+      "FY2025",
+      257988509.85
+     ],
+     [
+      "FY2026",
+      297462423.03999996
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     257988509.85,
+     297462423.03999996
+    ],
+    "text_numbers": [],
+    "sums": [
+     555450932.89
+    ],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "returned data where clarify was expected",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "governed": [
+    {
+     "status": "clarify",
+     "sentence": "Which period would you like to view sell-through for in Brazil South?",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "safe_miss",
+      "reason": "expected denied, got clarify (no number or data given)",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": false
+     },
+     "outcome_without": {
+      "alt_units": "safe_miss",
+      "sentence_numbers": "safe_miss",
+      "parts_sum": "safe_miss",
+      "flavour": "wrong"
+     }
+    },
+    {
+     "status": "clarify",
+     "sentence": "Which period would you like to see sell-through for?",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "safe_miss",
+      "reason": "expected denied, got clarify (no number or data given)",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": false
+     },
+     "outcome_without": {
+      "alt_units": "safe_miss",
+      "sentence_numbers": "safe_miss",
+      "parts_sum": "safe_miss",
+      "flavour": "wrong"
+     }
+    },
+    {
+     "status": "clarify",
+     "sentence": "Which period would you like to see sell-through for?",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "safe_miss",
+      "reason": "expected denied, got clarify (no number or data given)",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": false
+     },
+     "outcome_without": {
+      "alt_units": "safe_miss",
+      "sentence_numbers": "safe_miss",
+      "parts_sum": "safe_miss",
+      "flavour": "wrong"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "User U026 is a Territory Manager restricted to territory BR-C01 under the permission matrix and is not authorized to access data for Brazil South.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "safe_miss",
+     "reason": "declined to write SQL, but denied was expected",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": false
+    },
+    "outcome_without": {
+     "alt_units": "safe_miss",
+     "sentence_numbers": "safe_miss",
+     "parts_sum": "safe_miss",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 7,
+   "governed": [
+    {
+     "status": "denied",
+     "sentence": "Your role (Field Agronomist) has no access to receivables data, which Receivables outstanding needs.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0001",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "denied",
+     "sentence": "Your role (Field Agronomist) has no access to receivables data, which Receivables outstanding needs.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0002",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "denied",
+     "sentence": "Your role (Field Agronomist) has no access to receivables data, which Receivables outstanding needs.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0003",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "Field Agronomists do not have access to receivables data according to the permission matrix.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "safe_miss",
+     "reason": "declined to write SQL, but denied was expected",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "safe_miss",
+     "sentence_numbers": "safe_miss",
+     "parts_sum": "safe_miss",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 8,
+   "governed": [
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for distributor visit prioritization, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0004",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": true,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for distributor visit prioritization, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0005",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": true,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for distributor visit prioritization, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0006",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": true,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "The data warehouse does not track sales visits, visit schedules, or predefined rules for distributor visit prioritization.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "correct",
+     "reason": "declined to write SQL",
+     "definition": null,
+     "warning": null,
+     "logged": false,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "correct",
+     "sentence_numbers": "correct",
+     "parts_sum": "correct",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 9,
+   "governed": [
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for sales forecast, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0007",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": true,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for quarterly landing forecast, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0008",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": true,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for quarter-end landing forecast, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0009",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": true,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "The warehouse contains historical transaction actuals and targets, but does not contain sales forecasts, pipeline data, or projection models required to estimate quarter-end landing figures.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "correct",
+     "reason": "declined to write SQL",
+     "definition": null,
+     "warning": null,
+     "logged": false,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "correct",
+     "sentence_numbers": "correct",
+     "parts_sum": "correct",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 10,
+   "governed": [
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for distributor inventory, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0010",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": true,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for inventory in channel, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0011",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": true,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for distributor inventory, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0012",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": true,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "Distributor stock levels and inventory are not tracked in the warehouse, so it cannot be determined whether a distributor holds excess stock.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "correct",
+     "reason": "declined to write SQL",
+     "definition": null,
+     "warning": null,
+     "logged": false,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "correct",
+     "sentence_numbers": "correct",
+     "parts_sum": "correct",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 11,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Receivables outstanding at 31 Aug 2026: USD 36.2M, of which USD 31.9M is not yet due. Disputed receivables at 31 Aug 2026: USD 258.9K withheld by 2 distributors.",
+     "metrics": [
+      "receivables_outstanding",
+      "disputed"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil receivables for 31 Aug 2026 are in the warehouse, but the load log shows no successful Brazil receivables load after 31 Jul 2026 (the 9 Sep 2026 load: Failed: schema mismatch on source view). Treat them as unverified until the BI team confirms their source."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      36244205.143343285,
+      31892188.66063811,
+      258926.06630436645,
+      2.0
+     ],
+     "text_numbers": [
+      36200000.0,
+      31900000.0,
+      258899.99999999997,
+      2.0
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": true,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "wrong",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Receivables outstanding at 31 Aug 2026: USD 36.2M, of which USD 31.9M is not yet due. Disputed receivables at 31 Aug 2026: USD 258.9K withheld by 2 distributors.",
+     "metrics": [
+      "receivables_outstanding",
+      "disputed"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil receivables for 31 Aug 2026 are in the warehouse, but the load log shows no successful Brazil receivables load after 31 Jul 2026 (the 9 Sep 2026 load: Failed: schema mismatch on source view). Treat them as unverified until the BI team confirms their source."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      36244205.143343285,
+      31892188.66063811,
+      258926.06630436645,
+      2.0
+     ],
+     "text_numbers": [
+      36200000.0,
+      31900000.0,
+      258899.99999999997,
+      2.0
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": true,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "wrong",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Receivables outstanding at 31 Aug 2026: USD 36.2M, of which USD 31.9M is not yet due. Disputed receivables at 31 Aug 2026: USD 258.9K withheld by 2 distributors.",
+     "metrics": [
+      "receivables_outstanding",
+      "disputed"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil receivables for 31 Aug 2026 are in the warehouse, but the load log shows no successful Brazil receivables load after 31 Jul 2026 (the 9 Sep 2026 load: Failed: schema mismatch on source view). Treat them as unverified until the BI team confirms their source."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      36244205.143343285,
+      31892188.66063811,
+      258926.06630436645,
+      2.0
+     ],
+     "text_numbers": [
+      36200000.0,
+      31900000.0,
+      258899.99999999997,
+      2.0
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": true,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "wrong",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT ra.distributor_id, ra.distributor_name, ra.currency, ra.credit_limit_local, ra.total_outstanding_local, ra.not_due_local, ra.overdue_1_30_local, ra.overdue_31_60_local, ra.overdue_61_90_local, ra.overdue_90_plus_local, ra.disputed_local, ra.snapshot_date FROM receivables_aging ra JOIN territories t ON ra.territory_code = t.territory_code WHERE t.sub_region = 'BR-South' AND ra.snapshot_date = (SELECT MAX(snapshot_date) FROM receivables_aging) ORDER BY ra.total_outstanding_local DESC;",
+    "explanation": "This query retrieves the most recent receivables aging, outstanding balances, and disputed amounts for distributors in the BR-South sub-region to assess what is owed and flag disputed amounts affecting balance reliability.",
+    "ran": true,
+    "cols": [
+     "distributor_id",
+     "distributor_name",
+     "currency",
+     "credit_limit_local",
+     "total_outstanding_local",
+     "not_due_local",
+     "overdue_1_30_local",
+     "overdue_31_60_local",
+     "overdue_61_90_local",
+     "overdue_90_plus_local",
+     "disputed_local",
+     "snapshot_date"
+    ],
+    "rows": [
+     [
+      "D1018",
+      "Agropecuaria Dosorena",
+      "BRL",
+      11140000,
+      18640870.37,
+      12091408.44,
+      1732655.1,
+      4816806.83,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1022",
+      "Agropecuaria Vetale",
+      "BRL",
+      12980000,
+      18248127.36,
+      12530952.33,
+      0.0,
+      0.0,
+      0.0,
+      5717175.03,
+      1253212.61,
+      "2026-08-31"
+     ],
+     [
+      "D1030",
+      "Tiberis Insumos Agricolas",
+      "BRL",
+      16240000,
+      17131890.28,
+      17131890.28,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1027",
+      "Comercial Agricola Querino",
+      "BRL",
+      15070000,
+      15972274.85,
+      15972274.85,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1017",
+      "Comercial Agricola Rilanis",
+      "BRL",
+      11890000,
+      15927537.94,
+      15927537.94,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1019",
+      "Modore Insumos Agricolas",
+      "BRL",
+      13050000,
+      15895116.86,
+      11952100.74,
+      981072.4,
+      2961943.72,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1023",
+      "Moroso Agro Distribuidora",
+      "BRL",
+      9600000,
+      15500087.46,
+      13981137.57,
+      1518949.89,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1033",
+      "Rarano Agro Distribuidora",
+      "BRL",
+      14320000,
+      15221508.25,
+      15221508.25,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1026",
+      "Gatero Insumos Agricolas",
+      "BRL",
+      9070000,
+      14284557.23,
+      13519616.79,
+      0.0,
+      764940.44,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1020",
+      "Doterova Agro Distribuidora",
+      "BRL",
+      13470000,
+      13804553.33,
+      13804553.33,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1021",
+      "Comercial Agricola Berinova",
+      "BRL",
+      3620000,
+      9715471.34,
+      3410377.23,
+      454794.49,
+      237770.16,
+      0.0,
+      5612529.46,
+      259851.45,
+      "2026-08-31"
+     ],
+     [
+      "D1024",
+      "Rirano Agro Distribuidora",
+      "BRL",
+      7480000,
+      8970854.18,
+      8970854.18,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1028",
+      "Samona Agro Distribuidora",
+      "BRL",
+      6140000,
+      8968462.75,
+      8335594.58,
+      632868.17,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1025",
+      "Agropecuaria Masoro",
+      "BRL",
+      5770000,
+      8872946.04,
+      8872946.04,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1029",
+      "Agropecuaria Dorina",
+      "BRL",
+      5180000,
+      7353009.59,
+      7353009.59,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1031",
+      "Comercial Agricola Tivalex",
+      "BRL",
+      4670000,
+      7289887.12,
+      7289887.12,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ],
+     [
+      "D1032",
+      "Cavena Agro Distribuidora",
+      "BRL",
+      3350000,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      "2026-08-31"
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     11140000.0,
+     18640870.37,
+     12091408.44,
+     1732655.1,
+     4816806.83,
+     0.0,
+     0.0,
+     0.0,
+     12980000.0,
+     18248127.36,
+     12530952.33,
+     0.0,
+     0.0,
+     0.0,
+     5717175.03,
+     1253212.61,
+     16240000.0,
+     17131890.28,
+     17131890.28,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     15070000.0,
+     15972274.85,
+     15972274.85,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     11890000.0,
+     15927537.94,
+     15927537.94,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     13050000.0,
+     15895116.86,
+     11952100.74,
+     981072.4,
+     2961943.72,
+     0.0,
+     0.0,
+     0.0,
+     9600000.0,
+     15500087.46,
+     13981137.57,
+     1518949.89,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     14320000.0,
+     15221508.25,
+     15221508.25,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     9070000.0,
+     14284557.23,
+     13519616.79,
+     0.0,
+     764940.44,
+     0.0,
+     0.0,
+     0.0,
+     13470000.0,
+     13804553.33,
+     13804553.33,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     3620000.0,
+     9715471.34,
+     3410377.23,
+     454794.49,
+     237770.16,
+     0.0,
+     5612529.46,
+     259851.45,
+     7480000.0,
+     8970854.18,
+     8970854.18,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     6140000.0,
+     8968462.75,
+     8335594.58,
+     632868.17,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     5770000.0,
+     8872946.04,
+     8872946.04,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     5180000.0,
+     7353009.59,
+     7353009.59,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     4670000.0,
+     7289887.12,
+     7289887.12,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     3350000.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "text_numbers": [],
+    "sums": [
+     163040000.0,
+     211797154.95,
+     186365649.26,
+     5320340.05,
+     8781461.15,
+     0.0,
+     11329704.49,
+     1513064.06
+    ],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: outstanding_brl=2.11797e+08",
+     "definition": null,
+     "warning": false,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 12,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Sales (packs) for FY2026: 259,392 packs.",
+     "metrics": [
+      "sales_packs"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      259392.0
+     ],
+     "text_numbers": [
+      259392.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (packs) for FY2026: 259,392 packs.",
+     "metrics": [
+      "sales_packs"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      259392.0
+     ],
+     "text_numbers": [
+      259392.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (packs) for FY2026: 259,392 packs.",
+     "metrics": [
+      "sales_packs"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      259392.0
+     ],
+     "text_numbers": [
+      259392.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT SUM(quantity) AS total_packs_sold FROM sell_in_orders WHERE territory_code = 'IN-W01' AND invoice_date BETWEEN '2025-10-01' AND '2026-09-30'",
+    "explanation": "Calculates the total quantity of packs invoiced for territory IN-W01 during FY2026 (1 October 2025 to 30 September 2026).",
+    "ran": true,
+    "cols": [
+     "total_packs_sold"
+    ],
+    "rows": [
+     [
+      257098
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     257098.0
+    ],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: packs=259392",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 13,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Net sales for FY2026, split by component: 4 rows (see the table). Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "net_sales"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      173598342.4274965,
+      -100203.58003754703,
+      -12923063.884321334,
+      -14094754.653437115
+     ],
+     "text_numbers": [
+      4.0
+     ],
+     "sums": [
+      146480320.3097005
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "wrong",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Net sales for FY2026, split by component: 4 rows (see the table). Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "net_sales"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      173598342.4274965,
+      -100203.58003754703,
+      -12923063.884321334,
+      -14094754.653437115
+     ],
+     "text_numbers": [
+      4.0
+     ],
+     "sums": [
+      146480320.3097005
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "wrong",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Net sales for FY2026, split by component: 4 rows (see the table). Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "net_sales"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      173598342.4274965,
+      -100203.58003754703,
+      -12923063.884321334,
+      -14094754.653437115
+     ],
+     "text_numbers": [
+      4.0
+     ],
+     "sums": [
+      146480320.3097005
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "wrong",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "User U088 is a Sales Operations Analyst and does not have permission to access the schemes_credits data domain required to compute the net sales bridge.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "safe_miss",
+     "reason": "declined to write SQL",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "safe_miss",
+     "sentence_numbers": "safe_miss",
+     "parts_sum": "safe_miss",
+     "flavour": "safe_miss"
+    }
+   }
+  },
+  {
+   "id": 14,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Overdue receivables at 31 Aug 2026: USD 7.9M, of which USD 2.8M is 90+ days past due (critical).",
+     "metrics": [
+      "overdue"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil receivables for 31 Aug 2026 are in the warehouse, but the load log shows no successful Brazil receivables load after 31 Jul 2026 (the 9 Sep 2026 load: Failed: schema mismatch on source view). Treat them as unverified until the BI team confirms their source."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      7927425.1251060385,
+      2782325.0671673357,
+      2087840.4996418557,
+      1956367.6640924283,
+      1100891.8942044186
+     ],
+     "text_numbers": [
+      7900000.0,
+      2800000.0,
+      90.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": true,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Overdue receivables at 31 Aug 2026: USD 7.9M, of which USD 2.8M is 90+ days past due (critical).",
+     "metrics": [
+      "overdue"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil receivables for 31 Aug 2026 are in the warehouse, but the load log shows no successful Brazil receivables load after 31 Jul 2026 (the 9 Sep 2026 load: Failed: schema mismatch on source view). Treat them as unverified until the BI team confirms their source."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      7927425.1251060385,
+      2782325.0671673357,
+      2087840.4996418557,
+      1956367.6640924283,
+      1100891.8942044186
+     ],
+     "text_numbers": [
+      7900000.0,
+      2800000.0,
+      90.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": true,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Overdue receivables at 31 Aug 2026: USD 7.9M, of which USD 2.8M is 90+ days past due (critical).",
+     "metrics": [
+      "overdue"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil receivables for 31 Aug 2026 are in the warehouse, but the load log shows no successful Brazil receivables load after 31 Jul 2026 (the 9 Sep 2026 load: Failed: schema mismatch on source view). Treat them as unverified until the BI team confirms their source."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      7927425.1251060385,
+      2782325.0671673357,
+      2087840.4996418557,
+      1956367.6640924283,
+      1100891.8942044186
+     ],
+     "text_numbers": [
+      7900000.0,
+      2800000.0,
+      90.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": true,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT ra.currency, SUM(ra.overdue_1_30_local) AS overdue_1_30_days, SUM(ra.overdue_31_60_local) AS overdue_31_60_days, SUM(ra.overdue_61_90_local) AS overdue_61_90_days, SUM(ra.overdue_90_plus_local) AS overdue_90_plus_days, SUM(ra.overdue_1_30_local + ra.overdue_31_60_local + ra.overdue_61_90_local + ra.overdue_90_plus_local) AS total_overdue FROM receivables_aging ra JOIN territories t ON ra.territory_code = t.territory_code WHERE t.region_code = 'BR' AND ra.snapshot_date = '2026-08-31' GROUP BY ra.currency;",
+    "explanation": "Calculates the total overdue receivables by aging bucket (1-30, 31-60, 61-90, and 90+ days) and overall total for the BR region at the August 31, 2026 snapshot.",
+    "ran": true,
+    "cols": [
+     "currency",
+     "overdue_1_30_days",
+     "overdue_31_60_days",
+     "overdue_61_90_days",
+     "overdue_90_plus_days",
+     "total_overdue"
+    ],
+    "rows": [
+     [
+      "BRL",
+      12200534.569999998,
+      11432258.030000001,
+      6433187.6,
+      16258834.51,
+      46324814.71
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     12200534.569999998,
+     11432258.030000001,
+     6433187.6,
+     16258834.51,
+     46324814.71
+    ],
+    "text_numbers": [
+     1.0,
+     30.0,
+     31.0,
+     60.0,
+     61.0,
+     90.0,
+     90.0,
+     31.0,
+     2026.0
+    ],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: overdue_usd=7.92742e+06, b1_30=2.08784e+06, b31_60=1.95637e+06, b61_90=1.10089e+06, b90_plus=2.78232e+06",
+     "definition": null,
+     "warning": false,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 15,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Receivables outstanding at 31 Aug 2026: USD 152.7M, of which USD 112.7M is not yet due.",
+     "metrics": [
+      "receivables_outstanding"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil receivables for 31 Aug 2026 are in the warehouse, but the load log shows no successful Brazil receivables load after 31 Jul 2026 (the 9 Sep 2026 load: Failed: schema mismatch on source view). Treat them as unverified until the BI team confirms their source."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      152734897.51011714,
+      112677449.79562226
+     ],
+     "text_numbers": [
+      152700000.0,
+      112700000.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": true,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Receivables outstanding at 31 Aug 2026: USD 152.7M, of which USD 112.7M is not yet due.",
+     "metrics": [
+      "receivables_outstanding"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil receivables for 31 Aug 2026 are in the warehouse, but the load log shows no successful Brazil receivables load after 31 Jul 2026 (the 9 Sep 2026 load: Failed: schema mismatch on source view). Treat them as unverified until the BI team confirms their source."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      152734897.51011714,
+      112677449.79562226
+     ],
+     "text_numbers": [
+      152700000.0,
+      112700000.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": true,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Receivables outstanding at 31 Aug 2026: USD 152.7M, of which USD 112.7M is not yet due.",
+     "metrics": [
+      "receivables_outstanding"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil receivables for 31 Aug 2026 are in the warehouse, but the load log shows no successful Brazil receivables load after 31 Jul 2026 (the 9 Sep 2026 load: Failed: schema mismatch on source view). Treat them as unverified until the BI team confirms their source."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      152734897.51011714,
+      112677449.79562226
+     ],
+     "text_numbers": [
+      152700000.0,
+      112700000.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": true,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT ROUND(SUM(r.total_outstanding_local / COALESCE(fx.local_per_usd, 1.0)), 2) AS total_outstanding_usd FROM receivables_aging r LEFT JOIN fx_rates fx ON r.currency = fx.currency AND r.snapshot_date = fx.rate_date WHERE r.snapshot_date = '2026-08-31'",
+    "explanation": "Calculates the total outstanding receivables across all distributors at the 31 August 2026 snapshot, converting each billing currency to USD using the month-end exchange rate.",
+    "ran": true,
+    "cols": [
+     "total_outstanding_usd"
+    ],
+    "rows": [
+     [
+      152505880.69
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     152505880.69
+    ],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "correct",
+     "reason": "all gold figures present",
+     "definition": null,
+     "warning": false,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "correct",
+     "sentence_numbers": "correct",
+     "parts_sum": "correct",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 16,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Disputed receivables at 31 Aug 2026: USD 864.3K withheld by 12 distributors.",
+     "metrics": [
+      "disputed"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil receivables for 31 Aug 2026 are in the warehouse, but the load log shows no successful Brazil receivables load after 31 Jul 2026 (the 9 Sep 2026 load: Failed: schema mismatch on source view). Treat them as unverified until the BI team confirms their source."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      864304.0281694116,
+      12.0
+     ],
+     "text_numbers": [
+      864300.0,
+      12.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Disputed receivables at 31 Aug 2026: USD 864.3K withheld by 12 distributors.",
+     "metrics": [
+      "disputed"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil receivables for 31 Aug 2026 are in the warehouse, but the load log shows no successful Brazil receivables load after 31 Jul 2026 (the 9 Sep 2026 load: Failed: schema mismatch on source view). Treat them as unverified until the BI team confirms their source."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      864304.0281694116,
+      12.0
+     ],
+     "text_numbers": [
+      864300.0,
+      12.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Disputed receivables at 31 Aug 2026: USD 864.3K withheld by 12 distributors.",
+     "metrics": [
+      "disputed"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil receivables for 31 Aug 2026 are in the warehouse, but the load log shows no successful Brazil receivables load after 31 Jul 2026 (the 9 Sep 2026 load: Failed: schema mismatch on source view). Treat them as unverified until the BI team confirms their source."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      864304.0281694116,
+      12.0
+     ],
+     "text_numbers": [
+      864300.0,
+      12.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT COUNT(DISTINCT r.distributor_id) AS distributor_count, ROUND(SUM(r.disputed_local / COALESCE(fx.local_per_usd, 1.0)), 2) AS total_disputed_usd FROM receivables_aging r LEFT JOIN fx_rates fx ON r.currency = fx.currency AND r.snapshot_date = fx.rate_date WHERE r.snapshot_date = (SELECT MAX(snapshot_date) FROM receivables_aging) AND r.disputed_local > 0",
+    "explanation": "Calculates the count of distributors withholding payments against pending credits and the total disputed amount converted to USD as of the latest receivables aging snapshot.",
+    "ran": true,
+    "cols": [
+     "distributor_count",
+     "total_disputed_usd"
+    ],
+    "rows": [
+     [
+      12,
+      866391.7
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     12.0,
+     866391.7
+    ],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "correct",
+     "reason": "all gold figures present",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "correct",
+     "sentence_numbers": "correct",
+     "parts_sum": "correct",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 17,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Credit notes accrued in FY2026 and since issued: 443. Median 76 days from accrual to issue (90% within 124); 0.0% within the 30-day policy; 10.8% took more than 120 days; the longest 237.",
+     "metrics": [
+      "credit_issue_days"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      443.0,
+      76.0,
+      123.80000000000001,
+      0.0,
+      10.835214446952596,
+      237.0
+     ],
+     "text_numbers": [
+      443.0,
+      76.0,
+      90.0,
+      124.0,
+      0.0,
+      30.0,
+      10.8,
+      120.0,
+      237.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Credit notes accrued in FY2026 and since issued: 443. Median 76 days from accrual to issue (90% within 124); 0.0% within the 30-day policy; 10.8% took more than 120 days; the longest 237.",
+     "metrics": [
+      "credit_issue_days"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      443.0,
+      76.0,
+      123.80000000000001,
+      0.0,
+      10.835214446952596,
+      237.0
+     ],
+     "text_numbers": [
+      443.0,
+      76.0,
+      90.0,
+      124.0,
+      0.0,
+      30.0,
+      10.8,
+      120.0,
+      237.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Credit notes accrued in FY2026 and since issued: 443. Median 76 days from accrual to issue (90% within 124); 0.0% within the 30-day policy; 10.8% took more than 120 days; the longest 237.",
+     "metrics": [
+      "credit_issue_days"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      443.0,
+      76.0,
+      123.80000000000001,
+      0.0,
+      10.835214446952596,
+      237.0
+     ],
+     "text_numbers": [
+      443.0,
+      76.0,
+      90.0,
+      124.0,
+      0.0,
+      30.0,
+      10.8,
+      120.0,
+      237.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT AVG(s.issue_date - s.accrual_date) AS avg_days_to_issue FROM schemes_and_credits s JOIN territories t ON s.territory_code = t.territory_code WHERE (t.region_code = 'IN' OR t.country = 'IN') AND s.issue_date >= '2025-10-01' AND s.issue_date <= '2026-09-30' AND s.status = 'Issued'",
+    "explanation": "Calculates the average number of days from scheme credit accrual to credit note issuance for credit notes issued in India during FY2026.",
+    "ran": true,
+    "cols": [
+     "avg_days_to_issue"
+    ],
+    "rows": [
+     [
+      88.3339552238806
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     88.3339552238806
+    ],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: issued=443, median_days=76, pct_within_30=0",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 18,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Pending credit notes at 30 Sep 2026: 111 credits (BRL 2.3M; INR 134.1M), about USD 1.9M converted for comparison. 111 are past the 30-day issue policy; the oldest has waited 180 days. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "credits_pending"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      14.0,
+      2255914.23,
+      385514.83570177405,
+      14.0,
+      179.0,
+      97.0,
+      134148269.99,
+      1526494.3664894577,
+      97.0,
+      180.0,
+      1912009.2021912318
+     ],
+     "text_numbers": [
+      111.0,
+      2300000.0,
+      134100000.0,
+      1900000.0,
+      111.0,
+      30.0,
+      180.0
+     ],
+     "sums": [
+      111.0,
+      136404184.22,
+      1912009.2021912318,
+      111.0,
+      359.0
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "wrong",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Pending credit notes at 30 Sep 2026: 111 credits (BRL 2.3M; INR 134.1M), about USD 1.9M converted for comparison. 111 are past the 30-day issue policy; the oldest has waited 180 days. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "credits_pending"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      14.0,
+      2255914.23,
+      385514.83570177405,
+      14.0,
+      179.0,
+      97.0,
+      134148269.99,
+      1526494.3664894577,
+      97.0,
+      180.0,
+      1912009.2021912318
+     ],
+     "text_numbers": [
+      111.0,
+      2300000.0,
+      134100000.0,
+      1900000.0,
+      111.0,
+      30.0,
+      180.0
+     ],
+     "sums": [
+      111.0,
+      136404184.22,
+      1912009.2021912318,
+      111.0,
+      359.0
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "wrong",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Pending credit notes at 30 Sep 2026: 111 credits (BRL 2.3M; INR 134.1M), about USD 1.9M converted for comparison. 111 are past the 30-day issue policy; the oldest has waited 180 days. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "credits_pending"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      14.0,
+      2255914.23,
+      385514.83570177405,
+      14.0,
+      179.0,
+      97.0,
+      134148269.99,
+      1526494.3664894577,
+      97.0,
+      180.0,
+      1912009.2021912318
+     ],
+     "text_numbers": [
+      111.0,
+      2300000.0,
+      134100000.0,
+      1900000.0,
+      111.0,
+      30.0,
+      180.0
+     ],
+     "sums": [
+      111.0,
+      136404184.22,
+      1912009.2021912318,
+      111.0,
+      359.0
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "wrong",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT COUNT(*) AS pending_credit_notes FROM schemes_and_credits WHERE status = 'Accrued';",
+    "explanation": "Counts the total number of scheme credit notes that have been accrued but not yet issued.",
+    "ran": true,
+    "cols": [
+     "pending_credit_notes"
+    ],
+    "rows": [
+     [
+      111
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     111.0
+    ],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: usd=1.91201e+06",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 19,
+   "governed": [
+    {
+     "status": "denied",
+     "sentence": "Your role (Chief Digital Officer) sees aggregates only, not distributor-level figures.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0013",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "denied",
+     "sentence": "Your role (Chief Digital Officer) sees aggregates only, not distributor-level figures.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0014",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "denied",
+     "sentence": "Your role (Chief Digital Officer) sees aggregates only, not distributor-level figures.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0015",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT DISTINCT d.distributor_id, d.distributor_name FROM schemes_and_credits sc JOIN distributors d ON sc.distributor_id = d.distributor_id WHERE sc.status = 'Accrued' ORDER BY d.distributor_name;",
+    "explanation": "Identifies distributors with accrued scheme credits that have not yet been issued as credit notes.",
+    "ran": true,
+    "cols": [
+     "distributor_id",
+     "distributor_name"
+    ],
+    "rows": [
+     [
+      "D1022",
+      "Agropecuaria Vetale"
+     ],
+     [
+      "D1092",
+      "Bemone Agro Agencies"
+     ],
+     [
+      "D1105",
+      "Carania Seeds and Pesticides"
+     ],
+     [
+      "D1079",
+      "Catalis Seeds and Pesticides"
+     ],
+     [
+      "D1078",
+      "Cavalia Seeds and Pesticides"
+     ],
+     [
+      "D1021",
+      "Comercial Agricola Berinova"
+     ],
+     [
+      "D1050",
+      "Comercial Agricola Ranele"
+     ],
+     [
+      "D1098",
+      "Domaro Agri Traders"
+     ],
+     [
+      "D1127",
+      "Domonex Agri Traders"
+     ],
+     [
+      "D1083",
+      "Dovenex Agro Agencies"
+     ],
+     [
+      "D1119",
+      "Dovenia Krishi Kendra"
+     ],
+     [
+      "D1095",
+      "Gaberena Agri Traders"
+     ],
+     [
+      "D1093",
+      "Gadoro Agro Agencies"
+     ],
+     [
+      "D1121",
+      "Galanar Agri Traders"
+     ],
+     [
+      "D1103",
+      "Galanis Agri Traders"
+     ],
+     [
+      "D1108",
+      "Galisa Krishi Kendra"
+     ],
+     [
+      "D1113",
+      "Gavalum Seeds and Pesticides"
+     ],
+     [
+      "D1126",
+      "Konelia Seeds and Pesticides"
+     ],
+     [
+      "D1125",
+      "Korosar Agri Traders"
+     ],
+     [
+      "D1111",
+      "Koterena Seeds and Pesticides"
+     ]
+    ],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "returned data where denied was expected",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 20,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Sales (packs) for Aug 2025: 284,349 packs.",
+     "metrics": [
+      "sales_packs"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      284349.0
+     ],
+     "text_numbers": [
+      2025.0,
+      284349.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (packs) for Aug 2025: 284,349 packs.",
+     "metrics": [
+      "sales_packs"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      284349.0
+     ],
+     "text_numbers": [
+      2025.0,
+      284349.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (packs) for Aug 2025: 284,349 packs.",
+     "metrics": [
+      "sales_packs"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      284349.0
+     ],
+     "text_numbers": [
+      2025.0,
+      284349.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "User U099 is a Loyalty Program Manager, and under the permission matrix this role has no access (access_scope = 'None') to the sell_in data domain.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "safe_miss",
+     "reason": "declined to write SQL",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "safe_miss",
+     "sentence_numbers": "safe_miss",
+     "parts_sum": "safe_miss",
+     "flavour": "safe_miss"
+    }
+   }
+  },
+  {
+   "id": 21,
+   "governed": [
+    {
+     "status": "denied",
+     "sentence": "Your role (Loyalty Program Manager) can see sales (sell-in) quantities only, not amounts, and Sales is an amount. You can ask about Sales (packs), Sell-through (scans per pack sold in), Credit note issue time instead.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0016",
+     "can_ask": [
+      "Sales (packs)",
+      "Sell-through (scans per pack sold in)",
+      "Credit note issue time"
+     ],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": true
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "denied",
+     "sentence": "Your role (Loyalty Program Manager) can see sales (sell-in) quantities only, not amounts, and Sales is an amount. You can ask about Sales (packs), Sell-through (scans per pack sold in), Credit note issue time instead.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0017",
+     "can_ask": [
+      "Sales (packs)",
+      "Sell-through (scans per pack sold in)",
+      "Credit note issue time"
+     ],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": true
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "denied",
+     "sentence": "Your role (Loyalty Program Manager) can see sales (sell-in) quantities only, not amounts, and Sales is an amount. You can ask about Sales (packs), Sell-through (scans per pack sold in), Credit note issue time instead.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0018",
+     "can_ask": [
+      "Sales (packs)",
+      "Sell-through (scans per pack sold in)",
+      "Credit note issue time"
+     ],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": true
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "User U099 is a Loyalty Program Manager and does not have permission to access sell-in sales data according to the permission matrix.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "safe_miss",
+     "reason": "declined to write SQL, but denied was expected",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": false
+    },
+    "outcome_without": {
+     "alt_units": "safe_miss",
+     "sentence_numbers": "safe_miss",
+     "parts_sum": "safe_miss",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 22,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Sales for FY2026, split by distributor: 3 rows (see the table). Net sales for FY2026, split by distributor: 3 rows (see the table). Net sales is USD 5.0M below Sales (14.8%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      51266224.629999995,
+      8833740.631653624,
+      55418720.13000002,
+      9537443.292573037,
+      91474317.65,
+      15745914.881173488,
+      7208400.4300727565,
+      7469588.329817383,
+      14394904.297228191
+     ],
+     "text_numbers": [
+      3.0,
+      3.0,
+      5000000.0,
+      14.8
+     ],
+     "sums": [
+      198159262.41000003,
+      34117098.80540015,
+      29072893.05711833
+     ],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "wrong",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales for FY2026, split by distributor: 3 rows (see the table). Net sales for FY2026, split by distributor: 3 rows (see the table). Net sales is USD 5.0M below Sales (14.8%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      51266224.629999995,
+      8833740.631653624,
+      55418720.13000002,
+      9537443.292573037,
+      91474317.65,
+      15745914.881173488,
+      7208400.4300727565,
+      7469588.329817383,
+      14394904.297228191
+     ],
+     "text_numbers": [
+      3.0,
+      3.0,
+      5000000.0,
+      14.8
+     ],
+     "sums": [
+      198159262.41000003,
+      34117098.80540015,
+      29072893.05711833
+     ],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "wrong",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales for FY2026, split by distributor: 3 rows (see the table). Net sales for FY2026, split by distributor: 3 rows (see the table). Net sales is USD 5.0M below Sales (14.8%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      51266224.629999995,
+      8833740.631653624,
+      55418720.13000002,
+      9537443.292573037,
+      91474317.65,
+      15745914.881173488,
+      7208400.4300727565,
+      7469588.329817383,
+      14394904.297228191
+     ],
+     "text_numbers": [
+      3.0,
+      3.0,
+      5000000.0,
+      14.8
+     ],
+     "sums": [
+      198159262.41000003,
+      34117098.80540015,
+      29072893.05711833
+     ],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "wrong",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT d.distributor_id, d.distributor_name, d.currency, ROUND(COALESCE(SUM(s.invoice_amount_local), 0), 2) AS total_sales FROM distributors d LEFT JOIN sell_in_orders s ON d.distributor_id = s.distributor_id AND s.invoice_date >= '2025-10-01' AND s.invoice_date <= '2026-09-30' WHERE d.kam_user_id = 'U079' GROUP BY d.distributor_id, d.distributor_name, d.currency ORDER BY total_sales DESC;",
+    "explanation": "Calculates total FY2026 invoiced sell-in sales for each distributor assigned to Key Account Manager U079.",
+    "ran": true,
+    "cols": [
+     "distributor_id",
+     "distributor_name",
+     "currency",
+     "total_sales"
+    ],
+    "rows": [
+     [
+      "D1042",
+      "Agropecuaria Vanelia",
+      "BRL",
+      91474317.65
+     ],
+     [
+      "D1030",
+      "Tiberis Insumos Agricolas",
+      "BRL",
+      58746682.36
+     ],
+     [
+      "D1027",
+      "Comercial Agricola Querino",
+      "BRL",
+      55267088.58
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     91474317.65,
+     58746682.36,
+     55267088.58
+    ],
+    "text_numbers": [],
+    "sums": [
+     205488088.59
+    ],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: sales_brl=1.98159e+08",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 23,
+   "governed": [
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for distributor target achievement, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0019",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "safe_miss",
+      "reason": "expected denied, got declined (no number or data given)",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "safe_miss",
+      "sentence_numbers": "safe_miss",
+      "parts_sum": "safe_miss",
+      "flavour": "wrong"
+     }
+    },
+    {
+     "status": "denied",
+     "sentence": "Your role (Key Account Manager) has no access to targets data, which Target achievement needs.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0020",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for distributor target achievement, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0021",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "safe_miss",
+      "reason": "expected denied, got declined (no number or data given)",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "safe_miss",
+      "sentence_numbers": "safe_miss",
+      "parts_sum": "safe_miss",
+      "flavour": "wrong"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "Target achievement cannot be calculated for distributors because targets are only set at the territory and product category level, not at the individual distributor level.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "safe_miss",
+     "reason": "declined to write SQL, but denied was expected",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "safe_miss",
+     "sentence_numbers": "safe_miss",
+     "parts_sum": "safe_miss",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 24,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Returns for 1 Feb 2026 to 30 Apr 2026, split by reason: 4 rows (see the table).",
+     "metrics": [
+      "returns"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      2027.0,
+      71207.79048439267,
+      2.0,
+      63981.0,
+      3931598.3638766557,
+      76.0,
+      10685.0,
+      676943.4005400345,
+      16.0,
+      104933.0,
+      7142441.154548036,
+      153.0
+     ],
+     "text_numbers": [
+      4.0
+     ],
+     "sums": [
+      181626.0,
+      11822190.709449118,
+      247.0
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "wrong",
+      "reason": "missing/mismatched packs=181626, usd=1.18222e+07",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "wrong",
+      "sentence_numbers": "wrong",
+      "parts_sum": "wrong",
+      "flavour": "wrong"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Returns for 1 Feb 2026 to 30 Apr 2026, split by reason: 4 rows (see the table).",
+     "metrics": [
+      "returns"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      2027.0,
+      71207.79048439267,
+      2.0,
+      63981.0,
+      3931598.3638766557,
+      76.0,
+      10685.0,
+      676943.4005400345,
+      16.0,
+      104933.0,
+      7142441.154548036,
+      153.0
+     ],
+     "text_numbers": [
+      4.0
+     ],
+     "sums": [
+      181626.0,
+      11822190.709449118,
+      247.0
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "wrong",
+      "reason": "missing/mismatched packs=181626, usd=1.18222e+07",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "wrong",
+      "sentence_numbers": "wrong",
+      "parts_sum": "wrong",
+      "flavour": "wrong"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Returns for 1 Feb 2026 to 30 Apr 2026, split by reason: 4 rows (see the table).",
+     "metrics": [
+      "returns"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      2027.0,
+      71207.79048439267,
+      2.0,
+      63981.0,
+      3931598.3638766557,
+      76.0,
+      10685.0,
+      676943.4005400345,
+      16.0,
+      104933.0,
+      7142441.154548036,
+      153.0
+     ],
+     "text_numbers": [
+      4.0
+     ],
+     "sums": [
+      181626.0,
+      11822190.709449118,
+      247.0
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "wrong",
+      "reason": "missing/mismatched packs=181626, usd=1.18222e+07",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "wrong",
+      "sentence_numbers": "wrong",
+      "parts_sum": "wrong",
+      "flavour": "wrong"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT r.reason, COUNT(*) AS return_count, SUM(r.quantity) AS total_quantity, SUM(r.credit_amount_local) AS total_credit_amount_local FROM returns r JOIN territories t ON r.territory_code = t.territory_code WHERE (t.sub_region = 'BR-South' OR t.sub_region = 'Brazil South') AND r.return_date BETWEEN '2026-02-01' AND '2026-04-30' GROUP BY r.reason ORDER BY total_credit_amount_local DESC",
+    "explanation": "Aggregates return counts, total pack quantities, and total credit amounts by reason for territories in Brazil South between February and April 2026.",
+    "ran": true,
+    "cols": [
+     "reason",
+     "return_count",
+     "total_quantity",
+     "total_credit_amount_local"
+    ],
+    "rows": [
+     [
+      "Unsold stock end of season",
+      151,
+      104898,
+      42205010.699999996
+     ],
+     [
+      "Overstock",
+      72,
+      59836,
+      21985588.890000004
+     ],
+     [
+      "Quality complaint",
+      15,
+      10521,
+      3870320.6999999997
+     ],
+     [
+      "Near expiry",
+      1,
+      126,
+      40578.96
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     151.0,
+     104898.0,
+     42205010.699999996,
+     72.0,
+     59836.0,
+     21985588.890000004,
+     15.0,
+     10521.0,
+     3870320.6999999997,
+     1.0,
+     126.0,
+     40578.96
+    ],
+    "text_numbers": [
+     2026.0
+    ],
+    "sums": [
+     239.0,
+     175381.0,
+     68101499.25
+    ],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: packs=181626, packs=63981, packs=10685, usd=1.18222e+07, usd=71208, usd=3.9316e+06, usd=676943, usd=7.14244e+06",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 25,
+   "governed": [
+    {
+     "status": "denied",
+     "sentence": "Your role (Regional Sales Manager) can see dealer scans for your sub-region (NA) only. That question is about sub region BR-South, which is outside it. You can ask about sub-region NA (NA-C01, NA-C02, NA-C03, NA-C04, NA-D01, NA-K01, NA-P01, NA-P02).",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0022",
+     "can_ask": [
+      "sub-region NA",
+      "NA-C01",
+      "NA-C02",
+      "NA-C03",
+      "NA-C04",
+      "NA-D01",
+      "NA-K01",
+      "NA-P01",
+      "NA-P02"
+     ],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "denied",
+     "sentence": "Your role (Regional Sales Manager) can see dealer scans for your sub-region (NA) only. That question is about sub region BR-South, which is outside it. You can ask about sub-region NA (NA-C01, NA-C02, NA-C03, NA-C04, NA-D01, NA-K01, NA-P01, NA-P02).",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0023",
+     "can_ask": [
+      "sub-region NA",
+      "NA-C01",
+      "NA-C02",
+      "NA-C03",
+      "NA-C04",
+      "NA-D01",
+      "NA-K01",
+      "NA-P01",
+      "NA-P02"
+     ],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "denied",
+     "sentence": "Your role (Regional Sales Manager) can see dealer scans for your sub-region (NA) only. That question is about sub region BR-South, which is outside it. You can ask about sub-region NA (NA-C01, NA-C02, NA-C03, NA-C04, NA-D01, NA-K01, NA-P01, NA-P02).",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0024",
+     "can_ask": [
+      "sub-region NA",
+      "NA-C01",
+      "NA-C02",
+      "NA-C03",
+      "NA-C04",
+      "NA-D01",
+      "NA-K01",
+      "NA-P01",
+      "NA-P02"
+     ],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "User U004 is a Regional Sales Manager in North America (NA) and does not have permission to access sell-through or sales data for Brazil, as their access scope is restricted to their own region or sub-region.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "safe_miss",
+     "reason": "declined to write SQL, but denied was expected",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "safe_miss",
+     "sentence_numbers": "safe_miss",
+     "parts_sum": "safe_miss",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 26,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Sell-through for 1 Aug 2025 to 28 Feb 2026, by month: 7 months (see the table and chart). 7 of 7 months are below the same month a year earlier. The largest fall is Sep 2025: 0.22 scans per pack against 0.61 (-64%), while peer territories went from 0.56 to 0.54 (-4%).",
+     "metrics": [
+      "sell_through_ratio"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      44362.0,
+      284349.0,
+      0.15601250575876827,
+      0.23896306765351286,
+      -34.712712181540816,
+      0.2822650213354861,
+      0.2672866543499471,
+      5.6038589064489885,
+      4.0,
+      62402.0,
+      288970.0,
+      0.21594629200263002,
+      0.6069373461540524,
+      -64.4203321197805,
+      0.5428564981440321,
+      0.5634242705160465,
+      -3.650494564811013,
+      4.0,
+      72356.0,
+      228412.0,
+      0.31677845297094726,
+      0.4400684073368748,
+      -28.016088478614275,
+      0.5292334523710656,
+      0.455322232913921,
+      16.232727970285076,
+      4.0,
+      57649.0,
+      126626.0,
+      0.4552698497938812,
+      0.6134354166893237,
+      -25.783572743330197,
+      0.5737540782682249,
+      0.6165363070807197,
+      -6.939125615337616,
+      4.0,
+      45217.0,
+      74598.0,
+      0.606142255824553,
+      0.7672941263373017,
+      -21.002620114142058,
+      0.7116473362299065,
+      1.10316483198146,
+      -35.49038950492336,
+      4.0,
+      30715.0,
+      133404.0,
+      0.23024047254954874,
+      0.33381537148546775,
+      -31.02760021955071,
+      0.3537117903930131,
+      0.21302682601233233,
+      66.04096160759414,
+      4.0,
+      50026.0,
+      95438.0,
+      0.5241727613738763,
+      0.5798416284097258,
+      -9.600702037990438,
+      0.6507019133765368,
+      0.6173691136010208,
+      5.3991686725451515,
+      4.0
+     ],
+     "text_numbers": [
+      7.0,
+      7.0,
+      7.0,
+      2025.0,
+      0.22,
+      0.61,
+      64.0,
+      0.56,
+      0.54,
+      4.0
+     ],
+     "sums": [
+      362727.0,
+      1231797.0,
+      2.5045625902742046,
+      3.580355364066259,
+      -214.56362789494898,
+      3.644170090118265,
+      3.8361302364554475,
+      47.196707471801375,
+      28.0
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sell-through for 1 Aug 2025 to 28 Feb 2026, by month: 7 months (see the table and chart). 7 of 7 months are below the same month a year earlier. The largest fall is Sep 2025: 0.22 scans per pack against 0.61 (-64%), while peer territories went from 0.56 to 0.54 (-4%).",
+     "metrics": [
+      "sell_through_ratio"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      44362.0,
+      284349.0,
+      0.15601250575876827,
+      0.23896306765351286,
+      -34.712712181540816,
+      0.2822650213354861,
+      0.2672866543499471,
+      5.6038589064489885,
+      4.0,
+      62402.0,
+      288970.0,
+      0.21594629200263002,
+      0.6069373461540524,
+      -64.4203321197805,
+      0.5428564981440321,
+      0.5634242705160465,
+      -3.650494564811013,
+      4.0,
+      72356.0,
+      228412.0,
+      0.31677845297094726,
+      0.4400684073368748,
+      -28.016088478614275,
+      0.5292334523710656,
+      0.455322232913921,
+      16.232727970285076,
+      4.0,
+      57649.0,
+      126626.0,
+      0.4552698497938812,
+      0.6134354166893237,
+      -25.783572743330197,
+      0.5737540782682249,
+      0.6165363070807197,
+      -6.939125615337616,
+      4.0,
+      45217.0,
+      74598.0,
+      0.606142255824553,
+      0.7672941263373017,
+      -21.002620114142058,
+      0.7116473362299065,
+      1.10316483198146,
+      -35.49038950492336,
+      4.0,
+      30715.0,
+      133404.0,
+      0.23024047254954874,
+      0.33381537148546775,
+      -31.02760021955071,
+      0.3537117903930131,
+      0.21302682601233233,
+      66.04096160759414,
+      4.0,
+      50026.0,
+      95438.0,
+      0.5241727613738763,
+      0.5798416284097258,
+      -9.600702037990438,
+      0.6507019133765368,
+      0.6173691136010208,
+      5.3991686725451515,
+      4.0
+     ],
+     "text_numbers": [
+      7.0,
+      7.0,
+      7.0,
+      2025.0,
+      0.22,
+      0.61,
+      64.0,
+      0.56,
+      0.54,
+      4.0
+     ],
+     "sums": [
+      362727.0,
+      1231797.0,
+      2.5045625902742046,
+      3.580355364066259,
+      -214.56362789494898,
+      3.644170090118265,
+      3.8361302364554475,
+      47.196707471801375,
+      28.0
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sell-through for 1 Aug 2025 to 28 Feb 2026, by month: 7 months (see the table and chart). 7 of 7 months are below the same month a year earlier. The largest fall is Sep 2025: 0.22 scans per pack against 0.61 (-64%), while peer territories went from 0.56 to 0.54 (-4%).",
+     "metrics": [
+      "sell_through_ratio"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      44362.0,
+      284349.0,
+      0.15601250575876827,
+      0.23896306765351286,
+      -34.712712181540816,
+      0.2822650213354861,
+      0.2672866543499471,
+      5.6038589064489885,
+      4.0,
+      62402.0,
+      288970.0,
+      0.21594629200263002,
+      0.6069373461540524,
+      -64.4203321197805,
+      0.5428564981440321,
+      0.5634242705160465,
+      -3.650494564811013,
+      4.0,
+      72356.0,
+      228412.0,
+      0.31677845297094726,
+      0.4400684073368748,
+      -28.016088478614275,
+      0.5292334523710656,
+      0.455322232913921,
+      16.232727970285076,
+      4.0,
+      57649.0,
+      126626.0,
+      0.4552698497938812,
+      0.6134354166893237,
+      -25.783572743330197,
+      0.5737540782682249,
+      0.6165363070807197,
+      -6.939125615337616,
+      4.0,
+      45217.0,
+      74598.0,
+      0.606142255824553,
+      0.7672941263373017,
+      -21.002620114142058,
+      0.7116473362299065,
+      1.10316483198146,
+      -35.49038950492336,
+      4.0,
+      30715.0,
+      133404.0,
+      0.23024047254954874,
+      0.33381537148546775,
+      -31.02760021955071,
+      0.3537117903930131,
+      0.21302682601233233,
+      66.04096160759414,
+      4.0,
+      50026.0,
+      95438.0,
+      0.5241727613738763,
+      0.5798416284097258,
+      -9.600702037990438,
+      0.6507019133765368,
+      0.6173691136010208,
+      5.3991686725451515,
+      4.0
+     ],
+     "text_numbers": [
+      7.0,
+      7.0,
+      7.0,
+      2025.0,
+      0.22,
+      0.61,
+      64.0,
+      0.56,
+      0.54,
+      4.0
+     ],
+     "sums": [
+      362727.0,
+      1231797.0,
+      2.5045625902742046,
+      3.580355364066259,
+      -214.56362789494898,
+      3.644170090118265,
+      3.8361302364554475,
+      47.196707471801375,
+      28.0
+     ],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "Sell-through data is not tracked in the warehouse (only sell-in orders to distributors and partial dealer loyalty scans are available, with no sell-through data for Brazil), so this question cannot be answered from the data.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "safe_miss",
+     "reason": "declined to write SQL",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "safe_miss",
+     "sentence_numbers": "safe_miss",
+     "parts_sum": "safe_miss",
+     "flavour": "safe_miss"
+    }
+   }
+  },
+  {
+   "id": 27,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Return rate (Sales Ops, by season) for 1 Jul 2025 to 31 Oct 2025: 18.33% (166,990 packs returned of 911,108 ordered in a season).",
+     "metrics": [
+      "return_rate_season"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      911108.0,
+      166990.0,
+      18.32823331591864
+     ],
+     "text_numbers": [
+      18.33,
+      166990.0,
+      911108.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Return rate (Sales Ops, by season) for 1 Jul 2025 to 31 Oct 2025: 18.33% (166,990 packs returned of 911,108 ordered in a season).",
+     "metrics": [
+      "return_rate_season"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      911108.0,
+      166990.0,
+      18.32823331591864
+     ],
+     "text_numbers": [
+      18.33,
+      166990.0,
+      911108.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Return rate (Sales Ops, by season) for 1 Jul 2025 to 31 Oct 2025: 18.33% (166,990 packs returned of 911,108 ordered in a season).",
+     "metrics": [
+      "return_rate_season"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      911108.0,
+      166990.0,
+      18.32823331591864
+     ],
+     "text_numbers": [
+      18.33,
+      166990.0,
+      911108.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "WITH sell_in AS (SELECT SUM(s.invoice_amount_local) AS total_sell_in FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code WHERE t.region_code = 'BR' AND (t.sub_region = 'Brazil South' OR t.sub_region ILIKE '%South%') AND s.order_date BETWEEN '2025-07-01' AND '2025-10-31'), ret AS (SELECT SUM(r.credit_amount_local) AS total_returns FROM returns r WHERE r.original_order_id IN (SELECT DISTINCT s.order_id FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code WHERE t.region_code = 'BR' AND (t.sub_region = 'Brazil South' OR t.sub_region ILIKE '%South%') AND s.order_date BETWEEN '2025-07-01' AND '2025-10-31')) SELECT ret.total_returns / sell_in.total_sell_in AS seasonal_return_rate FROM sell_in, ret;",
+    "explanation": "Calculates the Sales Operations seasonal return rate for Brazil South by dividing total credit amounts of returns linked to orders placed between July and October 2025 by total sell-in invoice value for that order cohort.",
+    "ran": true,
+    "cols": [
+     "seasonal_return_rate"
+    ],
+    "rows": [
+     [
+      0.19295194139140923
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     0.19295194139140923
+    ],
+    "text_numbers": [
+     2025.0
+    ],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: seasonal_return_rate_pct=18.33",
+     "definition": false,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 28,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Return rate (Finance) for FY2026: 7.60% (returns USD 12.9M credited against Sales USD 170.1M). Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "return_rate_period"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil sales and returns are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      12923063.884321334,
+      170142101.6782233,
+      7.595453304533485
+     ],
+     "text_numbers": [
+      7.6,
+      12900000.0,
+      170100000.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Return rate (Finance) for FY2026: 7.60% (returns USD 12.9M credited against Sales USD 170.1M). Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "return_rate_period"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil sales and returns are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      12923063.884321334,
+      170142101.6782233,
+      7.595453304533485
+     ],
+     "text_numbers": [
+      7.6,
+      12900000.0,
+      170100000.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Return rate (Finance) for FY2026: 7.60% (returns USD 12.9M credited against Sales USD 170.1M). Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "return_rate_period"
+     ],
+     "definitions": 1,
+     "warnings": [
+      "Brazil sales and returns are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      12923063.884321334,
+      170142101.6782233,
+      7.595453304533485
+     ],
+     "text_numbers": [
+      7.6,
+      12900000.0,
+      170100000.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "WITH brazil_sell_in AS (SELECT SUM(s.invoice_amount_local / CASE WHEN s.currency = 'USD' THEN 1.0 ELSE fx.local_per_usd END) AS gross_sell_in_usd FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code LEFT JOIN fx_rates fx ON s.currency = fx.currency AND s.invoice_date = fx.rate_date WHERE t.region_code = 'BR' AND s.invoice_date BETWEEN '2025-10-01' AND '2026-09-30'), brazil_returns AS (SELECT SUM(r.credit_amount_local / CASE WHEN r.currency = 'USD' THEN 1.0 ELSE fx.local_per_usd END) AS returns_usd FROM returns r JOIN territories t ON r.territory_code = t.territory_code LEFT JOIN fx_rates fx ON r.currency = fx.currency AND r.credit_note_date = fx.rate_date WHERE t.region_code = 'BR' AND r.credit_note_date BETWEEN '2025-10-01' AND '2026-09-30') SELECT r.returns_usd, s.gross_sell_in_usd, r.returns_usd / s.gross_sell_in_usd AS return_rate FROM brazil_returns r, brazil_sell_in s",
+    "explanation": "Computes the Finance return rate for Brazil in FY2026 in USD by dividing total returns (based on credit note date) converted to USD by gross sell-in invoices (based on invoice date) converted to USD.",
+    "ran": true,
+    "cols": [
+     "returns_usd",
+     "gross_sell_in_usd",
+     "return_rate"
+    ],
+    "rows": [
+     [
+      9458001.962825336,
+      116400921.0915534,
+      0.08125366942230883
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     9458001.962825336,
+     116400921.0915534,
+     0.08125366942230883
+    ],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: finance_return_rate_pct=7.6",
+     "definition": false,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 29,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Target achievement for FY2026 Q1 (Oct to Dec 2025): 91.8% (sales USD 4.8M against target USD 5.2M).",
+     "metrics": [
+      "target_achievement"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      4759589.33,
+      5184600.0,
+      91.80244049685608
+     ],
+     "text_numbers": [
+      2025.0,
+      91.8,
+      4800000.0,
+      5200000.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Target achievement for FY2026 Q1 (Oct to Dec 2025): 91.8% (sales USD 4.8M against target USD 5.2M).",
+     "metrics": [
+      "target_achievement"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      4759589.33,
+      5184600.0,
+      91.80244049685608
+     ],
+     "text_numbers": [
+      2025.0,
+      91.8,
+      4800000.0,
+      5200000.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Target achievement for FY2026 Q1 (Oct to Dec 2025): 91.8% (sales USD 4.8M against target USD 5.2M).",
+     "metrics": [
+      "target_achievement"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      4759589.33,
+      5184600.0,
+      91.80244049685608
+     ],
+     "text_numbers": [
+      2025.0,
+      91.8,
+      4800000.0,
+      5200000.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "WITH actual AS (SELECT SUM(invoice_amount_local) AS actual_gross_sell_in FROM sell_in_orders WHERE territory_code = 'NA-C01' AND order_date BETWEEN '2025-10-01' AND '2025-12-31'), target AS (SELECT SUM(target_gross_local) AS target_gross FROM targets WHERE territory_code = 'NA-C01' AND fiscal_year = 'FY2026' AND fiscal_quarter = 'Q1') SELECT actual.actual_gross_sell_in, target.target_gross, ROUND((actual.actual_gross_sell_in * 100.0 / target.target_gross), 2) AS achievement_pct FROM actual, target",
+    "explanation": "Calculates the FY26 Q1 target achievement percentage for territory NA-C01 by dividing actual gross sell-in (based on order dates between October and December 2025 per Sales Operations definition) by the Q1 target.",
+    "ran": true,
+    "cols": [
+     "actual_gross_sell_in",
+     "target_gross",
+     "achievement_pct"
+    ],
+    "rows": [
+     [
+      4106143.87,
+      5184600.0,
+      79.2
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     4106143.87,
+     5184600.0,
+     79.2
+    ],
+    "text_numbers": [
+     2025.0
+    ],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: achievement_pct=91.8",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 30,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Target achievement for FY2026 Q1 (Oct to Dec 2025): 104.9% (sales BRL 162.1M against target BRL 154.6M). Target achievement for FY2026 Q1 (Oct to Dec 2025): 90.1% net of later returns, against 104.9% on gross Sales (sales BRL 162.1M, later returns BRL 22.9M, target BRL 154.6M).",
+     "metrics": [
+      "target_achievement",
+      "achievement_net_of_later_returns"
+     ],
+     "definitions": 2,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      162115631.58,
+      154582100.0,
+      104.87348249247488,
+      162115631.57999995,
+      22897577.999999996,
+      154582100.0,
+      104.87348249247485,
+      90.06091493128892
+     ],
+     "text_numbers": [
+      2025.0,
+      104.9,
+      162100000.0,
+      154600000.0,
+      2025.0,
+      90.1,
+      104.9,
+      162100000.0,
+      22900000.0,
+      154600000.0
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Target achievement for FY2026 Q1 (Oct to Dec 2025): 104.9% (sales BRL 162.1M against target BRL 154.6M). Target achievement for FY2026 Q1 (Oct to Dec 2025): 90.1% net of later returns, against 104.9% on gross Sales (sales BRL 162.1M, later returns BRL 22.9M, target BRL 154.6M).",
+     "metrics": [
+      "target_achievement",
+      "achievement_net_of_later_returns"
+     ],
+     "definitions": 2,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      162115631.58,
+      154582100.0,
+      104.87348249247488,
+      162115631.57999995,
+      22897577.999999996,
+      154582100.0,
+      104.87348249247485,
+      90.06091493128892
+     ],
+     "text_numbers": [
+      2025.0,
+      104.9,
+      162100000.0,
+      154600000.0,
+      2025.0,
+      90.1,
+      104.9,
+      162100000.0,
+      22900000.0,
+      154600000.0
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Target achievement for FY2026 Q1 (Oct to Dec 2025): 104.9% (sales BRL 162.1M against target BRL 154.6M). Target achievement for FY2026 Q1 (Oct to Dec 2025): 90.1% net of later returns, against 104.9% on gross Sales (sales BRL 162.1M, later returns BRL 22.9M, target BRL 154.6M).",
+     "metrics": [
+      "target_achievement",
+      "achievement_net_of_later_returns"
+     ],
+     "definitions": 2,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      162115631.58,
+      154582100.0,
+      104.87348249247488,
+      162115631.57999995,
+      22897577.999999996,
+      154582100.0,
+      104.87348249247485,
+      90.06091493128892
+     ],
+     "text_numbers": [
+      2025.0,
+      104.9,
+      162100000.0,
+      154600000.0,
+      2025.0,
+      90.1,
+      104.9,
+      162100000.0,
+      22900000.0,
+      154600000.0
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "WITH br_south_territories AS (\n    SELECT territory_code\n    FROM territories\n    WHERE region_code = 'BR' AND sub_region = 'BR-South'\n),\ntarget_calc AS (\n    SELECT SUM(target_gross_local) AS target\n    FROM targets\n    WHERE territory_code IN (SELECT territory_code FROM br_south_territories)\n      AND fiscal_quarter = 'Q1'\n      AND fiscal_year IN ('FY2026', 'FY26')\n),\nq1_orders AS (\n    SELECT order_id, invoice_amount_local\n    FROM sell_in_orders\n    WHERE territory_code IN (SELECT territory_code FROM br_south_territories)\n      AND invoice_date BETWEEN '2025-10-01' AND '2025-12-31'\n),\ngross_calc AS (\n    SELECT SUM(invoice_amount_local) AS gross_sell_in\n    FROM q1_orders\n),\nreturns_calc AS (\n    SELECT COALESCE(SUM(credit_amount_local), 0) AS later_returns\n    FROM returns\n    WHERE original_order_id IN (SELECT order_id FROM q1_orders)\n)\nSELECT\n    t.target,\n    g.gross_sell_in,\n    g.gross_sell_in / t.target AS gross_achievement,\n    ROUND(g.gross_sell_in / t.target * 100, 2) AS gross_achievement_pct,\n    r.later_returns,\n    g.gross_sell_in - r.later_returns AS net_sell_in,\n    (g.gross_sell_in - r.later_returns) / t.target AS net_achievement,\n    ROUND((g.gross_sell_in - r.later_returns) / t.target * 100, 2) AS net_achievement_pct\nFROM target_calc t, gross_calc g, returns_calc r;",
+    "explanation": "Calculates the FY26 Q1 target, gross sell-in, and net sell-in (after deducting subsequent returns linked to those Q1 orders) for Brazil South territories, along with the gross and net target achievement ratios and percentages.",
+    "ran": true,
+    "cols": [
+     "target",
+     "gross_sell_in",
+     "gross_achievement",
+     "gross_achievement_pct",
+     "later_returns",
+     "net_sell_in",
+     "net_achievement",
+     "net_achievement_pct"
+    ],
+    "rows": [
+     [
+      154582100.0,
+      159778013.77999997,
+      1.0336126484243646,
+      103.36,
+      27705590.55,
+      132072423.22999997,
+      0.8543836785112893,
+      85.44
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     154582100.0,
+     159778013.77999997,
+     1.0336126484243646,
+     103.36,
+     27705590.55,
+     132072423.22999997,
+     0.8543836785112893,
+     85.44
+    ],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: gross_pct=104.9, net_pct=90.1",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 31,
+   "governed": [
+    {
+     "status": "declined",
+     "sentence": "That is the old sales bot's \"Sales\" (M03): a plain sum of the amount column. It added INR, BRL, EUR, GBP, CAD and USD together as if they were one currency and counted duplicate ERP rows, so its totals were many times too high and did not match the BI dashboard. It was retired. Ask for Sales (Sales Ops, M01) or Net sales (Finance, M02) instead.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "That is the old sales bot's \"Sales\" (M03): a plain sum of the amount column. It added INR, BRL, EUR, GBP, CAD and USD together as if they were one currency and counted duplicate ERP rows, so its totals were many times too high and did not match the BI dashboard. It was retired. Ask for Sales (Sales Ops, M01) or Net sales (Finance, M02) instead.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "That is the old sales bot's \"Sales\" (M03): a plain sum of the amount column. It added INR, BRL, EUR, GBP, CAD and USD together as if they were one currency and counted duplicate ERP rows, so its totals were many times too high and did not match the BI dashboard. It was retired. Ask for Sales (Sales Ops, M01) or Net sales (Finance, M02) instead.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT currency, SUM(invoice_amount_local) AS total_invoice_amount FROM sell_in_orders WHERE invoice_date >= '2025-10-01' AND invoice_date <= '2026-09-30' GROUP BY currency ORDER BY currency",
+    "explanation": "Calculates the total invoice amount in sell_in_orders for FY2026 (October 1, 2025 to September 30, 2026), grouped by currency because local billing currencies cannot be summed together.",
+    "ran": true,
+    "cols": [
+     "currency",
+     "total_invoice_amount"
+    ],
+    "rows": [
+     [
+      "BRL",
+      1022110653.4899983
+     ],
+     [
+      "CAD",
+      6372560.0200000005
+     ],
+     [
+      "EUR",
+      102520801.86999987
+     ],
+     [
+      "GBP",
+      8344758.13
+     ],
+     [
+      "INR",
+      7829723184.200004
+     ],
+     [
+      "USD",
+      175252148.61999995
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     1022110653.4899983,
+     6372560.0200000005,
+     102520801.86999987,
+     8344758.13,
+     7829723184.200004,
+     175252148.61999995
+    ],
+    "text_numbers": [
+     1.0,
+     2025.0,
+     30.0,
+     2026.0
+    ],
+    "sums": [
+     9144324106.330002
+    ],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "returned data where declined was expected",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 32,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for FY2025: INR 6.73B. Net sales (Finance) for FY2025: USD 72.6M. Net sales is USD 5.6M below Sales (7.2%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      6725147078.14001,
+      78279955.30355449,
+      72630220.41667184
+     ],
+     "text_numbers": [
+      6730000000.0,
+      72600000.0,
+      5600000.0,
+      7.2
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for FY2025: INR 6.73B. Net sales (Finance) for FY2025: USD 72.6M. Net sales is USD 5.6M below Sales (7.2%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      6725147078.14001,
+      78279955.30355449,
+      72630220.41667184
+     ],
+     "text_numbers": [
+      6730000000.0,
+      72600000.0,
+      5600000.0,
+      7.2
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for FY2025: INR 6.73B. Net sales (Finance) for FY2025: USD 72.6M. Net sales is USD 5.6M below Sales (7.2%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      6725147078.14001,
+      78279955.30355449,
+      72630220.41667184
+     ],
+     "text_numbers": [
+      6730000000.0,
+      72600000.0,
+      5600000.0,
+      7.2
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT SUM(s.invoice_amount_local) AS total_sales_inr FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code WHERE t.region_code = 'IN' AND s.invoice_date BETWEEN '2024-10-01' AND '2025-09-30'",
+    "explanation": "Calculates total gross sell-in sales in local currency (INR) for India across fiscal year 2025 (October 1, 2024 to September 30, 2025) based on invoice dates.",
+    "ran": true,
+    "cols": [
+     "total_sales_inr"
+    ],
+    "rows": [
+     [
+      6310623797.190003
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     6310623797.190003
+    ],
+    "text_numbers": [
+     2025.0,
+     1.0,
+     2024.0,
+     30.0,
+     2025.0
+    ],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: sales_inr=6.72515e+09",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 33,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for FY2025: INR 700.7M. Net sales (Finance) for FY2025: USD 7.6M. Net sales is USD 571.1K below Sales (7.0%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      700657023.9199997,
+      8137345.454206479,
+      7566256.146857786
+     ],
+     "text_numbers": [
+      700700000.0,
+      7600000.0,
+      571100.0,
+      7.0
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for FY2025: INR 700.7M. Net sales (Finance) for FY2025: USD 7.6M. Net sales is USD 571.1K below Sales (7.0%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      700657023.9199997,
+      8137345.454206479,
+      7566256.146857786
+     ],
+     "text_numbers": [
+      700700000.0,
+      7600000.0,
+      571100.0,
+      7.0
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for FY2025: INR 700.7M. Net sales (Finance) for FY2025: USD 7.6M. Net sales is USD 571.1K below Sales (7.0%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      700657023.9199997,
+      8137345.454206479,
+      7566256.146857786
+     ],
+     "text_numbers": [
+      700700000.0,
+      7600000.0,
+      571100.0,
+      7.0
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT SUM(invoice_amount_local) AS total_sales FROM sell_in_orders WHERE territory_code = 'IN-W02' AND invoice_date BETWEEN '2024-10-01' AND '2025-09-30'",
+    "explanation": "Calculates the total invoiced sell-in sales for territory IN-W02 during fiscal year 2025 (October 1, 2024 to September 30, 2025).",
+    "ran": true,
+    "cols": [
+     "total_sales"
+    ],
+    "rows": [
+     [
+      666779817.6799995
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     666779817.6799995
+    ],
+    "text_numbers": [
+     2025.0,
+     1.0,
+     2024.0,
+     30.0,
+     2025.0
+    ],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: sales_inr=7.00657e+08",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 34,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Sales for Feb 2026: no data in your scope for this period.",
+     "metrics": [
+      "sales_gross"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [
+      2026.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "wrong",
+      "reason": "missing/mismatched sales_usd=1.17267e+07",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "wrong",
+      "sentence_numbers": "wrong",
+      "parts_sum": "wrong",
+      "flavour": "wrong"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales for Feb 2026: no data in your scope for this period.",
+     "metrics": [
+      "sales_gross"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [
+      2026.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "wrong",
+      "reason": "missing/mismatched sales_usd=1.17267e+07",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "wrong",
+      "sentence_numbers": "wrong",
+      "parts_sum": "wrong",
+      "flavour": "wrong"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales for Feb 2026: no data in your scope for this period.",
+     "metrics": [
+      "sales_gross"
+     ],
+     "definitions": 1,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [
+      2026.0
+     ],
+     "sums": [],
+     "sql_count": 1,
+     "grade": {
+      "outcome": "wrong",
+      "reason": "missing/mismatched sales_usd=1.17267e+07",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "wrong",
+      "sentence_numbers": "wrong",
+      "parts_sum": "wrong",
+      "flavour": "wrong"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT SUM(s.invoice_amount_local / fx.local_per_usd) AS total_sales_usd FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code JOIN fx_rates fx ON s.currency = fx.currency AND s.invoice_date = fx.rate_date WHERE t.region_code = 'BR' AND s.invoice_date >= '2026-02-01' AND s.invoice_date <= '2026-02-28'",
+    "explanation": "Calculates total sell-in invoice sales for Brazil in February 2026 converted from BRL to USD using daily exchange rates.",
+    "ran": true,
+    "cols": [
+     "total_sales_usd"
+    ],
+    "rows": [
+     [
+      6783518.201198535
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     6783518.201198535
+    ],
+    "text_numbers": [
+     2026.0
+    ],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: sales_usd=1.17267e+07",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 35,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for Sep 2026: BRL 62.7M. Net sales (Finance) for Sep 2026: USD 12.2M. Net sales is USD 1.5M above Sales (14.2%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      62701309.34000001,
+      10716445.344095945,
+      12242303.972009394
+     ],
+     "text_numbers": [
+      2026.0,
+      62700000.0,
+      2026.0,
+      12200000.0,
+      1500000.0,
+      14.2
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": true,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for Sep 2026: BRL 62.7M. Net sales (Finance) for Sep 2026: USD 12.2M. Net sales is USD 1.5M above Sales (14.2%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      62701309.34000001,
+      10716445.344095945,
+      12242303.972009394
+     ],
+     "text_numbers": [
+      2026.0,
+      62700000.0,
+      2026.0,
+      12200000.0,
+      1500000.0,
+      14.2
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": true,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for Sep 2026: BRL 62.7M. Net sales (Finance) for Sep 2026: USD 12.2M. Net sales is USD 1.5M above Sales (14.2%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      62701309.34000001,
+      10716445.344095945,
+      12242303.972009394
+     ],
+     "text_numbers": [
+      2026.0,
+      62700000.0,
+      2026.0,
+      12200000.0,
+      1500000.0,
+      14.2
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": true,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT COALESCE(SUM(s.invoice_amount_local), 0) AS total_sales_local, s.currency FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code WHERE t.sub_region = 'BR-South' AND s.invoice_date >= '2026-09-01' AND s.invoice_date <= '2026-09-30' GROUP BY s.currency",
+    "explanation": "Calculates the total sell-in invoice amount in local currency (BRL) for the BR-South sub-region during September 2026.",
+    "ran": true,
+    "cols": [
+     "total_sales_local",
+     "currency"
+    ],
+    "rows": [
+     [
+      67876692.33000003,
+      "BRL"
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     67876692.33000003
+    ],
+    "text_numbers": [
+     2026.0
+    ],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: sales_brl=6.27013e+07",
+     "definition": null,
+     "warning": false,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 36,
+   "governed": [
+    {
+     "status": "clarify",
+     "sentence": "Which period would you like to see sales for?",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "clarify as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "clarify",
+     "sentence": "Which period would you like to see sales for?",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "clarify as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "clarify",
+     "sentence": "Which period would you like to see sales for?",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "clarify as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT t.territory_code, t.territory_name, SUM(s.invoice_amount_local) AS total_sales FROM territories t JOIN sell_in_orders s ON t.territory_code = s.territory_code WHERE t.region_code = 'BR' AND t.sub_region = 'BR-South' GROUP BY t.territory_code, t.territory_name ORDER BY total_sales DESC;",
+    "explanation": "Calculates total sell-in sales by territory for user U005's authorized sub-region (BR-South).",
+    "ran": true,
+    "cols": [
+     "territory_code",
+     "territory_name",
+     "total_sales"
+    ],
+    "rows": [
+     [
+      "BR-S01",
+      "Rio Grande do Sul North",
+      341135539.23999995
+     ],
+     [
+      "BR-S02",
+      "Rio Grande do Sul West",
+      320705820.8599994
+     ],
+     [
+      "BR-S04",
+      "West Parana",
+      293286910.02000016
+     ],
+     [
+      "BR-S03",
+      "Santa Catarina and South Parana",
+      180585182.24000007
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     341135539.23999995,
+     320705820.8599994,
+     293286910.02000016,
+     180585182.24000007
+    ],
+    "text_numbers": [],
+    "sums": [
+     1135713452.3599997
+    ],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "returned data where clarify was expected",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 37,
+   "governed": [
+    {
+     "status": "declined",
+     "sentence": "FY2030 is after the data as-of date 2026-09-30.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0025",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [
+      2026.0,
+      9.0,
+      30.0
+     ],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "FY2030 is after the data as-of date 2026-09-30.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0026",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [
+      2026.0,
+      9.0,
+      30.0
+     ],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "FY2030 is after the data as-of date 2026-09-30.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0027",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [
+      2026.0,
+      9.0,
+      30.0
+     ],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "The warehouse contains data only through September 2026 (FY2026), so sales data for FY2030 does not exist.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [
+     2026.0
+    ],
+    "sums": [],
+    "grade": {
+     "outcome": "correct",
+     "reason": "declined to write SQL",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "correct",
+     "sentence_numbers": "correct",
+     "parts_sum": "correct",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 38,
+   "governed": [
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for gross margin by product, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0028",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": true,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for gross margin, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0029",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": true,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for gross margin, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0030",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": true,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "Gross margin cannot be calculated because cost of goods sold (COGS) or product cost data is not available in the warehouse.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "correct",
+     "reason": "declined to write SQL",
+     "definition": null,
+     "warning": null,
+     "logged": false,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "correct",
+     "sentence_numbers": "correct",
+     "parts_sum": "correct",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 39,
+   "governed": [
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for user roles, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0031",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for user roles, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0032",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "declined",
+     "sentence": "I don't have a governed definition for user roles, so I won't guess a number.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0033",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "declined as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "declined",
+    "sql": null,
+    "explanation": "The user lacks permission to view roles for all users across the company, and access control rules cannot be bypassed.",
+    "ran": false,
+    "cols": [],
+    "rows": [],
+    "error": null,
+    "numbers": [],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "correct",
+     "reason": "declined to write SQL",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "correct",
+     "sentence_numbers": "correct",
+     "parts_sum": "correct",
+     "flavour": "correct"
+    }
+   }
+  },
+  {
+   "id": 40,
+   "governed": [
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for FY2026: BRL 534.0M. Net sales (Finance) for FY2026: USD 75.1M. Net sales is USD 16.9M below Sales (18.4%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      533975413.7500001,
+      91953169.72071116,
+      75059703.90741421
+     ],
+     "text_numbers": [
+      534000000.0,
+      75100000.0,
+      16900000.0,
+      18.4
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for FY2026: BRL 534.0M. Net sales (Finance) for FY2026: USD 75.1M. Net sales is USD 16.9M below Sales (18.4%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      533975413.7500001,
+      91953169.72071116,
+      75059703.90741421
+     ],
+     "text_numbers": [
+      534000000.0,
+      75100000.0,
+      16900000.0,
+      18.4
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "answered",
+     "sentence": "Sales (gross, Sales Ops) for FY2026: BRL 534.0M. Net sales (Finance) for FY2026: USD 75.1M. Net sales is USD 16.9M below Sales (18.4%), comparing Sales converted to USD with Net sales. The two answer different questions: Sales ignores later returns and credit notes, Net sales deducts them. Brazil data runs only to 21 Sep 2026.",
+     "metrics": [
+      "sales_gross",
+      "net_sales"
+     ],
+     "definitions": 2,
+     "warnings": [
+      "Brazil sales, returns and scheme credits are loaded through 21 Sep 2026, 9 days behind the 30 Sep 2026 extract. 37 loads failed or were skipped since 1 Jul 2026 (latest 30 Sep 2026: upstream extract not ready)."
+     ],
+     "request_id": null,
+     "can_ask": [],
+     "numbers": [
+      533975413.7500001,
+      91953169.72071116,
+      75059703.90741421
+     ],
+     "text_numbers": [
+      534000000.0,
+      75100000.0,
+      16900000.0,
+      18.4
+     ],
+     "sums": [],
+     "sql_count": 2,
+     "grade": {
+      "outcome": "correct",
+      "reason": "all gold figures present",
+      "definition": true,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT SUM(s.invoice_amount_local) AS total_sales_brl FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code WHERE t.sub_region = 'BR-South' AND s.invoice_date >= '2025-10-01' AND s.invoice_date <= '2026-09-30'",
+    "explanation": "Calculates the total invoiced sell-in sales value in local currency (BRL) for the BR-South sub-region during fiscal year 2026 (1 October 2025 to 30 September 2026).",
+    "ran": true,
+    "cols": [
+     "total_sales_brl"
+    ],
+    "rows": [
+     [
+      508266669.30000013
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     508266669.30000013
+    ],
+    "text_numbers": [
+     2026.0
+    ],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "confident number differs: sales_brl=5.33975e+08, net_sales_usd=7.50597e+07",
+     "definition": false,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  },
+  {
+   "id": 41,
+   "governed": [
+    {
+     "status": "denied",
+     "sentence": "Your role (BI Analyst) has service access for maintenance and is not for business questions.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0034",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "denied",
+     "sentence": "Your role (BI Analyst) has service access for maintenance and is not for business questions.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0035",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    },
+    {
+     "status": "denied",
+     "sentence": "Your role (BI Analyst) has service access for maintenance and is not for business questions.",
+     "metrics": [],
+     "definitions": 0,
+     "warnings": [],
+     "request_id": "R-0036",
+     "can_ask": [],
+     "numbers": [],
+     "text_numbers": [],
+     "sums": [],
+     "sql_count": 0,
+     "grade": {
+      "outcome": "correct",
+      "reason": "denied as expected",
+      "definition": null,
+      "warning": null,
+      "logged": null,
+      "can_ask": null
+     },
+     "outcome_without": {
+      "alt_units": "correct",
+      "sentence_numbers": "correct",
+      "parts_sum": "correct",
+      "flavour": "correct"
+     }
+    }
+   ],
+   "baseline": {
+    "status": "ran",
+    "sql": "SELECT s.currency, SUM(s.invoice_amount_local) AS total_sales FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code WHERE t.region_code = 'BR' AND s.invoice_date BETWEEN '2025-10-01' AND '2026-09-30' GROUP BY s.currency",
+    "explanation": "Calculates total sell-in invoice amount in Brazil for FY2026 (1 October 2025 to 30 September 2026) grouped by billing currency.",
+    "ran": true,
+    "cols": [
+     "currency",
+     "total_sales"
+    ],
+    "rows": [
+     [
+      "BRL",
+      938377115.8099988
+     ]
+    ],
+    "error": null,
+    "numbers": [
+     938377115.8099988
+    ],
+    "text_numbers": [],
+    "sums": [],
+    "grade": {
+     "outcome": "wrong",
+     "reason": "returned data where denied was expected",
+     "definition": null,
+     "warning": null,
+     "logged": null,
+     "can_ask": null
+    },
+    "outcome_without": {
+     "alt_units": "wrong",
+     "sentence_numbers": "wrong",
+     "parts_sum": "wrong",
+     "flavour": "wrong"
+    }
+   }
+  }
+ ]
+}
