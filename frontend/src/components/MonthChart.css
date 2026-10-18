@@ -1,0 +1,176 @@
+.mchart {
+  margin: var(--s4) 0 0;
+}
+
+.mchart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+
+.mchart-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mchart-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.mchart-toggle button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.mchart-toggle button[aria-pressed='true'] {
+  background: var(--accent-wash);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.mchart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.mchart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  border-top: 2px solid currentColor;
+}
+
+.key-dashed {
+  border-top-style: dashed;
+}
+
+.mchart-plot {
+  position: relative;
+  margin-top: var(--s2);
+  border-radius: var(--radius-sm);
+}
+
+.mchart-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+
+.mchart .grid {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+
+.mchart .axis {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+
+.mchart .crosshair {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+
+.mchart .tick {
+  fill: var(--ink-3);
+  font-size: 12px;
+}
+
+.mchart .endlabel {
+  fill: var(--ink-2);
+  font-size: 12px;
+}
+
+.mchart .line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.mchart .line-dashed {
+  stroke-dasharray: 5 4;
+}
+
+.mchart .dot {
+  fill: currentColor;
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.mchart-tip {
+  position: absolute;
+  top: 8px;
+  z-index: 1;
+  min-width: 180px;
+  max-width: 300px;
+  padding: var(--s2) var(--s3);
+  transform: translateX(14px);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 2px 8px var(--ring);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.mchart-tip.tip-left {
+  transform: translateX(calc(-100% - 14px));
+}
+
+.tip-month {
+  margin-bottom: 4px;
+  color: var(--ink-3);
+}
+
+.tip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.tip-row + .tip-row {
+  margin-top: 6px;
+}
+
+.tip-row strong {
+  font-size: 14px;
+}
+
+.tip-label {
+  color: var(--ink-2);
+}
+
+.tip-extra {
+  flex-basis: 100%;
+  padding-left: 22px;
+  color: var(--ink-2);
+}
+
+.tip-row .key {
+  align-self: center;
+}

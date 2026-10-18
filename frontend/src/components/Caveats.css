@@ -18,3 +18,13 @@
 .caveats li + li {
   margin-top: var(--s1);
 }
+
+.caveats-toggle {
+  margin-top: var(--s2);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--accent-ink);
+  text-decoration: underline;
+}

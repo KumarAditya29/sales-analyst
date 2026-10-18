@@ -21,3 +21,10 @@
   font-weight: 600;
   color: var(--ink-2);
 }
+
+.result-title {
+  margin-top: var(--s5);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}

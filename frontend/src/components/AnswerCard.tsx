@@ -5,6 +5,7 @@ import { ContextRow } from './ContextRow'
 import { DefinitionsSideBySide, SingleDefinition } from './Definitions'
 import { Freshness } from './Freshness'
 import { Headline } from './Headline'
+import { ResultView } from './ResultView'
 import { SqlDisclosure } from './SqlDisclosure'
 import './Card.css'
 
@@ -21,6 +22,9 @@ export function AnswerCard({ answer }: { answer: Answer }) {
           <p className={h ? 'sentence sentence-after' : 'sentence'}>{answer.sentence}</p>
         </>
       )}
+      {answer.results.map((r) => (
+        <ResultView key={r.metric_id} result={r} titled={answer.results.length > 1} />
+      ))}
       <ContextRow answer={answer} />
       <Freshness answer={answer} />
       {!paired && answer.definitions[0] && <SingleDefinition d={answer.definitions[0]} />}
