@@ -91,9 +91,16 @@ def cost_check(args):
     n_q, n_s = len(pick(None)), SAMPLES
     summary = {"model": bl.model, "baseline_avg": {k: avg(bu, k) for k in ("prompt", "output", "total")},
                "governed_avg": {k: avg(gu, k) for k in ("prompt", "output", "total")}, "calls_each": n_q * n_s}
+    # Thinking tokens are billed as output and are not in "output": billable output = total - prompt.
+    bill = lambda a: a["total"] - a["prompt"]
+    summary["billable_output_per_call"] = {"baseline": bill(summary["baseline_avg"]), "governed": bill(summary["governed_avg"])}
     summary["full_run_tokens"] = {
         "input": n_q * n_s * (summary["baseline_avg"]["prompt"] + summary["governed_avg"]["prompt"]),
-        "output": n_q * n_s * (summary["baseline_avg"]["output"] + summary["governed_avg"]["output"])}
+        "output": n_q * n_s * (bill(summary["baseline_avg"]) + bill(summary["governed_avg"]))}
+    PRICE_IN, PRICE_OUT = 0.75, 3.75  # USD per 1M tokens, gemini-3.8-flash paid standard tier to 31 Dec 2026 (ai.google.dev/gemini-api/docs/pricing, read 18 Oct 2026)
+    ft = summary["full_run_tokens"]
+    summary["price_usd_per_m"] = {"input": PRICE_IN, "output": PRICE_OUT}
+    summary["estimated_cost_usd"] = round(ft["input"] / 1e6 * PRICE_IN + ft["output"] / 1e6 * PRICE_OUT, 2)
     print(json.dumps(summary, indent=1))
     (HERE / "runs").mkdir(exist_ok=True)
     (HERE / "runs" / "cost-check.json").write_text(json.dumps(summary, indent=1))

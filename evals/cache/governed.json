@@ -1,0 +1,18 @@
+{
+ "3cff9944f968a1210f6ecb8d87a636a390ad276d1d29bf9f13e4cfdfc7f4093e": {
+  "text": "{\n  \"kind\": \"metric\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": {\n    \"type\": \"fiscal_year\",\n    \"fiscal_year\": 2026,\n    \"quarter\": null,\n    \"year\": null,\n    \"month\": null,\n    \"start\": null,\n    \"end\": null,\n    \"relative\": null\n  },\n  \"bare_concept\": true,\n  \"group_by\": [],\n  \"filters\": [],\n  \"clarify_question\": null,\n  \"clarify_options\": [],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 3004,
+   "output": 162,
+   "total": 3305
+  }
+ },
+ "1e4d598a444ed6bfb23cbe880cde21d4768840857882c44c057a75fcd6448c43": {
+  "text": "{\n  \"kind\": \"clarify\",\n  \"metric_ids\": [\n    \"sales_gross\"\n  ],\n  \"period\": null,\n  \"bare_concept\": true,\n  \"group_by\": [\n    \"territory\"\n  ],\n  \"filters\": [],\n  \"clarify_question\": \"Which period would you like to see sales for?\",\n  \"clarify_options\": [\n    \"FY2026\",\n    \"FY2026 Q4\",\n    \"Last month\"\n  ],\n  \"requested_concept\": null,\n  \"unsupported_reason\": null\n}",
+  "usage": {
+   "prompt": 2996,
+   "output": 144,
+   "total": 3458
+  }
+ }
+}

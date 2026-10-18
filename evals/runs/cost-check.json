@@ -1,0 +1,27 @@
+{
+ "model": "gemini-3.8-flash",
+ "baseline_avg": {
+  "prompt": 3381.0,
+  "output": 196.83333333333334,
+  "total": 8380.166666666666
+ },
+ "governed_avg": {
+  "prompt": 3000.0,
+  "output": 153.0,
+  "total": 3381.5
+ },
+ "calls_each": 123,
+ "billable_output_per_call": {
+  "baseline": 4999.166666666666,
+  "governed": 381.5
+ },
+ "full_run_tokens": {
+  "input": 784863.0,
+  "output": 661821.9999999999
+ },
+ "price_usd_per_m": {
+  "input": 0.75,
+  "output": 3.75
+ },
+ "estimated_cost_usd": 3.07
+}

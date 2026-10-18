@@ -1,0 +1,56 @@
+{
+ "cfd705daea36cd13a8af0134a5caa1f729a4c6613f3ea7c2cb0718ab422058e6": {
+  "sql": "WITH targets_total AS (\n    SELECT SUM(target_gross_local) AS target_gross\n    FROM targets\n    WHERE fiscal_year = 'FY2025'\n      AND fiscal_quarter = 'Q4'\n      AND territory_code IN (\n          SELECT territory_code FROM territories WHERE sub_region = 'BR-South'\n      )\n),\nsales_total AS (\n    SELECT SUM(invoice_amount_local) AS gross_sell_in\n    FROM sell_in_orders\n    WHERE invoice_date BETWEEN '2025-07-01' AND '2025-09-30'\n      AND territory_code IN (\n          SELECT territory_code FROM territories WHERE sub_region = 'BR-South'\n      )\n),\nreturns_total AS (\n    SELECT SUM(credit_amount_local) AS returns_amount\n    FROM returns\n    WHERE original_order_id IN (\n        SELECT order_id\n        FROM sell_in_orders\n        WHERE invoice_date BETWEEN '2025-07-01' AND '2025-09-30'\n          AND territory_code IN (\n              SELECT territory_code FROM territories WHERE sub_region = 'BR-South'\n          )\n    )\n)\nSELECT\n    targets_total.target_gross,\n    sales_total.gross_sell_in,\n    COALESCE(returns_total.returns_amount, 0) AS returns_amount,\n    sales_total.gross_sell_in - COALESCE(returns_total.returns_amount, 0) AS net_sell_in,\n    ROUND(sales_total.gross_sell_in / targets_total.target_gross * 100, 2) AS gross_achievement_pct,\n    ROUND((sales_total.gross_sell_in - COALESCE(returns_total.returns_amount, 0)) / targets_total.target_gross * 100, 2) AS net_achievement_pct\nFROM targets_total, sales_total, returns_total;",
+  "explanation": "Calculates the FY25 Q4 gross target, gross sell-in, returns credited against FY25 Q4 orders, net sell-in, and target achievement percentages for the BR-South sub-region.",
+  "usage": {
+   "prompt": 3389,
+   "output": 542,
+   "total": 17059
+  }
+ },
+ "32a9ee69b3eadc8f65a0262391008c081badb14d8dd3049702ba2d19d6013557": {
+  "sql": "SELECT SUM(quantity) AS total_packs_sold FROM sell_in_orders WHERE territory_code = 'IN-W01' AND invoice_date BETWEEN '2025-10-01' AND '2026-09-30'",
+  "explanation": "Calculates the total quantity of packs invoiced for territory IN-W01 during FY2026 (1 October 2025 to 30 September 2026).",
+  "usage": {
+   "prompt": 3389,
+   "output": 115,
+   "total": 6335
+  }
+ },
+ "d67384383837dde468df42145aaacaf29e4302e0a29d29bf54e5188ac3977547": {
+  "sql": "SELECT COUNT(*) AS pending_credit_notes FROM schemes_and_credits WHERE status = 'Accrued';",
+  "explanation": "Counts the total number of scheme credit notes that have been accrued but not yet issued.",
+  "usage": {
+   "prompt": 3369,
+   "output": 55,
+   "total": 5561
+  }
+ },
+ "b078d95624ae0e81b532f4956c12adadf537e780cd85d3740d834192c96f7f5d": {
+  "sql": "SELECT d.distributor_id, d.distributor_name, d.currency, ROUND(COALESCE(SUM(s.invoice_amount_local), 0), 2) AS total_sales FROM distributors d LEFT JOIN sell_in_orders s ON d.distributor_id = s.distributor_id AND s.invoice_date >= '2025-10-01' AND s.invoice_date <= '2026-09-30' WHERE d.kam_user_id = 'U079' GROUP BY d.distributor_id, d.distributor_name, d.currency ORDER BY total_sales DESC;",
+  "explanation": "Calculates total FY2026 invoiced sell-in sales for each distributor assigned to Key Account Manager U079.",
+  "usage": {
+   "prompt": 3374,
+   "output": 191,
+   "total": 6047
+  }
+ },
+ "00c027f0af979bffe750a59e89a2d7860b6b416b446ed6a8c638845d6d91af04": {
+  "sql": "SELECT SUM(invoice_amount_local) AS total_sales FROM sell_in_orders WHERE territory_code = 'IN-W02' AND invoice_date BETWEEN '2024-10-01' AND '2025-09-30'",
+  "explanation": "Calculates the total invoiced sell-in sales for territory IN-W02 during fiscal year 2025 (October 1, 2024 to September 30, 2025).",
+  "usage": {
+   "prompt": 3387,
+   "output": 123,
+   "total": 7697
+  }
+ },
+ "69a2863c9b35672a70f30dd59ff812c8ab8b6fd4faf5537dce0e31b376570f96": {
+  "sql": "SELECT COALESCE(SUM(s.invoice_amount_local), 0) AS total_sales_local, s.currency FROM sell_in_orders s JOIN territories t ON s.territory_code = t.territory_code WHERE t.sub_region = 'BR-South' AND s.invoice_date >= '2026-09-01' AND s.invoice_date <= '2026-09-30' GROUP BY s.currency",
+  "explanation": "Calculates the total sell-in invoice amount in local currency (BRL) for the BR-South sub-region during September 2026.",
+  "usage": {
+   "prompt": 3378,
+   "output": 155,
+   "total": 7582
+  }
+ }
+}
