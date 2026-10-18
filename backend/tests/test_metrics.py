@@ -403,3 +403,14 @@ def test_a_period_that_cuts_a_season_rates_only_the_part_inside_it(con):
     cut = {r["season"]: r for r in run(con, SEASON, *FY26, group_by=["season"], filters={"region": ["BR"]})}["BR Jul-Oct 2025"]
     assert cut["ordered_packs"] < whole["ordered_packs"] and cut["return_rate_pct"] != whole["return_rate_pct"]
     assert any("cuts a season" in c for c in cat.metrics[SEASON].caveats)
+
+
+def test_nothing_a_user_reads_points_at_the_repo_notes():
+    """Definitions, owners and caveats are shown on the answer card, so they must not cite notes/, findings or assumption ids."""
+    from app.semantic.catalog import load_catalog
+    import re
+    for m in load_catalog().metrics.values():
+        texts = [m.owner, m.definition, m.formula, m.date_basis, m.currency_rule, m.deprecated_note or "", *m.caveats,
+                 *(c for cs in m.caveats_by_dim.values() for c in cs)]
+        for t in texts:
+            assert not re.search(r"notes/|findings|assumptions\.md|research\.md|\bassumption [A-Z]\d|\b[HFG]\d{1,2}\)", t), (m.id, t[:120])
