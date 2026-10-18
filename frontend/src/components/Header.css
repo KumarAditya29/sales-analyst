@@ -14,9 +14,17 @@
 }
 
 .brand {
+  white-space: nowrap;
   font-weight: 600;
   font-size: 16px;
   letter-spacing: -0.01em;
   color: var(--ink);
   text-decoration: none;
+}
+
+@media (max-width: 520px) {
+  .header-inner {
+    padding: var(--s3);
+    gap: var(--s3);
+  }
 }

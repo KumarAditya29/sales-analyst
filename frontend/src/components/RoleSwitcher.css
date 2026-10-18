@@ -16,3 +16,24 @@
   border-radius: var(--radius-sm);
   background: var(--surface);
 }
+
+@media (max-width: 520px) {
+  .switcher {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* the select names the role and the place, so the label is for screen readers only */
+  .switcher label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .switcher select {
+    width: 100%;
+    max-width: none;
+  }
+}

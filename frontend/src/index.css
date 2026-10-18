@@ -55,3 +55,15 @@ a {
 .muted {
   color: var(--ink-2);
 }
+
+@media (max-width: 520px) {
+  .page .card,
+  .page .dsec,
+  .page .scard {
+    padding: var(--s4);
+  }
+
+  .headline-figure {
+    font-size: 44px;
+  }
+}

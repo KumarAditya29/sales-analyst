@@ -66,9 +66,15 @@
 }
 
 .mchart-plot {
-  position: relative;
   margin-top: var(--s2);
+  overflow-x: auto;
   border-radius: var(--radius-sm);
+}
+
+/* below this width the text would shrink past reading, so the chart keeps its size and scrolls sideways */
+.mchart-canvas {
+  position: relative;
+  min-width: 600px;
 }
 
 .mchart-plot svg {
@@ -173,4 +179,17 @@
 
 .tip-row .key {
   align-self: center;
+}
+
+.mchart-hint {
+  display: none;
+  margin: var(--s1) 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 640px) {
+  .mchart-hint {
+    display: block;
+  }
 }

@@ -27,6 +27,12 @@
   white-space: nowrap;
 }
 
+/* names (a scheme, a territory) may wrap so the numbers stay in view on a narrow screen; numbers never wrap */
+.rtable td:not(.num) {
+  min-width: 5.5em;
+  white-space: normal;
+}
+
 .rtable .num {
   text-align: right;
   font-variant-numeric: tabular-nums;

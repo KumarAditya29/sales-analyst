@@ -121,6 +121,7 @@ export function MonthChart({ result }: { result: Result }) {
           e.preventDefault()
         }}
       >
+        <div className="mchart-canvas">
         <svg viewBox={`0 0 ${W} ${H}`} onPointerMove={onPointerMove} onPointerLeave={() => setActive(null)} aria-hidden="true">
           {ticks.map((t) => (
             <g key={t}>
@@ -174,7 +175,9 @@ export function MonthChart({ result }: { result: Result }) {
             })}
           </div>
         )}
+        </div>
       </div>
+      <p className="mchart-hint">Swipe sideways to see every month.</p>
     </figure>
   )
 }
