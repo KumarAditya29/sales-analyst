@@ -57,3 +57,15 @@ Metric layer (YAML) with cleaning rules, Gemini maps the question to a metric,
 SQL is compiled in code and validated read-only, access enforced per role,
 freshness from table_load_log, data-team request log, eval set with
 hand-written SQL, one-screen UI with a role switcher.
+
+## What changed after testing
+
+I expected the tests to confirm the plan. Four things didn't, and I changed the build each time.
+
+1. **The early-warning alert was too noisy at territory level.** Ranking territories month by month flagged too many that were not real problems, so I narrowed it to a sub-region rank view. The evidence for even that is thin: 4 sub-regions, two mirrored pairs, 14 months. I treat it as a signal to look at, not a prediction, and I did not tune the thresholds to make it look better.
+
+2. **My own story was too clean.** I planned to show BR-South falling against flat peers. The data says something more careful. BR-South is below the same month a year earlier in 7 of 9 months, from -9.6% (Feb) to -64.4% (Sep 2025), but Jul 2025 (+19.5%) and Mar 2026 (+28.3%) are above it. The peers are not flat either: they swing from -35% to +66%. So the chart opens on change versus last year, offers the ratio levels as a second view, and no text calls the peers "flat". The headline claim is "7 of 9 months below last year; Sep 2025 was 0.22 scans per pack against 0.61".
+
+3. **The language model dropped a period I had stated.** For "What was our return rate in FY2026?", Gemini returned the metric without the period in about 2 of 14 calls. The system then asked "Which period do you mean?", which is the safe failure but makes a flaky demo. I added a small parser that fills the period from the question text only when the model returned none. It never overrides a period the model gave, and a split year like FY2026-27 still gets a question. Afterwards 16 of 16 live calls answered.
+
+4. **Two bugs in what the user sees.** The freshness chip said "Data to 21 Sep 2026" on a question about FY25 Q4. That is when Brazil's load stopped, not the period asked, so it was misleading. It now reflects the period asked. Some caveats and one definition cited my own notes ("assumption G1"), which a client should not see. I removed those and added a test that fails if any shown text points to a repo note.
