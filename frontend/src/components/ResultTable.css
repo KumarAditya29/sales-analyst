@@ -27,10 +27,12 @@
   white-space: nowrap;
 }
 
-/* names (a scheme, a territory) may wrap so the numbers stay in view on a narrow screen; numbers never wrap */
-.rtable td:not(.num) {
-  min-width: 5.5em;
-  white-space: normal;
+/* on a narrow screen names (a scheme, a territory) may wrap so the numbers stay in view; numbers never wrap */
+@media (max-width: 640px) {
+  .rtable td:not(.num) {
+    min-width: 5.5em;
+    white-space: normal;
+  }
 }
 
 .rtable .num {

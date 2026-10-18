@@ -70,7 +70,7 @@ export function chartSpec(result: Result): ChartSpec | null {
     const ratio = (k: string, m: string) => n(at(g, m), k)?.toFixed(2)
     const yoy: ChartView = {
       id: 'yoy', label: 'Change vs year earlier', unit: 'signedPct',
-      title: 'Scans per pack sold in: change against the same month a year earlier',
+      title: 'Scans per pack sold in, change vs the same month a year earlier',
       series: [
         { key: 'own', label: 'This selection', tone: 0, values: col('change_vs_prior_year_pct'),
           tips: months.map((m) => `${ratio('ratio', m)} against ${ratio('ratio_prior_year', m)} a year earlier`) },
