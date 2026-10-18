@@ -157,7 +157,8 @@ def write_report(result, qs, first_path: Path, runs: dict):
         if res:
             L.append(trio(label, tally(res, by_id)))
     L += ["Stage 1 is the score as first produced. Stage 2 changes only the answer key and the scorer, applied to both systems. Stage 3 also includes two analyst fixes. "
-          "The naive baseline is not changed in any stage, so its stage 1 to stage 2 move is entirely the scorer. See the change log at the bottom.", ""]
+          "The naive baseline is not changed in any stage, so its stage 1 to stage 2 move is entirely the scorer. See the change log at the bottom.", "",
+          "**The fixes after the first run were made on the same 41 questions, so the stage 3 score is not a held-out score. The first-run score is the one to trust.**", ""]
     strict = [f"stage {i}: governed {cell(tally(res, by_id, mode='strict')['g1'])}, naive {cell(tally(res, by_id, mode='strict')['n1'])}"
               for i, res in ((2, runs.get("corrected-key")), (3, result)) if res]
     L += ["¹ **Strict reading of refusals** (footnote, not the headline). In the headline, a refusal of a different kind from the expected one, with no number and no data, is correct for both systems, "
@@ -179,7 +180,7 @@ def write_report(result, qs, first_path: Path, runs: dict):
         q = by_id[r["id"]]
         k = sum(x["grade"]["outcome"] == "correct" for x in r["governed"])
         gq, bq = reason(r["governed"]), reason([r["baseline"]])
-        note = " / ".join(x for x in (f"Governed: {gq}" if gq else "", f"Naive: {bq}" if bq else "") if x)
+        note = " / ".join(x for x in (f"Governed: {gq}" if gq else "", f"Naive: {bq}" if bq else "", q.get("row_note", "")) if x)
         L.append(f"| {q['id']}{' †' if q['source'] == 'Kumar' else ''} | {q['role']} | {q['question'].replace('|', '/')} | {expected_text(q)} | "
                  f"{trail(q['id'], 'governed', runs, result)} | {k}/{len(r['governed'])} | {trail(q['id'], 'baseline', runs, result)} | {note} |")
     L += ["", "† Kumar's own twelve questions, verbatim."]
@@ -187,7 +188,7 @@ def write_report(result, qs, first_path: Path, runs: dict):
     L += ["", "## Not scored", ""] + ([f"- Q{q['id']}: {q['not_scored']}" for q in ns] if ns else ["None."])
     if "corrected-key" in runs:
         L += [""] + change_log(runs["corrected-key"], result)
-    notes = [q for q in qs if q.get("note")]
+    notes = [q for q in qs if q.get("note")]  # the per-row `row_note` is shown in the per-question table only
     if notes:
         L += ["", "## Notes on the key", ""] + [f"- **Q{q['id']}**: {q['note']}" for q in notes]
     for name in ("reading.md",):

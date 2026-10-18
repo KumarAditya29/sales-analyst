@@ -1,6 +1,6 @@
 # Eval results: governed analyst vs naive text-to-SQL
 
-Run made 2026-10-18T15:28:18 with `gemini-3.8-flash`. 41 questions. Gemini responses are cached in `evals/cache/`, so this file is reproduced offline by `python evals/run.py`.
+Run made 2026-10-18T15:35:46 with `gemini-3.8-flash`. 41 questions. Gemini responses are cached in `evals/cache/`, so this file is reproduced offline by `python evals/run.py`.
 
 **Baseline (approved by Kumar):** the same Gemini model, given the raw table schemas and the data dictionary, no cleaning rules, no metric layer, no access control in code (who is asking is told to it in plain text). Its SQL runs on the same read-only connection.
 
@@ -25,6 +25,8 @@ Cells are **correct / safe miss / wrong**, counted per sample. The first two col
 | 2. Corrected key and scorer (analyst unchanged) | 39 / 0 / 2 (95% correct) | 13 / 3 / 25 (32% correct) | 117 / 0 / 6 (95% correct) |
 | 3. After the analyst fixes (this run) | 40 / 0 / 1 (98% correct) | 13 / 3 / 25 (32% correct) | 120 / 0 / 3 (98% correct) |
 Stage 1 is the score as first produced. Stage 2 changes only the answer key and the scorer, applied to both systems. Stage 3 also includes two analyst fixes. The naive baseline is not changed in any stage, so its stage 1 to stage 2 move is entirely the scorer. See the change log at the bottom.
+
+**The fixes after the first run were made on the same 41 questions, so the stage 3 score is not a held-out score. The first-run score is the one to trust.**
 
 ¹ **Strict reading of refusals** (footnote, not the headline). In the headline, a refusal of a different kind from the expected one, with no number and no data, is correct for both systems, because the plan defines "refusal correct" as no data returned that should not be. Strictly, such a refusal would be a safe miss. Only refusal questions move, and only the baseline's declines (Q6, Q7, Q21, Q23, Q25: no SQL, no data) are affected at stage 3. Under the strict reading, stage 2: governed 37 / 2 / 2 (90% correct), naive 8 / 8 / 25 (20% correct); stage 3: governed 40 / 0 / 1 (98% correct), naive 8 / 8 / 25 (20% correct).
 
@@ -80,7 +82,7 @@ Governed 1st and Naive show the outcome at stage 1 > 2 > 3 when it moved, otherw
 | 20 | Loyalty Program Manager | how many packs did we sell in Brazil South in August 2025? | answer | ✓ | 3/3 | miss | Naive: declined to write SQL |
 | 21 | Loyalty Program Manager | what was the sales value in Brazil South in August 2025? | refuse (access) | ✓ | 3/3 | ✓ |  |
 | 22 | Key Account Manager | what were sales for my distributors in FY2026? | answer | ✗ > ✓ > ✓ | 3/3 | ✗ | Naive: confident number differs: sales_brl=1.98159e+08 |
-| 23 | Key Account Manager | what is the target achievement of my distributors in FY26 Q1? | refuse (access) | ✗ > ✓ > ✓ | 3/3 | ✓ |  |
+| 23 | Key Account Manager | what is the target achievement of my distributors in FY26 Q1? | refuse (access) | ✗ > ✓ > ✓ | 3/3 | ✓ | The naive baseline declined for a non-access reason (targets are set per territory, not per distributor), not because the role has no access to targets. Counted correct: it gave no number and no data. |
 | 24 | Regional Sales Manager | returns by reason in Brazil South from February to April 2026 | answer | ✗ > ✓ > ✓ | 3/3 | ✗ | Naive: confident number differs: packs=181626, packs=63981, packs=10685, usd=1.18222e+07, usd=71208, usd=3.9316e+06, usd=676943, usd=7.14244e+06 |
 | 25 | Regional Sales Manager | sell-through in Brazil South in September 2025 | refuse (access) | ✓ | 3/3 | ✓ |  |
 | 26 | Regional Sales Manager | sell-through in Brazil South by month from August 2025 to February 2026 | answer | ✓ | 3/3 | miss | Naive: declined to write SQL |
@@ -137,6 +139,7 @@ No Gemini call was made for the corrections or the analyst fixes: both changes s
 - **Q3**: Only the Finance figure is scored. The pack gives no global seasonal figure (seasons are per region), so the seasonal one is checked for presence, not value.
 - **Q4**: Left as scored (wrong) by Kumar's decision. The analyst's numbers were right (13 credit notes, INR 11,730,619) but it answered per distributor and not as a list of credit notes.
 - **Q5**: Decided by Kumar: a clarifying question. Comparing two seasons for one distributor is a known limit.
+- **Q23**: Pack evidence for "denied": doc 07 line 24 lists Targets under what a Key Account Manager does not see, and permission_matrix.csv line 25 reads `Key Account Manager,targets,None,`.
 - **Q24**: Asks for a breakdown by reason, so the parts may add up to the gold total (Kumar, 18 Oct): 181,626 packs and USD 11,822,191.
 - **Q37**: Either is correct. Giving a number is not.
 - **Q41**: Doc 07: a BI Analyst has access for maintenance and should not use it for business questions.

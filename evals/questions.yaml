@@ -93,7 +93,9 @@ questions:
      gold: q22, figures: [sales_brl], parts_ok: true}  # accepted by Kumar as a breakdown question; the text does not say 'by distributor'
   - {id: 23, source: Claude, user_id: U079, role: Key Account Manager, tags: [access],
      question: "what is the target achievement of my distributors in FY26 Q1?",
-     expect: {status: denied}}
+     expect: {status: denied},
+     note: "Pack evidence for \"denied\": doc 07 line 24 lists Targets under what a Key Account Manager does not see, and permission_matrix.csv line 25 reads `Key Account Manager,targets,None,`.",
+     row_note: "The naive baseline declined for a non-access reason (targets are set per territory, not per distributor), not because the role has no access to targets. Counted correct: it gave no number and no data."}
   - {id: 24, source: Claude, user_id: U005, role: Regional Sales Manager, tags: [numbers],
      question: "returns by reason in Brazil South from February to April 2026",
      expect: {status: answered, metrics: [returns]},

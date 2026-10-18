@@ -41,9 +41,23 @@ Plus one per-distributor view for pending credits.
 - Credits: 111 pending, all past 30 days, about USD 1.9M (India 97, Brazil 14).
   12 distributors withhold payment, USD 0.86M disputed. The E view puts these
   in front of the account owner before the visit.
-- Trust: the old bot left 44.3% of questions unanswered. I will measure mine
-  against a naive text-to-SQL baseline on the same question set (results in
-  evals/results.md: ___ to be filled in after the build).
+- Trust: the old bot left 44.3% of questions unanswered. I measured mine
+  against a naive text-to-SQL baseline (the same Gemini model with the raw table
+  schemas and the data dictionary, no cleaning rules, no metric layer, no access
+  control in code) on 41 questions, 25 of them with a hand-written gold number
+  (full table and change log in evals/results.md):
+  - **First run: governed 32 of 41 correct, naive 13 of 41** (governed first
+    sample against the baseline's one sample). On the 24 questions tagged
+    "numbers" (an answer with a gold value): 17 correct against 2. The baseline gave a wrong number or leaked data on 25
+    questions; the governed analyst on 9.
+  - **Final: governed 40 of 41, naive 13 of 41**, after I corrected my own answer
+    key and scorer (applied to both systems) and made two analyst fixes.
+  - **Caveat: the fixes were made on the same 41 questions, so 40 is not a
+    held-out score. The first-run score, 32 against 13, is the one to trust.**
+  - Where the baseline matched the analyst: it declined the "I don't know" and
+    access questions by itself and got the simple single-table receivables
+    questions right. It has one sample per question, the key and the analyst share
+    one author, and the questions are mine, not real users'.
 
 ## What would prove me wrong
 - If the scan ratio flags territories that were fine (false alarms). I have
