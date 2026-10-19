@@ -123,7 +123,7 @@ The headline is the governed analyst's first sample against the baseline's one s
 | `chat-history/` | Chat history of the build phases |
 | `docs/screens/` | Screenshots of each UI state |
 | `evals/` | The 41-question eval, hand-written gold SQL, the baseline, cached Gemini responses, `results.md` |
-| `deck/` | Empty for now |
+| `deck/` | The 10-slide deck (PDF and PPTX) and the script that builds it |
 | `pack/` | The case pack (not committed) |
 
 [`notes/assumptions.md`](notes/assumptions.md) lists every assumption and decision with where it is enforced; [`notes/PROGRESS.md`](notes/PROGRESS.md) is the log of what was built and checked.
