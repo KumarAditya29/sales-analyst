@@ -2,6 +2,10 @@
 
 > Initial planning was done with Claude (claude.ai); all building, analysis and decisions were done in Claude Code.
 
+**Demo video (under 4 min):** https://drive.google.com/file/d/1Glb8CJCJ81lzT6qdQItzy48QcPoj8aBH/view?usp=sharing
+
+**Deck:** [deck/sales-analyst.pdf](deck/sales-analyst.pdf)
+
 A governed sales analyst for an agri-inputs company: anyone in sales asks a question in plain language and gets a number together with its metric definition, period, filters, data freshness and the SQL that produced it. When a metric is not defined it says "I don't know" and logs a request for the data team, and it refuses what the asker's role may not see.
 
 Built for the Riklr AI FDE case study (candidate iitg_dc_2502022). The problem, the options considered and what was chosen are in [`notes/problem.md`](notes/problem.md) and [`notes/options.md`](notes/options.md).
