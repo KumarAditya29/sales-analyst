@@ -1,0 +1,529 @@
+▗ ▗   ▖ ▖  Claude Code v2.1.302
+           Opus 5.5 · Claude Pro
+ ▘▘   ▝▝   ~/Projects/sales-analyst
+
+
+❯ /model opusplan                                                               
+  ⎿  Set model to Opus in plan mode, else Sonnet and saved as your default for
+     new sessions
+
+❯ Read CLAUDE.md, deck/outline.md, notes/problem.md, notes/options.md,          
+  notes/impact.md and evals/results.md. First, do only this: fill the two       
+  placeholders in deck/outline.md. Slide 4's third point: one sentence taken    
+  from notes/problem.md, in its own wording. Slide 5: the five option rows from 
+  notes/options.md, copied in the file's own wording, with the chosen one       
+  marked. Do not change any other slide. Show me the text of slides 4 and 5 and 
+  wait for my OK. After my OK: build the 10-slide deck from deck/outline.md as  
+  deck/sales-analyst.pptx, 16:9, using python-pptx. Rules: one idea per slide;  
+  no number that is not in outline.md, notes/ or evals/results.md; use          
+  screenshots from docs/screens on slide 7 and slide 2; light theme; no         
+  clipart; no more than 40 words per slide. Then export deck/sales-analyst.pdf. 
+  If you cannot make the PDF, tell me and do not fake it.                       
+
+  Read 5 files, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ I've drafted the text for slides 4 and 5, pulling the third point verbatim
+  from problem.md and the options table from options.md with B chosen and D
+  folded into it, but I need your decision on a few conflicting instructions
+  before finalizing.
+
+⏺ User answered Claude's questions:
+  ⎿  · Which sentence from notes/problem.md should be slide 4's third point? → 
+     Drought sentence
+     · The 40-word rule clashes with copying the wording word for word: slide 
+     5's row A alone is about 70 words, and slides 2, 4, 8 and 9 are over 40 as 
+     written. How should I handle it? → Tables and titles are exempt (slides 5 
+     and 8). For body lines on the other slides, trim to 40 words by cutting 
+     words, not by changing meaning. Keep every number on the slide. Keep these 
+     on the slide, never in notes: on slide 8 the sentence that the fixes used 
+     the same 41 questions so 32 against 13 is the number to trust, and the 
+     baseline's returned data on Q19 and Q41; on slide 10 the "not built" list 
+     and the known limits. Put the full original outline wording in speaker 
+     notes. Show me the trimmed text of slides 2, 4, 9 and 10 before building.
+     · options.md says C, D and E are all CHOSEN, but the outline says to mark 
+     only B, with D built in. Which marking goes on slide 5? → options.md: B–E
+     · No PDF converter is installed (no LibreOffice, Keynote or PowerPoint). 
+     How should I make the PDF? → brew LibreOffice
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ User approved Claude's plan
+  ⎿  Plan saved to: 
+     ~/.claude/plans/pasted-content-id-0c9e-read-claude-md-stateless-sparkle.md 
+     · /plan to edit
+     Plan: fill the outline placeholders, then build the 10-slide deck
+
+     Context
+
+     Kumar's case study needs a 10-slide deck built from deck/outline.md. Step 1
+     fills the two placeholders,
+     using the notes' own wording. Step 2 builds deck/sales-analyst.pptx (16:9,
+     python-pptx) and exports a real PDF.
+     Decisions already made by Kumar:
+     - Slide 4: use the drought sentence.
+     - Slide 5: mark B to E as options.md does.
+     - Titles and tables are exempt from the 40-word limit. Body lines are
+       trimmed by cutting words, never by
+       changing meaning, and every number stays. Full outline wording goes in
+       the speaker notes.
+     - PDF via LibreOffice from brew.
+
+     Step 1: outline.md placeholders (the only edit to outline.md)
+
+     Slide 4, third point (notes/problem.md, verbatim):
+     "My claim is only that the warning signs were visible and nobody was
+     looking, not that the drought did not matter."
+
+     Slide 5 table: rows A to E copied verbatim from notes/options.md (Option /
+     Fixes / Why / why not).
+     Marking: B "Chosen: the base", C and D "Chosen: built into B", E "Chosen:
+     second view", A not chosen.
+     The verdict cells keep their original text, so row A keeps its full
+     sentence of about 70 words (tables are exempt).
+
+     Trimmed body text on the slides (words counted on body lines only; full 
+     wording in speaker notes)
+
+     Slide 2 (40 words), title unchanged
+     - Sell-in rose 51% and 55%, Aug and Sep 2025.
+     - Scans per pack sold in fell from 0.61 to 0.22 in Sep; Brazil Centre 0.56
+       to 0.54.
+     - Returns Feb to Apr 2026: 181,626 packs, about USD 11.8M, 93% unsold or
+       overstock.
+
+     Slide 4 (40 words), title unchanged
+     - Half-territory test repeats the old bot's chart. Better: random within
+       region, against prior year.
+     - Voice and meeting mode cut: one trustworthy answer first.
+     - My claim: warning signs were visible and nobody was looking, not that the
+       drought did not matter.
+       (The kharif and volunteer reasons, and "a wrong number in front of the
+       CEO", go to the speaker notes.)
+
+     Slide 9 (40 words), title unchanged
+     - Key and scorer (32 to 39), both systems: Q11 unit, Q18 sentence number,
+       Q13/Q22/Q24 breakdowns, Q6/Q23 refusals with nothing leaked.
+     - Analyst (39 to 40): "in USD" a display unit, not a filter (Q34); access
+       checked before "which period?" (Q6, Q23).
+       (The "Earlier fixes: see notes/options.md" pointer goes to the speaker
+       notes, since it refers to a repo file.)
+
+     Slide 10 (40 words; the two column headings "Impact" and "Not built" are
+     not counted)
+     Impact:
+     - 134% → 111% net of returns; USD 11.8M returned Feb–Apr.
+     - Sales USD 560.3M vs net 508.4M: 9.3% gap.
+     - ~USD 0.004/question.
+       Not built:
+     - Voice, meeting mode, risk score, Marathi, Portuguese.
+     - Limits: credit-note list (Q4), two-season distributor view (Q5), Brazil
+       stale after 21 Sep.
+
+     Also trimmed (not asked for, shown here for review):
+     Slide 6 (30 words plus 7 words in box labels = 37)
+     - Mapper (the LLM) returns only metric, period, filters, breakdown.
+     - Metric layer (YAML) compiles guarded SQL on DuckDB.
+     - Answer carries definition and freshness. Role access enforced in code,
+       not the prompt.
+
+     Slide 8 (40 words, table exempt; both required sentences kept)
+     - Same model; hand-written key; one baseline sample.
+     - Baseline declined five access questions without data, but returned data
+       with no access check on two (Q19, Q41).
+     - Fixes used the same 41 questions, so 32 against 13 is the number to
+       trust.
+
+     Slides 1, 3, 5 and 7 are unchanged (slide 3 is 31 words; slide 7 has no
+     body text).
+
+     Step 2: build
+
+     1. Edit deck/outline.md: fill only the two placeholders above.
+     2. .venv/bin/pip install python-pptx. brew install --cask libreoffice.
+     3. deck/build_deck.py:
+        - 13.333 × 7.5 in (16:9). Light theme: white background, near-black
+          text, one accent colour, one sans font, no clipart.
+        - Native tables on slides 5 and 8. Rows B to E on slide 5 get an accent
+          tint and a "Chosen" tag.
+        - Slide 6: five native rounded boxes joined by arrows.
+        - Images: slide 2 docs/screens/answered-chart-yoy.png. Slide 7 uses
+          answered-chart-levels.png
+          (the sell-through chart answer, so it doesn't repeat slide 2's image),
+          answered-two-definitions.png
+          and denied.png, scaled to fit with the aspect ratio kept.
+        - Speaker notes: the full original outline text for each slide.
+        - Built-in checks that stop the build if they fail: (a) no more than 40
+          body words per slide, counting
+          no titles, table cells or column headings; (b) every number on the
+          slides appears in outline.md,
+          notes/*.md or evals/results.md.
+     4. soffice --headless --convert-to pdf --outdir deck 
+        deck/sales-analyst.pptx. If this fails, report it and make no substitute
+        PDF.
+
+     Flag (no change unless asked)
+
+     - notes/impact.md begins with cat > notes/impact.md << 'EOF' and ends with
+       EOF, a leftover heredoc wrapper.
+
+     Verification
+
+     - The build script runs and both checks pass. The deck has 10 slides at
+       16:9.
+     - Render the PDF pages to PNG (pdftoppm, or sips/Quick Look if that's
+       missing) and look at every slide for overflow, clipping and image
+       quality.
+     - The git diff of outline.md shows only the two placeholder changes.
+
+⏺ Update(deck/outline.md)
+  ⎿  Added 1 line, removed 1 line
+      26  Lines:
+      27  - The proposed test (half the territories, compare sales) repea
+          ts the old bot's chart. India grows in the kharif quarter anywa
+          y and volunteers are not typical. Better: random territories in
+          side each region, same season, each against its own prior year.
+      28  - Voice and meeting mode were the demo wish. A wrong number in 
+          front of the CEO was the real failure, so I built one trustwort
+          hy answer first.
+      29 -- [Third point: Kumar writes this from notes/problem.md, one se
+         -ntence]                                                        
+      29 +- My claim is only that the warning signs were visible and nobo
+         +dy was looking, not that the drought did not matter.           
+      30  Visual: none
+      31  
+      32  # Slide 5: Options compared
+
+⏺ Update(deck/outline.md)
+  ⎿  Added 7 lines, removed 1 line
+      31  
+      32  # Slide 5: Options compared
+      33  Title: I compared five options and built the governed metric la
+          yer
+      34 -Table: the five rows from notes/options.md (option, what it fix
+         -es, verdict). Mark the chosen one (B, with D built in). Copy th
+         -e wording from the file. Do not rewrite it.                    
+      34 +Table (rows copied from notes/options.md; the Chosen column mar
+         +ks the choice as options.md does):                             
+      35 +| | Option | Fixes | Why / why not | Chosen |                  
+      36 +| A | CDO's full idea: open-ended chat analyst, meeting mode, v
+         +oice in the field app | Access to data | Not chosen. The old bo
+         +t already failed this way: 44.3% of questions got no answer, an
+         +d 38.7% of thumbs-down were about numbers or definitions. An op
+         +en text-to-SQL bot hits the data traps (252 duplicate sell-in r
+         +ows, summing local currencies gives a total about 16x too high,
+         + Sales vs Net sales differ by 9.3%). Usage also peaked at 89 us
+         +ers a week, not "hundreds", and is now 11 a month. | No |      
+      37 +| B | Governed analyst, chat only: metrics defined in code, acc
+         +ess control, freshness shown, refuses when unsure | Trust in ev
+         +ery number | CHOSEN as the base. | Yes, the base |             
+      38 +| C | Sell-through early warning: scans per pack vs a control r
+         +egion | The biggest problem directly | CHOSEN, built into B as 
+         +a named metric. Brazil South fell from 0.61 to 0.22 while Brazi
+         +l Centre stayed at 0.56 to 0.54 (F2). Territory level only. | Y
+         +es, built into B |                                             
+      39 +| D | Report achievement net of later returns, attributed to th
+         +e order quarter | The incentive blind spot | CHOSEN, built into
+         + B as a named metric. BR-S FY25 Q4: 134% gross, 111% net of lat
+         +er returns (F6). | Yes, built into B |                         
+      40 +| E | One page per distributor: pending credits, amounts owed, 
+         +stock in channel, with a freshness flag | Late credit notes, an
+         +d every visit | CHOSEN as a second view in the same app. | Yes,
+         + second view |                                                 
+      41  Visual: none
+      42  
+      43  # Slide 6: How it works
+
+⏺ I filled the two placeholders in deck/outline.md and changed nothing else. I
+  haven't built the deck or installed anything yet, because you asked me to wait
+  for your OK on slides 4 and 5.
+
+  Slide 4: Where I disagree with the brief
+
+  Title: I would not roll it out the way it was proposed, and I cut what was
+  asked first
+  - The proposed test (half the territories, compare sales) repeats the old
+    bot's chart. India grows in the kharif quarter anyway and volunteers are not
+    typical. Better: random territories inside each region, same season, each
+    against its own prior year.
+  - Voice and meeting mode were the demo wish. A wrong number in front of the
+    CEO was the real failure, so I built one trustworthy answer first.
+  - New third point, from notes/problem.md, "What I am unsure about": My claim
+    is only that the warning signs were visible and nobody was looking, not that
+    the drought did not matter.
+
+  Slide 5: Options compared
+
+  Title: I compared five options and built the governed metric layer
+
+  The rows are copied from notes/options.md. I added a "Chosen" column, because
+  options.md marks B, C, D and E as chosen, not just B and D. The "Why / why
+  not" wording is unchanged.
+
+  A
+  Option: CDO's full idea: open-ended chat analyst, meeting mode, voice in the
+  field app
+  Fixes: Access to data
+  Why / why not: Not chosen. The old bot already failed this way: 44.3% of
+  questions got no answer, and 38.7% of thumbs-down were about numbers or
+  definitions. An open text-to-SQL bot hits the data traps (252 duplicate
+  sell-in rows, summing local currencies gives a total about 16x too high,
+  Sales vs Net sales differ by 9.3%). Usage also peaked at 89 users a week, not
+   "hundreds", and is now 11 a month.
+  Chosen: No
+  ────────────────────────────────────────
+  B
+  Option: Governed analyst, chat only: metrics defined in code, access control,
+  freshness shown, refuses when unsure
+  Fixes: Trust in every number
+  Why / why not: CHOSEN as the base.
+  Chosen: Yes, the base
+  ────────────────────────────────────────
+  C
+  Option: Sell-through early warning: scans per pack vs a control region
+  Fixes: The biggest problem directly
+  Why / why not: CHOSEN, built into B as a named metric. Brazil South fell from
+  0.61 to 0.22 while Brazil Centre stayed at 0.56 to 0.54 (F2). Territory level
+   only.
+  Chosen: Yes, built into B
+  ────────────────────────────────────────
+  D
+  Option: Report achievement net of later returns, attributed to the order
+  quarter
+  Fixes: The incentive blind spot
+  Why / why not: CHOSEN, built into B as a named metric. BR-S FY25 Q4: 134%
+  gross, 111% net of later returns (F6).
+  Chosen: Yes, built into B
+  ────────────────────────────────────────
+  E
+  Option: One page per distributor: pending credits, amounts owed, stock in
+  channel, with a freshness flag
+  Fixes: Late credit notes, and every visit
+  Why / why not: CHOSEN as a second view in the same app.
+  Chosen: Yes, second view
+
+  Trimmed text for slides 2, 4, 9 and 10
+
+  You asked to see the trimmed text before building. Every number is kept, and
+  the full outline wording goes in the speaker notes.
+
+  Slide 2 (40 words)
+  - Sell-in rose 51% and 55%, Aug and Sep 2025.
+  - Scans per pack sold in fell from 0.61 to 0.22 in Sep; Brazil Centre 0.56 to
+    0.54.
+  - Returns Feb to Apr 2026: 181,626 packs, about USD 11.8M, 93% unsold or
+    overstock.
+
+  Slide 4 (40 words)
+  - Half-territory test repeats the old bot's chart. Better: random within
+    region, against prior year.
+  - Voice and meeting mode cut: one trustworthy answer first.
+  - My claim: warning signs were visible and nobody was looking, not that the
+    drought did not matter.
+
+  The reasons about kharif and volunteers, and the "wrong number in front of the
+  CEO" line, move to the speaker notes.
+
+  Slide 9 (40 words)
+  - Key and scorer (32 to 39), both systems: Q11 unit, Q18 sentence number,
+    Q13/Q22/Q24 breakdowns, Q6/Q23 refusals with nothing leaked.
+  - Analyst (39 to 40): "in USD" a display unit, not a filter (Q34); access
+    checked before "which period?" (Q6, Q23).
+
+  The "see notes/options.md" pointer moves to the speaker notes, because it
+  refers to a repo file.
+
+  Slide 10 (40 words; the "Impact" and "Not built" headings aren't counted)
+  - Impact:
+    - 134% → 111% net of returns; USD 11.8M returned Feb–Apr.
+    - Sales USD 560.3M vs net 508.4M: 9.3% gap.
+    - ~USD 0.004/question.
+  - Not built:
+    - Voice, meeting mode, risk score, Marathi, Portuguese.
+    - Limits: credit-note list (Q4), two-season distributor view (Q5), Brazil
+      stale after 21 Sep.
+
+  I also trimmed slides 6 and 8, which you didn't ask about. Slide 8 keeps both
+  sentences you required. The exact text is in the plan file at /Users/kumaradit
+  ya29/.claude/plans/pasted-content-id-0c9e-read-claude-md-stateless-sparkle.md.
+
+  Before I build
+
+  - Slide 7 screenshots: I plan to use answered-chart-levels.png,
+    answered-two-definitions.png and denied.png. I picked the levels chart so
+    slide 7 doesn't repeat the answered-chart-yoy.png image on slide 2. Tell me
+    if you want different files.
+  - Leftover wrapper in notes/impact.md: it starts with cat > notes/impact.md <<
+    'EOF' and ends with EOF. I haven't touched it.
+  - Install needed: python-pptx isn't installed, and there is no PDF converter.
+    After your OK I'll install python-pptx and run brew install --cask 
+    libreoffice (about 1 GB). If the PDF export fails, I'll tell you and won't
+    fake one.
+
+  Reply OK to build the deck, or tell me what to change.
+
+✻ Brewed for 2m 42s · done 1:04 AM
+
+※ recap: Goal: build the 10-slide Riklr sales-analyst deck (pptx plus PDF) from deck/outline.md. I've filled the slide 4 and 5 placeholders and shown the trimmed text; next, I'm waiting for your OK to install python-pptx and LibreOffice and build. (disable recaps in /config)
+
+❯ OK, build it, with three changes. (1) Slide 5 row A: shorten the "Why / why   
+  not" cell to about 35 words by cutting words, not changing meaning, and keep  
+  44.3%, 252 duplicate rows, 16x, 9.3%, 89 users and 11 a month. Put the full   
+  original text of row A in the speaker notes. Rows B to E unchanged. (2) Slide 
+  4: start the third bullet with "Blamed on weather." (3) Raise the body-word   
+  limit to 45 per slide. notes/impact.md is already fixed and pushed, do not    
+  touch it. Install python-pptx and LibreOffice as planned. If brew asks for a  
+  password or fails, stop and tell me, and do not fake a PDF.                   
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Write(deck/build_deck.py)
+  ⎿  Wrote 323 lines to deck/build_deck.py
+       1 """Build deck/sales-analyst.pptx from deck/outline.md.
+       2 
+         ull outline
+       4 section for each slide goes into its speaker notes. Two checks s
+         top the build:
+         s in
+       6 outline.md, notes/*.md or evals/results.md.
+       7 """
+       9 import sys
+      10 from pathlib import Path
+     … +401 lines (ctrl+o to expand)
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ The PDF exported and has 10 pages. I'm now looking at each rendered slide for
+  overflow and clipping.
+
+  Read 5 files, ran 1 shell command (ctrl+o to expand)
+
+⏺ Update(deck/build_deck.py)
+  ⎿  Added 1 line, removed 1 line
+      233          elif n == 5:
+      234              add_title(s, spec["title"], height=0.9)
+      235              rows = [["", "Option", "Fixes", "Why / why not", "
+           Chosen"]] + [list(o) for o in OPTIONS]
+      236 -            add_table(s, rows, [0.4, 2.9, 1.8, 5.5, 1.6], 0.55
+          -, 1.5, 10.5, chosen_rows=(2, 3, 4, 5))                        
+      236 +            add_table(s, rows, [0.4, 2.9, 1.8, 5.5, 1.6], 0.55
+          +, 1.5, 13, chosen_rows=(2, 3, 4, 5))                          
+      237              shown[n] += [c for r in rows for c in r]
+      238          elif n == 6:
+      239              add_title(s, spec["title"])
+
+  Read 4 files, ran 2 shell commands (ctrl+o to expand)
+
+⏺ The deck and a real PDF are built. I checked each page of the PDF for overflow
+  by rendering it to images. Neither brew nor the install asked for a password
+  or failed.
+
+  - deck/sales-analyst.pptx: 10 slides, 16:9, light theme, no clipart. The full
+    outline text for each slide is in its speaker notes.
+  - deck/sales-analyst.pdf: exported from the .pptx with LibreOffice. It has 10
+    pages.
+  - deck/build_deck.py: the script that builds the deck. It stops the build if a
+    slide goes over 45 body words or shows a number that isn't in outline.md,
+    notes/ or evals/results.md. Both checks passed. The highest body word count
+    is 43, on slide 4.
+
+  Your three changes:
+  1. Slide 5, row A: The "Why / why not" cell is now 36 words. It reads: "Not
+     chosen. Old bot: 44.3% of questions got no answer. Data traps: 252
+     duplicate rows, summed local currencies about 16x too high, Sales vs Net
+     sales 9.3% apart. Usage peaked at 89 users a week, now 11 a month." Rows B
+     to E are unchanged. The full original row A text is in slide 5's speaker
+     notes.
+  2. Slide 4: The third bullet now starts "Blamed on weather."
+  3. Word limit: It is 45 per slide.
+
+  Other things you should know:
+  - Slide 7 images: I used answered-chart-levels.png,
+    answered-two-definitions.png and denied.png. Each has a short caption, such
+    as "Sell-through chart", that adds 5 body words.
+  - Slide 2 image: It uses answered-chart-yoy.png.
+  - Slide 6 trim: I trimmed this slide's text as shown in the plan. You hadn't
+    asked for that trim.
+  - Slide 5 table: The "Chosen" column tints rows B to E, as options.md marks
+    them.
+  - Slide 8 table: I kept the two table lines from the outline and the sentences
+    you required in the body text.
+  - outline.md not synced: I did not edit it for the "Blamed on weather." prefix
+    or the shortened row A. The outline still holds the longer wording, which
+    is what the speaker notes carry.
+  - Not committed: Nothing is committed, and deck/outline.md is still untracked.
+  - Not touched: notes/impact.md was left alone, as you said.
+  - Build install: python-pptx went into the project .venv. To render the PDF
+    pages for checking, I installed PyMuPDF into the scratchpad folder, not the
+    project.
+
+✻ Sautéed for 4m 13s · done 1:12 AM
+
+※ recap: Goal: a 10-slide deck for the Riklr case study. It's built as deck/sales-analyst.pptx plus a real PDF, with your three changes applied. Next, open the PDF and check the slides, then tell me what to fix or whether to commit. (disable recaps in /config)
+
+❯ Change no wording and no numbers. Fix three things. (1) Slide 2: crop the     
+  screenshot to the chart and the sentence above it (cut the page header, the   
+  "Try" chips and everything below the table), and make it larger so the chart  
+  and its axis are readable. The text on the left can be narrower. (2) Slide 7: 
+  crop each screenshot to the answer card only (drop the page header and empty  
+  margins), and make them as large as fit with the captions. Crop the denied    
+  card tightly. Make the crops as copies used only in the deck build; do not    
+  modify anything in docs/screens. (3) Use real bullets with a hanging indent   
+  instead of typed "• " characters, and no bullet on the name line of slide 1.  
+  Rebuild the .pptx and the PDF, render the pages again and check every slide   
+  for overflow or clipping.                                                     
+
+  Read 14 files, ran 4 shell commands (ctrl+o to expand)
+
+⏺ All three fixes are in. I rebuilt deck/sales-analyst.pptx and
+  deck/sales-analyst.pdf and looked at all 10 rendered pages. I found no
+  overflow or clipping. No wording or numbers changed, and the build checks
+  still pass. The highest body word count is 43, on slide 4.
+
+  1. Slide 2: The picture is now cropped to the sentence above the chart plus
+     the chart with its axis. It is about 8.3 in wide, up from about 4 in. The
+     bullets are narrower, at 16 pt. Your parenthetical said to cut "everything
+     below the table", but "the chart and the sentence above it" means the table
+     has to go too, so I cut it. Say so if you want the table kept. It would
+     make the picture taller and the chart smaller.
+  2. Slide 7: Each screenshot is cropped to its answer card only, with the page
+     header and margins gone. The denied card is cropped tightly.
+     - Layout: Each card is as large as the slide's height allows, with its
+       caption directly beneath it. The two tall cards are 3.3 in and 3.8 in
+       wide because they are tall. The denied card is a wide, short strip.
+     - Limit: The small text inside the two tall cards stays small. Making them
+       larger would need a different crop, for example dropping the table.
+  3. Bullets: They are now real bullets with a hanging indent, in the accent
+     colour, with no typed "•". The name line on slide 1 has no bullet.
+
+  Crops: They are made inside the build script into a temporary folder. git 
+  status shows nothing changed under docs/screens.
+
+✻ Cooked for 1m 17s · done 2:25 AM
+
+※ recap: Goal: a 10-slide deck for the Riklr case study. It is built as a .pptx and a real PDF, with the crops and real bullets done and every page checked. Next, you review the rendered deck and tell me what to change, or approve it for submission. (disable recaps in /config)
+❯ git status --short                                                            
+  git add deck                                                                  
+  git commit -m "Make deck screenshots readable"                                
+  git pull --rebase                                                             
+  git push                                                                      
+
+  Committed d65b053, pushed to main, ran 1 shell command (ctrl+o to expand)
+
+⏺ The commit and push worked. Commit d65b053, "Make deck screenshots readable",
+  is now on main at KumarAditya29/sales-analyst.
+
+  It contains three files:
+  - deck/build_deck.py
+  - deck/sales-analyst.pptx
+  - deck/sales-analyst.pdf
+
+  git pull --rebase found nothing new on the remote, so there was nothing to
+  rebase. docs/screens and notes/impact.md were not part of the commit.
+
+✻ Cooked for 21s · done 2:55 AM
+
+※ recap: Goal: a 10-slide case-study deck for the Riklr sales analyst. It's built, exported to PDF, and pushed as commit d65b053 with the readable screenshots. Next: open deck/sales-analyst.pdf and read it through once before the 11 am submission.
