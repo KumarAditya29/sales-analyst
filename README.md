@@ -90,8 +90,7 @@ The frontend proxies `/api/...` to the backend on port 8000.
 ## Tests
 
 ```
-cd backend
-pytest
+python -m pytest backend
 ```
 
 All 315 backend tests and 35 eval tests passed on 18 Oct 2026 (the backend ones in a new virtual environment too), with `GEMINI_API_KEY` and `GEMINI_MODEL` empty: the tests do not call Gemini, but they do need the pack from step 2. The frontend checks are `npm run build` (type-check and build) and `npm run lint`, both run from `frontend/`.
